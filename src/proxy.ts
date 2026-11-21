@@ -52,8 +52,9 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// Every path, static assets and the image optimiser included: optimising an
-// image costs CPU, so it is the last thing to leave open to direct calls.
+// Skips hashed build assets and plain static files (cheap to serve, no CMS
+// call). /_next/image has no extension, so the CPU-heavy image optimiser
+// stays behind the Cloudflare guard.
 export const config = {
-  matcher: '/:path*',
+  matcher: ['/((?!_next/static|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|gif|ico|woff2?|css|js|map)$).*)'],
 };
