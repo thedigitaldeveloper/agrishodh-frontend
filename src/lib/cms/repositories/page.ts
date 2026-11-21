@@ -181,6 +181,11 @@ export async function getStandalonePage(slug: string): Promise<StandalonePage | 
   return null;
 }
 
+/** Whether getStandalonePage has a built-in page for this slug when the CMS has none. */
+export function hasFallbackStandalonePage(slug: string): boolean {
+  return Object.prototype.hasOwnProperty.call(FALLBACK_LEGAL_PAGES, slug.toLowerCase());
+}
+
 export async function getStandaloneSlugs(): Promise<string[]> {
   const cmsSlugs = await cmsFetchOptional(async () => {
     const [legals, masters] = await Promise.all([

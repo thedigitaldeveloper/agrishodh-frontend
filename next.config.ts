@@ -1,4 +1,8 @@
+import path from 'node:path';
+
 import type { NextConfig } from 'next';
+
+import { LISTING_PATHS, LISTING_QUERY_KEYS } from './src/lib/static-listings';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3003';
 const cmsUrl = process.env.NEXT_PUBLIC_CMS_URL ?? 'http://localhost:1340';
@@ -58,6 +62,55 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+
+  /**
+   * Next's default cache writes every ISR page into .next/server/app with no
+   * size limit, so crawler traffic across thousands of slugs and tabs fills the
+   * disk. runtime-cache.cjs keeps a bounded LRU in .next/cache/runtime-bounded
+   * instead (NEXT_RUNTIME_CACHE_MB, default 3072). Build-time pages are still
+   * read from .next/server/app as seeds. The in-memory copy is off so the
+   * budget is the only cache there is.
+   */
+  cacheHandler: path.join(process.cwd(), 'runtime-cache.cjs'),
+  cacheMaxMemorySize: 0,
+
+  /**
+   * Version-skew protection. With a deployment id, a client navigation that
+   * reaches a newer build reloads the page instead of failing. Set
+   * DEPLOYMENT_VERSION per release (e.g. the commit sha); unset keeps Next's
+   * default. Server action ids stay valid across builds only when
+   * NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is fixed in the server's env (see
+   * .env.example) — otherwise forms on a page cached from the previous build
+   * fail with "Failed to find Server Action" after every deploy.
+   */
+  deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
+
+  /**
+   * An unfiltered listing (`/universities` with none of the listing's query
+   * params) is served from its prerendered copy at /static-listing/[name].
+   * The listing routes read searchParams and so render on every request; this
+   * keeps the plain listing page — what nearly every visitor and crawler lands
+   * on — as static HTML. Any filter, search, sort or page param goes to the
+   * real route untouched.
+   *
+   * `beforeFiles` because /universities is itself a route: a default rewrite
+   * runs only after the filesystem has failed to match. A config rewrite rather
+   * than one in src/proxy.ts because a proxy rewrite needs an absolute URL, and
+   * behind nginx that URL's origin never matches the one Next resolves
+   * internally, so it is proxied as an external request.
+   */
+  async rewrites() {
+    const missing = LISTING_QUERY_KEYS.map((key) => ({ type: 'query' as const, key }));
+    return {
+      beforeFiles: LISTING_PATHS.map((name) => ({
+        source: `/${name}`,
+        destination: `/static-listing/${name}`,
+        missing,
+      })),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   images: {
     dangerouslyAllowSVG: true,
     localPatterns: [

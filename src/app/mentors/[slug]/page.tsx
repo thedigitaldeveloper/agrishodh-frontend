@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 import {
   ShieldCheck,
   Sparkles,
@@ -112,7 +112,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
     listMentors({ pageSize: 4 }),
   ]);
 
-  if (!mentor) notFound();
+  if (!mentor) cmsNotFound();
 
   const busy = mentor.is_accepting_bookings ? await getMentorBusySlots(slug) : [];
   const slots = mentor.is_accepting_bookings ? generateSlots(mentor, busy) : [];

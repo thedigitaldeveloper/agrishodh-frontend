@@ -32,11 +32,12 @@ export interface ResolvedImage {
 /** A replacement can keep its upload URL; give the image cache a new key. */
 function versionedImageUrl(media: Media, url: string): string | null {
   const src = mediaUrl(url);
-  if (!src || !media.updatedAt || src.startsWith('/')) return src;
+  const version = media.updatedAt || media.hash;
+  if (!src || !version || src.startsWith('/')) return src;
   const parsed = new URL(src);
   // Leave external (potentially signed) provider URLs untouched.
   if (parsed.origin !== CMS_PUBLIC_URL || !parsed.pathname.startsWith('/uploads/')) return src;
-  parsed.searchParams.set('v', media.updatedAt);
+  parsed.searchParams.set('v', version);
   return parsed.toString();
 }
 

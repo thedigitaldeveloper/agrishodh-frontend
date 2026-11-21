@@ -1,4 +1,5 @@
-import { notFound, permanentRedirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 
 import { OfferingDetailView } from '@/components/program/offering-detail-view';
 import { UniversityDetailView } from '@/components/university/university-detail-view';
@@ -207,10 +208,10 @@ export default async function UniversitySectionPage({
   }
 
   const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
-  if (!university) notFound();
+  if (!university) cmsNotFound();
 
   const resolved = await resolveUniversitySegment(university, sectionSlug);
-  if (!resolved) notFound();
+  if (!resolved) cmsNotFound();
 
   if (resolved.kind === 'offering') {
     const { program, section, activeSlug } = resolved;

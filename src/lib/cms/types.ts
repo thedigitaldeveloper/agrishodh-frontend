@@ -53,6 +53,8 @@ export interface Media extends StrapiEntry {
   mime: string;
   size: number;
   formats: Partial<Record<'thumbnail' | 'small' | 'medium' | 'large', MediaFormat>> | null;
+  /** Changes when the file is replaced; a cache-busting fallback when updatedAt is absent. */
+  hash?: string | null;
 }
 
 /** A node of Strapi's native blocks (rich text) field. */

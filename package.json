@@ -11,7 +11,8 @@
     "verify:leads": "node scripts/verify-leads.cjs",
     "verify:hero": "node scripts/verify-hero-selection.cjs",
     "verify:html-section": "node scripts/verify-html-section.cjs",
-    "verify:password-recovery": "node scripts/verify-password-recovery.cjs"
+    "verify:password-recovery": "node scripts/verify-password-recovery.cjs",
+    "test:runtime-cache": "node --test scripts/runtime-cache.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 
 import { ExamDetailView } from '@/components/exam/exam-detail-view';
 import { getFirstContentSection } from '@/lib/cms/repositories/content';
@@ -29,7 +29,7 @@ export default async function ExamPage({ params }: PageProps<'/exams/[slug]'>) {
   const { slug } = await params;
 
   const exam = await getExamBySlug(slug);
-  if (!exam) notFound();
+  if (!exam) cmsNotFound();
 
   const section = await getFirstContentSection('examination', slug);
 

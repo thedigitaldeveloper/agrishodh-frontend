@@ -4,6 +4,7 @@ import qs from 'qs';
 
 import { CMS_INTERNAL_URL } from '@/lib/env';
 import type { CollectionResponse, SingleResponse } from './types';
+import { markCmsFailure } from './health';
 import { MEDIA_TAG } from './tags';
 
 export interface CmsQuery {
@@ -93,7 +94,10 @@ export async function cmsFetch<T>(
   options: FetchOptions = {}
 ): Promise<T> {
   const url = buildUrl(path, query);
-  if (Date.now() < cmsUnavailableUntil) throw new CmsError('CMS temporarily unavailable', 503, path);
+  if (Date.now() < cmsUnavailableUntil) {
+    markCmsFailure();
+    throw new CmsError('CMS temporarily unavailable', 503, path);
+  }
   const { tags = [], revalidate = DEFAULT_REVALIDATE } = options;
 
   let response: Response;
@@ -103,6 +107,7 @@ export async function cmsFetch<T>(
       next: { tags: [...new Set([...tags, MEDIA_TAG])], revalidate },
     });
   } catch (error) {
+    markCmsFailure();
     if (error instanceof TypeError && error.message === 'fetch failed') {
       cmsUnavailableUntil = Date.now() + 10000;
       throw new CmsError('CMS temporarily unavailable', 503, path);
@@ -111,6 +116,9 @@ export async function cmsFetch<T>(
   }
 
   if (!response.ok) {
+    // A 404 is an answer; a 5xx means the page cannot know what exists, so a
+    // notFound() later in this render must not be cached (see health.ts).
+    if (response.status >= 500) markCmsFailure();
     throw new CmsError(
       `CMS responded ${response.status} ${response.statusText}`,
       response.status,
@@ -155,6 +163,40 @@ export async function cmsFirst<T>(
     options
   );
   return json.data[0] ?? null;
+}
+
+/**
+ * Every published slug of a collection, lower-cased, read slug-field-only.
+ *
+ * Next caches only 200 responses, so a by-slug lookup that 404s goes to the CMS
+ * on every request. Routes that guess between collections (the root /[slug])
+ * check this cached index first and skip lookups that cannot match — a bot
+ * probing /wp-login.php then costs no CMS query at all.
+ *
+ * Returns null when the CMS cannot be read, so callers fall back to trying the
+ * lookup rather than 404-ing every page during an outage.
+ */
+export async function cmsSlugIndex(path: string, tags: string[]): Promise<Set<string> | null> {
+  try {
+    const slugs = new Set<string>();
+    for (let page = 1; ; page++) {
+      const { data, meta } = await cmsCollection<{ slug: string | null }>(
+        path,
+        { fields: ['slug'], sort: 'id:asc', pagination: { page, pageSize: 100 } },
+        { tags }
+      );
+      for (const entry of data) if (entry.slug) slugs.add(entry.slug.toLowerCase());
+      if (!data.length || page >= (meta?.pagination?.pageCount ?? 1)) break;
+    }
+    return slugs;
+  } catch (error) {
+    if (error instanceof CmsError) {
+      console.warn(`[cms] slug index unavailable (${error.status}) ${error.path}`);
+      return null;
+    }
+    if (error instanceof TypeError && error.message === 'fetch failed') return null;
+    throw error;
+  }
 }
 
 /**

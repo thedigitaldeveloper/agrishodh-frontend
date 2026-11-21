@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 
 import { UniversityDetailView } from '@/components/university/university-detail-view';
 import { AgricoUniversityDetail } from '@/components/agrico/detail-pages';
@@ -73,7 +73,7 @@ export default async function UniversityPage({ params }: PageProps<'/university/
     return <AgricoUniversityDetail model={guideUniversityModel(guide)} />;
   }
   if (!university) {
-    notFound();
+    cmsNotFound();
   }
 
   const [section, related, programs] = await Promise.all([

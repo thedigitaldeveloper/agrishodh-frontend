@@ -1,9 +1,19 @@
-import { notFound } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 
 import { ScholarshipDetailView } from '@/components/scholarship/scholarship-detail-view';
 import { getContentSection } from '@/lib/cms/repositories/content';
 import { getScholarshipBySlug } from '@/lib/cms/repositories/scholarship';
 import { buildMetadata } from '@/lib/metadata';
+
+/**
+ * An empty list makes this route ISR rather than dynamic: nothing is built
+ * ahead of time, and each section is rendered on its first visit, cached, and
+ * regenerated when one of its CMS tags is revalidated. Without it every tab
+ * view rendered from scratch on every request.
+ */
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: PageProps<'/scholarship/[slug]/[section]'>) {
   const { slug, section: sectionSlug } = await params;
@@ -36,7 +46,7 @@ export default async function ScholarshipSectionPage({
     getContentSection('scheme', slug, sectionSlug),
   ]);
 
-  if (!scholarship || !section) notFound();
+  if (!scholarship || !section) cmsNotFound();
 
   return (
     <ScholarshipDetailView

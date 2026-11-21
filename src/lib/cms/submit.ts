@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { isCloudflareIp } from '@/lib/cloudflare';
 import { CMS_INTERNAL_URL } from '@/lib/env';
 
 /**
@@ -74,8 +75,20 @@ export async function submitToCms(
   return { ok: false, status: 502, message: GENERIC_ERROR };
 }
 
-/** Best-effort client address, for the CMS's per-IP rate limiting. */
+/**
+ * Best-effort client address, for the CMS's per-IP rate limiting.
+ *
+ * CF-Connecting-IP first: Cloudflare sets it itself, so a visitor cannot forge
+ * it, whereas Cloudflare only appends to an X-Forwarded-For the visitor sent —
+ * its first entry is whatever they chose, and rotating it dodged the limit.
+ * It is trusted only when nginx's X-Real-IP shows the connection came from a
+ * Cloudflare edge, so without Cloudflare in front a forged header changes
+ * nothing.
+ */
 export function clientIp(headers: Headers): string | null {
+  const cloudflare = headers.get('cf-connecting-ip');
+  const edge = headers.get('x-real-ip');
+  if (cloudflare && edge && isCloudflareIp(edge)) return cloudflare.trim();
   const forwarded = headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0]?.trim() ?? null;
   return headers.get('x-real-ip');

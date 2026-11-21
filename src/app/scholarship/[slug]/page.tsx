@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 
 import { ScholarshipDetailView } from '@/components/scholarship/scholarship-detail-view';
 import { getFirstContentSection } from '@/lib/cms/repositories/content';
@@ -27,7 +27,7 @@ export default async function ScholarshipPage({ params }: PageProps<'/scholarshi
   const { slug } = await params;
 
   const scholarship = await getScholarshipBySlug(slug);
-  if (!scholarship) notFound();
+  if (!scholarship) cmsNotFound();
 
   const section = await getFirstContentSection('scheme', slug);
 

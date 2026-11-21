@@ -6,7 +6,7 @@ import {
   MEDIA_TAG,
   isModel,
   isUncachedModel,
-  revalidationTags,
+  revalidationPlan,
 } from '@/lib/cms/tags';
 
 /**
@@ -63,8 +63,18 @@ export async function POST(request: NextRequest) {
   }
 
   // Strapi upload events have { event, media }, with no model or entry.
-  if (['media.create', 'media.update', 'media.delete'].includes(payload.event ?? '')) {
-    revalidateTag(MEDIA_TAG, { expire: 0 });
+  //
+  // MEDIA_TAG is on every cached CMS read, so expiring it outright emptied the
+  // whole cache and sent each page's next visitor to the CMS at once — ten
+  // uploads, ten stampedes. A new upload is referenced by nothing yet (linking
+  // it to an entry fires that entry's own webhook), so it invalidates nothing.
+  // A replaced or deleted file does change URLs already in cached responses,
+  // so those refresh stale-while-revalidate rather than all at once.
+  if (payload.event === 'media.create') {
+    return NextResponse.json({ ignored: 'media.create', reason: 'not referenced yet' });
+  }
+  if (payload.event === 'media.update' || payload.event === 'media.delete') {
+    revalidateTag(MEDIA_TAG, 'max');
     return NextResponse.json({ revalidated: [MEDIA_TAG], at: Date.now() });
   }
 
@@ -84,11 +94,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Unknown model "${model}"` }, { status: 400 });
   }
 
-  const tags = revalidationTags(model, entry?.slug);
+  const { direct, related } = revalidationPlan(model, entry?.slug);
+  const tags = [...direct, ...related];
 
-  // "max" serves stale data on the next visit. CMS publishes must instead
-  // expire immediately, including the parent response containing the tab list.
-  for (const tag of tags) revalidateTag(tag, { expire: 0 });
+  // The edited model's own pages expire immediately, including the parent
+  // response containing the tab list. Everything that merely embeds it
+  // refreshes stale-while-revalidate, so one edit does not empty the cache.
+  for (const tag of direct) revalidateTag(tag, { expire: 0 });
+  for (const tag of related) revalidateTag(tag, 'max');
 
   // Logged because a webhook that silently drops the wrong tags looks exactly
   // like one that works — the page just stays stale.

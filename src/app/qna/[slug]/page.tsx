@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 import {
   MessageSquare,
   ShieldCheck,
@@ -54,7 +54,7 @@ export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>)
     listQuestions({ pageSize: 5 }),
   ]);
 
-  if (!question) notFound();
+  if (!question) cmsNotFound();
 
   // The accepted answer leads; the rest follow in the order they were written.
   const answers = [...question.answers].sort((a, b) => {

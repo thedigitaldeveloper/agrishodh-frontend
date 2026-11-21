@@ -70,6 +70,28 @@ export const GLOBAL_TAG = 'cms:global';
 /** Upload webhooks carry a file, not the entries that use it. */
 export const MEDIA_TAG = 'cms:media';
 
+/**
+ * What one webhook invalidates, split by urgency.
+ *
+ * `direct` is the edited model itself; the editor is looking at those pages and
+ * expects the change straight away. `related` is every owner that embeds the
+ * record (cards, menus, fee rows) — on a university or taxonomy edit that is
+ * nearly the whole site, and expiring it outright sent every page's next visit
+ * to the CMS at the same moment. Those are refreshed stale-while-revalidate
+ * instead: one visit sees the old copy while the new one is fetched behind it.
+ */
+export function revalidationPlan(model: Model, slug?: string): { direct: string[]; related: string[] } {
+  // A section's tab list lives in its parent's response, and a stale tab there
+  // links to a page that may not exist yet — so for sections the parents are
+  // as urgent as the section itself.
+  if (model === 'university-content') return { direct: revalidationTags(model, slug), related: [] };
+
+  const direct = [collectionTag(model)];
+  if (slug) direct.push(entryTag(model, slug));
+  const related = revalidationTags(model).filter((tag) => !direct.includes(tag));
+  return { direct, related };
+}
+
 /** Populated relations are cached inside their owners' responses too. */
 export function revalidationTags(model: Model, slug?: string): string[] {
   const tags = [collectionTag(model)];

@@ -1,4 +1,5 @@
-import { notFound, permanentRedirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
+import { cmsNotFound } from '@/lib/cms/health';
 import { AgricoPublicationPage } from './publication-page';
 import { PostDetailView } from '@/components/blog/post-detail-view';
 import { getBlogBySlug, getBlogSlugs, getRelatedPosts, canonicalPostPath, type BlogSection } from '@/lib/cms/repositories/blog';
@@ -35,7 +36,7 @@ export async function EditorialRoute({ section, params }: { section: BlogSection
     if (doc.path !== requested) permanentRedirect(doc.path);
     return <AgricoPublicationPage doc={doc} htmlBlock={htmlBlock} />;
   }
-  if (!cms) notFound();
+  if (!cms) cmsNotFound();
   const canonical = canonicalPostPath(cms);
   if (canonical !== requested) permanentRedirect(canonical);
   return <PostDetailView post={cms} section={section} related={await getRelatedPosts(cms)} />;

@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import { ShieldCheck, Scale, FileText, Mail, Calendar, CheckCircle2 } from 'lucide-react';
 
 import { CourseDetailView } from '@/components/course/course-detail-view';
@@ -22,12 +22,49 @@ import {
   getProgramSlugs,
   listRelatedPrograms,
 } from '@/lib/cms/repositories/program';
-import { getStandalonePage, getStandaloneSlugs } from '@/lib/cms/repositories/page';
+import {
+  getStandalonePage,
+  getStandaloneSlugs,
+  hasFallbackStandalonePage,
+} from '@/lib/cms/repositories/page';
 import { getSiteSettings } from '@/lib/cms/repositories/settings';
+import { cmsSlugIndex } from '@/lib/cms/client';
+import { cmsNotFound } from '@/lib/cms/health';
+import { collectionTag } from '@/lib/cms/tags';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema } from '@/lib/seo/schemas';
 import { SITE_NAME } from '@/lib/env';
+
+/**
+ * Which lookups can possibly match this slug.
+ *
+ * Program and course detail reads 404 for an unknown slug, and Next never caches
+ * a 404 — so without this every junk URL a crawler tries cost several uncached
+ * CMS queries (program, course, legal, master, then the program behind a
+ * hyphenated section). The slug indexes are a handful of 200 responses that stay
+ * cached until their collection changes. Local fallbacks (researched programme
+ * content, built-in legal pages) keep their lookups, so nothing they render
+ * changes. A null index means the CMS could not be read: try everything.
+ */
+async function rootLookups(slug: string) {
+  const [programs, courses, legals, masters] = await Promise.all([
+    cmsSlugIndex('/programs', [collectionTag('program')]),
+    cmsSlugIndex('/courses', [collectionTag('course')]),
+    cmsSlugIndex('/legals', [collectionTag('legal')]),
+    cmsSlugIndex('/masters', [collectionTag('master')]),
+  ]);
+  const mayBeProgram = (value: string) =>
+    !programs || programs.has(value.toLowerCase()) || Boolean(getProgrammeContent(value));
+  const key = slug.toLowerCase();
+  return {
+    program: mayBeProgram(slug),
+    course: !courses || courses.has(key),
+    page:
+      !legals || !masters || legals.has(key) || masters.has(key) || hasFallbackStandalonePage(slug),
+    mayBeProgram,
+  };
+}
 
 const QUICK_LEGAL_LINKS = [
   { name: 'Privacy Policy', slug: 'privacy-policy', icon: ShieldCheck },
@@ -62,10 +99,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/[slug]'>) {
   const { slug } = await params;
+  const lookups = await rootLookups(slug);
   const path = `/${slug}`;
 
   // 1. Dynamic Priority: Strapi CMS Program
-  const program = await getProgramBySlug(slug);
+  const program = lookups.program ? await getProgramBySlug(slug) : null;
   if (program) {
     const programDisplayName =
       program.full_name || (program.course ? `${program.course.name} in ${program.name}` : program.name);
@@ -99,7 +137,7 @@ export async function generateMetadata({ params }: PageProps<'/[slug]'>) {
   }
 
   // 3. Check if Course
-  const course = await getCourseBySlug(slug);
+  const course = lookups.course ? await getCourseBySlug(slug) : null;
   if (course) {
     return buildMetadata({
       seo: course.seo,
@@ -110,7 +148,7 @@ export async function generateMetadata({ params }: PageProps<'/[slug]'>) {
   }
 
   // 4. Check if Standalone Page
-  const page = await getStandalonePage(slug);
+  const page = lookups.page ? await getStandalonePage(slug) : null;
   if (page) {
     return buildMetadata({
       seo: page.seo,
@@ -125,7 +163,7 @@ export async function generateMetadata({ params }: PageProps<'/[slug]'>) {
 
   // 5. Check if hyphenated Program Section (e.g. `/bsc-agriculture-syllabus`)
   const parsed = splitHyphenatedProgramSectionSlug(slug);
-  if (parsed) {
+  if (parsed && lookups.mayBeProgram(parsed.programSlug)) {
     const [secProgram, section] = await Promise.all([
       getProgramBySlug(parsed.programSlug),
       getContentSection('program', parsed.programSlug, parsed.sectionSuffix),
@@ -151,9 +189,10 @@ export async function generateMetadata({ params }: PageProps<'/[slug]'>) {
 
 export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) {
   const { slug } = await params;
+  const lookups = await rootLookups(slug);
 
   // 1. Dynamic Priority: Strapi CMS Program
-  const program = await getProgramBySlug(slug);
+  const program = lookups.program ? await getProgramBySlug(slug) : null;
   if (program) {
     const [section, related] = await Promise.all([
       getFirstContentSection('program', slug),
@@ -243,13 +282,13 @@ export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) 
   }
 
   // 3. Try rendering Course
-  const course = await getCourseBySlug(slug);
+  const course = lookups.course ? await getCourseBySlug(slug) : null;
   if (course) {
     return <CourseDetailView course={course} />;
   }
 
   // 4. Try rendering Standalone Page (Legal / Master)
-  const page = await getStandalonePage(slug);
+  const page = lookups.page ? await getStandalonePage(slug) : null;
   if (page) {
     const { contactEmail } = await getSiteSettings();
     const hero = page.kind === 'master' ? resolveImage(page.image, page.name) : null;
@@ -388,10 +427,12 @@ export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) 
     if (parsed.sectionSuffix === 'overview') {
       permanentRedirect(`/${parsed.programSlug}`);
     }
-    const [secProgram, section] = await Promise.all([
-      getProgramBySlug(parsed.programSlug),
-      getContentSection('program', parsed.programSlug, parsed.sectionSuffix),
-    ]);
+    const [secProgram, section] = lookups.mayBeProgram(parsed.programSlug)
+      ? await Promise.all([
+          getProgramBySlug(parsed.programSlug),
+          getContentSection('program', parsed.programSlug, parsed.sectionSuffix),
+        ])
+      : [null, null];
     if (secProgram && section) {
       const related = await listRelatedPrograms(secProgram);
       return (
@@ -406,5 +447,5 @@ export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) 
   }
 
   // 6. Not found
-  notFound();
+  cmsNotFound();
 }
