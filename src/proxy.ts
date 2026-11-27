@@ -19,7 +19,7 @@ import { CLOUDFLARE_ONLY, isAllowedOrigin } from '@/lib/cloudflare';
  *    round trip to each request. The real check happens in the pages, which
  *    call getCurrentUser() and are the only place data is actually read.
  */
-const SESSION_COOKIE = 'agrico_session';
+const SESSION_COOKIE = 'agrishodh_session';
 
 /**
  * Paths no page on this site can have: server-side script extensions, dot

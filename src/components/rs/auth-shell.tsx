@@ -28,7 +28,7 @@ export function AuthShell({
           />
           <div>
             <Image
-              src="/branding/rs-education-logo-inverse.svg"
+              src={BRAND.logoInverse}
               width={204}
               height={40}
               alt={BRAND.name}
@@ -49,13 +49,13 @@ export function AuthShell({
         </aside>
         <section className="rs-auth-panel">
           <span className="rs-eyebrow">
-            {label || `Agrico · Student ${register ? 'registration' : 'login'}`}
+            {label || `${BRAND.name} · Student ${register ? 'registration' : 'login'}`}
           </span>
           <h1>{heading || (register ? 'A new chapter starts here.' : 'Welcome back.')}</h1>
           <p>
             {description || (register
               ? 'Create your account to manage your profile and counselling sessions.'
-              : 'Sign in to continue your journey with Agrico.')}
+              : `Sign in to continue your journey with ${BRAND.name}.`)}
           </p>
           {children}
         </section>

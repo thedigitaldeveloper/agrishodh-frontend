@@ -84,7 +84,7 @@ export function SectionBody({
   }
 
   return (
-    <div className="w-full space-y-7">
+    <div className="w-full space-y-5">
       {/* 1. Category Pill Badge & Section Title Header */}
       <div className="space-y-2.5 pb-2 border-b border-ink-100/90">
         <div className="inline-flex items-center gap-2 rounded-full border border-brand-200/90 bg-brand-50/90 px-3.5 py-1 text-xs font-bold text-brand-900 shadow-2xs">
@@ -100,7 +100,7 @@ export function SectionBody({
         ) : null}
       </div>
 
-      <div className="w-full space-y-9">
+      <div className="w-full space-y-6">
         {blocks.map((block) => {
           if (isHtmlSection(block)) {
             return <HtmlSection key={`${block.__component}-${block.id}`} block={block} />;

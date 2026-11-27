@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { MessageSquare, CheckCircle2, ArrowRight, Eye, UserCheck, TrendingUp } from 'lucide-react';
+import { MessageSquare, CheckCircle2, ArrowRight, Eye, UserCheck } from 'lucide-react';
 
 import { formatDate } from '@/components/exam/exam-card';
 import { AskQuestionForm } from '@/components/qna/question-form';
@@ -16,6 +16,7 @@ import {
 import { listQuestions } from '@/lib/cms/repositories/qna';
 import { listTaxonomy } from '@/lib/cms/repositories/taxonomy';
 import { cn } from '@/lib/cn';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema } from '@/lib/seo/schemas';
@@ -29,20 +30,9 @@ const CRUMBS = [
 
 export const metadata: Metadata = buildMetadata({
   title: 'Education Q&A — Programmes, Universities & Admissions',
-  description:
-    'Explore published questions and answers about programmes, universities, study modes, fees and admissions. Share a question with the Agrico community.',
+  description: `Explore published questions and answers about programmes, universities, study modes, fees and admissions. Share a question with the ${SITE_NAME} community.`,
   path: BASE,
 });
-
-const QUICK_TOPICS = [
-  { label: 'ICAR Accreditation', query: 'ICAR' },
-  { label: 'B.Sc Agriculture vs Agri Engg', query: 'Agriculture' },
-  { label: 'CUET-ICAR Exam', query: 'CUET' },
-  { label: 'SAU vs Private University', query: 'Private' },
-  { label: 'RAWE & Practical Training', query: 'RAWE' },
-  { label: 'Hostel & Fee Structure', query: 'Fee' },
-  { label: 'AFO & Govt Jobs', query: 'Govt' },
-];
 
 export default async function QnaPage({
   searchParams,
@@ -107,26 +97,9 @@ export default async function QnaPage({
             </div>
           </div>
 
-          {/* Quick Filter Tags */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-ink-150">
-            <span className="text-3xs font-bold uppercase tracking-wider text-ink-400 mr-1 flex items-center gap-1">
-              <TrendingUp className="size-3 text-brand-700" />
-              Popular Topics:
-            </span>
-            {QUICK_TOPICS.map((topic) => (
-              <Link
-                key={topic.query}
-                href={buildListHref(BASE, params, { q: topic.query, page: null })}
-                className="inline-flex items-center rounded-lg bg-ink-100 hover:bg-brand-50 hover:text-brand-800 px-2.5 py-1 text-2xs font-semibold text-ink-700 transition-colors"
-              >
-                {topic.label}
-              </Link>
-            ))}
-          </div>
-
           {/* Stream Filter Pills */}
           {streams.length > 0 ? (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-2 no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-2 border-t border-ink-150 no-scrollbar">
               <Link
                 href={buildListHref(BASE, params, { stream: null, page: null })}
                 className={cn(

@@ -18,6 +18,7 @@ import {
   Check,
 } from 'lucide-react';
 import { submitEnquiry } from '@/lib/actions';
+import { BRAND } from '@/lib/brand';
 import { IDLE } from '@/lib/form-state';
 import type { CourseFinderConfig, SectionHeaderConfig } from '@/lib/cms/repositories/home';
 import { displayFee, type Offering } from './home-types';
@@ -453,7 +454,7 @@ export function CallbackForm({ offerings, submitLabel = 'Request a callback' }: 
           aria-invalid={invalid('consent')}
         />
         <span>
-          I agree to be contacted by Agrico about my enquiry. Read our{' '}
+          I agree to be contacted by {BRAND.name} about my enquiry. Read our{' '}
           <Link href="/privacy-policy">privacy policy</Link>.
         </span>
       </label>

@@ -1,30 +1,20 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { cmsNotFound } from '@/lib/cms/health';
 import {
-  ShieldCheck,
-  Sparkles,
-  Clock,
-  Briefcase,
-  Languages,
-  Award,
-  CheckCircle2,
-  Video,
-  Star,
-  UserCheck,
-  Building2,
   ArrowRight,
+  Briefcase,
+  Clock,
   GraduationCap,
-  CalendarCheck,
-  MessageSquare,
-  Scale,
+  Languages,
+  ShieldCheck,
+  UserCheck,
 } from 'lucide-react';
 
 import { BookingForm } from '@/components/mentor/booking-form';
-import { Badge } from '@/components/ui/badge';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { ButtonLink } from '@/components/ui/button';
-import { CHIP, CHIP_LINK } from '@/components/ui/fact-card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { cmsNotFound } from '@/lib/cms/health';
 import { resolveImage } from '@/lib/cms/media';
 import {
   generateSlots,
@@ -33,7 +23,7 @@ import {
   getMentorSlugs,
   listMentors,
 } from '@/lib/cms/repositories/mentor';
-import { cn } from '@/lib/cn';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema, customSchema, type Crumb } from '@/lib/seo/schemas';
@@ -51,58 +41,14 @@ export async function generateMetadata({ params }: PageProps<'/mentors/[slug]'>)
 
   return buildMetadata({
     seo: mentor.seo,
-    title: `${mentor.display_name} — Book Free 1-on-1 Agriculture Admission Guidance`,
-    description: mentor.headline ?? `Book a free 30-minute agriculture and ICAR counselling session with ${mentor.display_name}.`,
+    title: `${mentor.display_name} — ${SITE_NAME} Academic Mentor`,
+    description:
+      mentor.headline ??
+      `Book a 1-on-1 agriculture admission guidance session with ${mentor.display_name} on ${SITE_NAME}.`,
     path,
     image: mentor.photo?.url ?? null,
   });
 }
-
-const MENTOR_REVIEWS: Record<string, Array<{ student: string; program: string; review: string; rating: number }>> = {
-  'dr-rajeshwar-singh-agronomy': [
-    {
-      student: 'Harshvardhan Gill',
-      program: 'B.Sc. (Hons.) Agriculture · Enrolled via ICAR AIQ',
-      review: 'Dr. Rajeshwar sir explained the difference between university-level NAAC grading and degree-specific ICAR NAEAB accreditation. He helped us shortlist campuses with genuine 200+ acre instructional farms.',
-      rating: 5,
-    },
-    {
-      student: 'Rituja Sharma',
-      program: 'M.Sc. Agriculture (Agronomy) · ICAR AIEEA (PG) Aspirant',
-      review: 'Cleared all my doubts on ICAR-PG choice filling and whether private agricultural degrees are accepted by specific State Agricultural Universities for M.Sc. admissions.',
-      rating: 5,
-    },
-  ],
-  'priya-deshmukh-icar-counselling': [
-    {
-      student: 'Omkar Patil',
-      program: 'B.Sc. (Hons.) Agriculture · MCAER / MHT-CET Counselling',
-      review: 'Priya ma’am walked my parents through the 7/12 land record bonus weightage in Maharashtra MCAER counselling and compared constituent SAU colleges against affiliated private colleges.',
-      rating: 5,
-    },
-    {
-      student: 'Ananya Reddy',
-      program: 'B.Sc. (Hons.) Horticulture · State CET & ICAR AIQ',
-      review: 'Very transparent breakdown of 4-year residential hostel + mess expenses and how the ₹3,000/month ICAR National Talent Scholarship works for out-of-state students.',
-      rating: 5,
-    },
-  ],
-};
-
-const DEFAULT_REVIEWS = [
-  {
-    student: 'Karanveer Sandhu',
-    program: 'B.Sc. (Hons.) Agriculture Applicant',
-    review: 'The counsellor walked us through ICAR accreditation scope, instructional farm facilities, and state CET vs CUET (ICAR-UG) seat matrices with zero bias.',
-    rating: 5,
-  },
-  {
-    student: 'Divya Krishnan',
-    program: 'B.Tech. Agricultural Engineering Aspirant',
-    review: 'Got complete clarity on degree eligibility for State PSC Agriculture Officer (AO/AFO) exams, NABARD Grade A, and ICAR-PG higher studies.',
-    rating: 5,
-  },
-];
 
 export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'>) {
   const { slug } = await params;
@@ -124,7 +70,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
     { name: mentor.display_name, path: `/mentors/${mentor.slug}` },
   ];
 
-  const reviews = MENTOR_REVIEWS[mentor.slug] || DEFAULT_REVIEWS;
+  const otherRecommendations = otherMentors.filter((m) => m.slug !== mentor.slug).slice(0, 3);
 
   return (
     <div className="bg-ink-50/50 pb-20">
@@ -133,7 +79,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
           {
             '@type': 'Person',
             name: mentor.display_name,
-            jobTitle: mentor.headline ?? 'Senior Higher Education Advisor',
+            jobTitle: mentor.headline ?? 'Academic Advisor',
             description: mentor.bio ?? undefined,
           },
           breadcrumbSchema(trail),
@@ -141,18 +87,12 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
         ]}
       />
 
-      {/* ===================================================================== */}
-      {/* 1. MENTOR PROFILE HERO */}
-      {/* ===================================================================== */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1F17] via-[#10281E] to-[#163829] text-white pt-8 pb-14 sm:pt-12 sm:pb-16">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.16),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(245,158,11,0.12),transparent_50%)] pointer-events-none" />
-
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1F17] via-[#10281E] to-[#163829] pt-8 pb-14 text-white sm:pt-12 sm:pb-16">
         <div className="container-page relative z-10">
           <Breadcrumbs items={trail} tone="hero" className="mb-6 text-white/70" />
 
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-            {/* Avatar with Status Ring */}
-            <div className="relative size-24 sm:size-28 shrink-0">
+            <div className="relative size-24 shrink-0 sm:size-28">
               <div className="flex size-full items-center justify-center overflow-hidden rounded-3xl border-2 border-white/20 bg-emerald-900 shadow-xl">
                 {photo ? (
                   <Image
@@ -169,181 +109,120 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
                   </span>
                 )}
               </div>
-              <div className="absolute -bottom-1.5 -right-1.5 flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-3xs font-bold text-white shadow ring-2 ring-[#0B1F17]">
-                <span className="size-1.5 rounded-full bg-white animate-pulse" />
-                <span>Available</span>
-              </div>
+              {mentor.is_accepting_bookings ? (
+                <div className="absolute -right-1.5 -bottom-1.5 flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-3xs font-bold text-white shadow ring-2 ring-[#0B1F17]">
+                  <span className="size-1.5 animate-pulse rounded-full bg-white" />
+                  <span>Available</span>
+                </div>
+              ) : null}
             </div>
 
-            {/* Headline & Credentials */}
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-0.5 text-2xs font-semibold text-emerald-300 backdrop-blur-sm">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-0.5 text-2xs font-semibold text-emerald-300 backdrop-blur-sm">
                   <UserCheck className="size-3 text-emerald-400" />
-                  <span>Verified Agriculture Admission Mentor</span>
-                </span>
-                <span className="inline-flex items-center gap-1 text-2xs text-amber-300 font-bold bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/20">
-                  <Star className="size-3 fill-amber-300 text-amber-300" />
-                  <span>4.9/5 Rating (450+ Sessions)</span>
+                  <span>{SITE_NAME} Academic Mentor</span>
                 </span>
               </div>
 
-              <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
                 {mentor.display_name}
               </h1>
 
               {mentor.headline ? (
-                <p className="mt-2 text-sm sm:text-base leading-relaxed text-white/80 max-w-3xl">
+                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/80 sm:text-base">
                   {mentor.headline}
                 </p>
               ) : null}
 
-              {/* Stream Tags */}
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {mentor.streams.map((stream) => (
-                  <span
-                    key={stream.documentId}
-                    className="inline-flex items-center rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 border border-white/15 backdrop-blur-sm"
-                  >
-                    {stream.name}
-                  </span>
-                ))}
-              </div>
+              {mentor.streams.length > 0 ? (
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {mentor.streams.map((stream) => (
+                    <span
+                      key={stream.documentId}
+                      className="inline-flex items-center rounded-lg border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm"
+                    >
+                      {stream.name}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
             </div>
           </div>
 
-          {/* Quick Metrics Bar */}
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 max-w-4xl">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-2 text-emerald-400 mb-1">
-                <Briefcase className="size-4" />
-                <span className="text-xs font-bold uppercase tracking-wider text-white/70">Experience</span>
+          <div className="mt-8 grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4 sm:gap-4">
+            {mentor.experience_years !== null ? (
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
+                <div className="mb-1 flex items-center gap-2 text-emerald-400">
+                  <Briefcase className="size-4" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-white/70">Experience</span>
+                </div>
+                <p className="font-display text-base font-bold text-white sm:text-lg">
+                  {mentor.experience_years}+ Years
+                </p>
               </div>
-              <p className="font-display text-base sm:text-lg font-bold text-white">
-                {mentor.experience_years ? `${mentor.experience_years}+ Years` : 'Senior Mentor'}
-              </p>
-              <p className="text-xs text-white/60">Agriculture Admissions</p>
-            </div>
+            ) : null}
 
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-2 text-amber-400 mb-1">
+              <div className="mb-1 flex items-center gap-2 text-amber-400">
                 <Clock className="size-4" />
                 <span className="text-xs font-bold uppercase tracking-wider text-white/70">Session</span>
               </div>
-              <p className="font-display text-base sm:text-lg font-bold text-white">
+              <p className="font-display text-base font-bold text-white sm:text-lg">
                 {mentor.session_minutes} Minutes
               </p>
-              <p className="text-xs text-white/60">1-on-1 Video / Phone</p>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-2 text-cyan-400 mb-1">
-                <Languages className="size-4" />
-                <span className="text-xs font-bold uppercase tracking-wider text-white/70">Languages</span>
+            {mentor.languages ? (
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
+                <div className="mb-1 flex items-center gap-2 text-cyan-400">
+                  <Languages className="size-4" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-white/70">Languages</span>
+                </div>
+                <p className="font-display text-base font-bold break-words text-white sm:text-lg">
+                  {mentor.languages}
+                </p>
               </div>
-              <p className="font-display text-base sm:text-lg font-bold text-white truncate">
-                {mentor.languages || 'English, Hindi'}
-              </p>
-              <p className="text-xs text-white/60">Student &amp; Parent Friendly</p>
-            </div>
+            ) : null}
 
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-              <div className="flex items-center gap-2 text-emerald-300 mb-1">
+              <div className="mb-1 flex items-center gap-2 text-emerald-300">
                 <ShieldCheck className="size-4" />
-                <span className="text-xs font-bold uppercase tracking-wider text-white/70">Session Fee</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-white/70">Bookings</span>
               </div>
-              <p className="font-display text-base sm:text-lg font-bold text-emerald-300">
-                100% Free
+              <p className="font-display text-base font-bold text-emerald-300 sm:text-lg">
+                {mentor.is_accepting_bookings ? 'Open' : 'Paused'}
               </p>
-              <p className="text-xs text-white/60">Source-Verified Advice</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ===================================================================== */}
-      {/* 2. MAIN PROFILE CONTENT & STICKY BOOKING FORM */}
-      {/* ===================================================================== */}
       <div className="container-page mt-8">
-        <div className="grid gap-8 lg:grid-cols-12">
-          
-          {/* Main Info Column (8 Columns) */}
-          <div className="lg:col-span-8 space-y-8">
-            
-            {/* 1. GUIDANCE PILLARS */}
-            <section className="rounded-3xl border border-ink-200 bg-white p-6 sm:p-8 shadow-card">
-              <h2 className="font-display text-lg font-bold text-ink-950 mb-4 flex items-center gap-2">
-                <Sparkles className="size-5 text-brand-700" />
-                What You Get in This 1-on-1 Agriculture Counselling Session
-              </h2>
-
-              <div className="grid gap-3.5 sm:grid-cols-2">
-                <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-4">
-                  <div className="flex items-center gap-2 text-brand-800 font-bold text-xs mb-1">
-                    <Scale className="size-4" />
-                    <span>SAU vs. Private Campus Comparison</span>
-                  </div>
-                  <p className="text-xs text-ink-600 leading-relaxed">
-                    Compare State Agricultural Universities (PAU, TNAU, GBPUAT, CCSHAU) and ICAR-accredited private colleges on farm acreage, labs, and RAWE training.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-4">
-                  <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs mb-1">
-                    <ShieldCheck className="size-4 text-emerald-700" />
-                    <span>ICAR NAEAB Accreditation Check</span>
-                  </div>
-                  <p className="text-xs text-ink-600 leading-relaxed">
-                    Verify whether your target college and specific degree programme are actively accredited by ICAR for ICAR-PG (AIEEA) and State PSC AO/AFO eligibility.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-4">
-                  <div className="flex items-center gap-2 text-amber-800 font-bold text-xs mb-1">
-                    <Award className="size-4 text-amber-700" />
-                    <span>ICAR NTS &amp; State Mandi Scholarships</span>
-                  </div>
-                  <p className="text-xs text-ink-600 leading-relaxed">
-                    Calculate 4-year residential tuition + hostel outlay and check eligibility for ICAR National Talent Scholarship (₹3,000–₹5,000/mo) and Krishi Mandi aid.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-4">
-                  <div className="flex items-center gap-2 text-indigo-800 font-bold text-xs mb-1">
-                    <GraduationCap className="size-4 text-indigo-700" />
-                    <span>CUET (ICAR-UG) &amp; State CET Choice Filling</span>
-                  </div>
-                  <p className="text-xs text-ink-600 leading-relaxed">
-                    Build a realistic preference list across ICAR All-India Quota (AIQ), UPCATET, Rajasthan JET, MHT-CET, KCET, and AP/TS EAPCET counselling rounds.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* 2. BIOGRAPHY & BACKGROUND */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="min-w-0 space-y-8 lg:col-span-8">
             {mentor.bio ? (
-              <section className="rounded-3xl border border-ink-200 bg-white p-6 sm:p-8 shadow-card">
-                <h2 className="font-display text-lg font-bold text-ink-950 mb-4">
+              <section className="rounded-3xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
+                <h2 className="mb-4 font-display text-lg font-bold text-ink-950">
                   About {mentor.display_name}
                 </h2>
-                <div className="prose prose-sm max-w-none text-sm leading-relaxed text-ink-700 whitespace-pre-line space-y-4">
+                <div className="prose prose-sm max-w-none space-y-4 whitespace-pre-line text-sm leading-relaxed text-ink-700">
                   {mentor.bio}
                 </div>
               </section>
             ) : null}
 
-            {/* 3. COURSES ADVISED ON */}
             {mentor.courses.length > 0 ? (
-              <section className="rounded-3xl border border-ink-200 bg-white p-6 sm:p-8 shadow-card">
-                <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-ink-500 mb-3">
-                  On-Campus Agriculture Programmes Advised On
+              <section className="rounded-3xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
+                <h2 className="mb-3 font-display text-xs font-extrabold uppercase tracking-wider text-ink-500">
+                  Programmes Advised On
                 </h2>
                 <ul className="flex flex-wrap gap-2">
                   {mentor.courses.map((course) => (
                     <li key={course.documentId}>
                       <Link
                         href={`/${course.slug}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-1.5 text-xs font-semibold text-ink-800 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-800 transition-colors"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-ink-200 bg-ink-50 px-3.5 py-1.5 text-xs font-semibold text-ink-800 transition-colors hover:border-brand-600 hover:bg-brand-50 hover:text-brand-800"
                       >
                         <GraduationCap className="size-3.5 text-brand-700" />
                         <span>{course.name}</span>
@@ -354,99 +233,20 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
               </section>
             ) : null}
 
-            {/* 4. SESSION TIMELINE - WHAT TO EXPECT */}
-            <section className="rounded-3xl border border-ink-200 bg-white p-6 sm:p-8 shadow-card">
-              <h2 className="font-display text-lg font-bold text-ink-950 mb-4">
-                How Your 30-Minute Agriculture Consultation Works
-              </h2>
-
-              <div className="space-y-4">
-                <div className="flex gap-4 items-start">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white font-bold text-xs">
-                    1
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-ink-900">Minute 00–05: Stream, Domicile &amp; Entrance Score Review</h4>
-                    <p className="text-xs sm:text-sm text-ink-600 leading-relaxed mt-0.5">
-                      Reviewing your Class 12 subject group (PCB / PCM / PCA), state domicile, and CUET (ICAR-UG) or State CET rank/marks.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4 items-start">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white font-bold text-xs">
-                    2
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-ink-900">Minute 05–20: SAU &amp; ICAR Campus Shortlisting</h4>
-                    <p className="text-xs sm:text-sm text-ink-600 leading-relaxed mt-0.5">
-                      Comparing State Agricultural Universities and ICAR-accredited private colleges on instructional farms, RAWE modules, and accreditation validity.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4 items-start">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white font-bold text-xs">
-                    3
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-ink-900">Minute 20–25: Residential Fees &amp; Scholarship Planning</h4>
-                    <p className="text-xs sm:text-sm text-ink-600 leading-relaxed mt-0.5">
-                      Estimating semester tuition, hostel &amp; mess charges, and checking eligibility for ICAR NTS, State Mandi Board, and CUET merit scholarships.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4 items-start">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-800 text-white font-bold text-xs">
-                    4
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-ink-900">Minute 25–30: Counselling Calendar &amp; Document Checklist</h4>
-                    <p className="text-xs sm:text-sm text-ink-600 leading-relaxed mt-0.5">
-                      Sharing upcoming ICAR AIQ / State CET choice-filling dates and the exact document checklist required for physical reporting.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* 5. VERIFIED REVIEWS */}
-            <section className="rounded-3xl border border-ink-200 bg-white p-6 sm:p-8 shadow-card">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-display text-lg font-bold text-ink-950">
-                  Verified Student Feedback
-                </h2>
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 px-3 py-1 rounded-xl border border-amber-200">
-                  <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                  <span>5.0 / 5.0 Rating</span>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                {reviews.map((rev, i) => (
-                  <div key={i} className="rounded-2xl border border-ink-150 bg-ink-50/50 p-4.5">
-                    <div className="flex items-center gap-1 text-amber-400 mb-2">
-                      {[...Array(rev.rating)].map((_, idx) => (
-                        <Star key={idx} className="size-3.5 fill-current" />
-                      ))}
-                    </div>
-                    <p className="text-xs sm:text-sm text-ink-700 leading-relaxed italic">
-                      &ldquo;{rev.review}&rdquo;
-                    </p>
-                    <div className="mt-3.5 pt-2.5 border-t border-ink-150/70">
-                      <p className="text-sm font-bold text-ink-900">{rev.student}</p>
-                      <p className="text-xs text-ink-500">{rev.program}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
+            {!mentor.bio && mentor.courses.length === 0 ? (
+              <EmptyState
+                title="Detailed mentor profile is being updated"
+                description="Use the booking panel to request an available session slot."
+                action={
+                  <ButtonLink href="/mentors" variant="outline">
+                    Browse all mentors
+                  </ButtonLink>
+                }
+              />
+            ) : null}
           </div>
 
-          {/* Sticky Sidebar Booking Form (4 Columns) */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="min-w-0 space-y-6 lg:col-span-4">
             <aside aria-label="Book counselling session" className="lg:sticky lg:top-24 lg:self-start">
               <BookingForm
                 mentorSlug={mentor.slug}
@@ -455,42 +255,37 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
                 slots={slots}
               />
 
-              {/* Other Mentors Recommendation */}
-              {otherMentors.length > 0 ? (
+              {otherRecommendations.length > 0 ? (
                 <div className="mt-6 rounded-3xl border border-ink-200 bg-white p-5 shadow-card">
-                  <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-ink-900 mb-3">
-                    Other Verified Academic Advisors
-                  </h4>
-                  <div className="space-y-3">
-                    {otherMentors
-                      .filter((m) => m.slug !== mentor.slug)
-                      .slice(0, 3)
-                      .map((m) => (
-                        <Link
-                          key={m.documentId}
-                          href={`/mentors/${m.slug}`}
-                          className="group flex items-center gap-3 rounded-2xl p-2 hover:bg-ink-50 transition-colors"
-                        >
-                          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800 font-bold text-xs">
-                            {m.display_name.charAt(0)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-ink-900 group-hover:text-brand-800 truncate">
-                              {m.display_name}
-                            </p>
-                            <p className="text-3xs text-ink-500 truncate">
-                              {m.headline || 'Education Advisor'}
-                            </p>
-                          </div>
-                          <ArrowRight className="size-3 text-ink-400 group-hover:text-brand-800 shrink-0" />
-                        </Link>
-                      ))}
+                  <h2 className="mb-3 font-display text-xs font-extrabold uppercase tracking-wider text-ink-900">
+                    Other Academic Advisors
+                  </h2>
+                  <div className="space-y-2">
+                    {otherRecommendations.map((m) => (
+                      <Link
+                        key={m.documentId}
+                        href={`/mentors/${m.slug}`}
+                        className="group flex min-h-11 items-center gap-3 rounded-2xl p-2 transition-colors hover:bg-ink-50"
+                      >
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-xs font-bold text-brand-800">
+                          {m.display_name.charAt(0)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-bold text-ink-900 group-hover:text-brand-800">
+                            {m.display_name}
+                          </p>
+                          {m.headline ? (
+                            <p className="truncate text-3xs text-ink-500">{m.headline}</p>
+                          ) : null}
+                        </div>
+                        <ArrowRight className="size-3 shrink-0 text-ink-400 group-hover:text-brand-800" />
+                      </Link>
+                    ))}
                   </div>
                 </div>
               ) : null}
             </aside>
           </div>
-
         </div>
       </div>
     </div>

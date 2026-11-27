@@ -25,7 +25,7 @@ export function UniversityCard({ university }: { university: University }) {
     {credentials.length ? <ul className="rs-directory-credentials" aria-label="Approvals and accreditation">{credentials.slice(0, 3).map(name => <li key={name}>{name}</li>)}{credentials.length > 3 ? <li><Link href={href}>+{credentials.length - 3} more</Link></li> : null}</ul> : null}
     <dl className="rs-directory-university-facts">
       {established ? <div><dt>Established</dt><dd>{established}</dd></div> : null}
-      {rating && Number.isFinite(rating) && rating <= 5 && rating > 0 ? <div><dt>Rating</dt><dd><Star size={13} aria-hidden="true" />{rating}/5</dd></div> : null}
+      {rating && Number.isFinite(rating) && rating <= 5 && rating > 0 ? <div><dt>Rating</dt><dd><Star size={13} fill="currentColor" aria-hidden="true" />{rating.toFixed(1)}/5</dd></div> : null}
       {university.rankings?.[0] ? <div className="rs-directory-ranking"><dt>Ranking</dt><dd>{university.rankings[0].name}</dd></div> : null}
     </dl>
     {university.course_modes?.length ? <p className="rs-directory-university-context">{university.course_modes.map(mode => mode.name).join(' / ')}</p> : null}

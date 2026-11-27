@@ -17,14 +17,15 @@ import { listBlogs, type BlogSection } from '@/lib/cms/repositories/blog';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema } from '@/lib/seo/schemas';
 
-/** Blogs and news remain distinct feeds from the shared CMS collection. */
+/** Editorial sections served from the shared CMS `blog` collection. */
 const SECTIONS: {
   section: BlogSection;
   label: string;
   noun: [singular: string, plural: string];
 }[] = [
-  { section: 'news', label: 'News', noun: ['story', 'stories'] },
+  { section: 'articles', label: 'Guides', noun: ['guide', 'guides'] },
   { section: 'blogs', label: 'Blogs', noun: ['blog', 'blogs'] },
+  { section: 'news', label: 'News', noun: ['story', 'stories'] },
 ];
 
 const PILL =

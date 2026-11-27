@@ -1,4 +1,4 @@
-/* Agrico Programme HTML Publication & Rich Content CSS */
+/* Agrishodh Programme HTML Publication & Rich Content CSS */
 
 .ag-programme-publication,
 .ag-detail-authored {
@@ -6,6 +6,8 @@
   color: #17382d;
   width: 100%;
   max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
   line-height: 1.65;
   box-sizing: border-box;
 }
@@ -63,8 +65,8 @@
   background: #f4f8f2;
   border: 1px solid #d5e3d2;
   border-radius: 12px;
-  padding: 22px 26px;
-  margin: 16px 0 36px;
+  padding: 14px 18px;
+  margin: 8px 0 16px;
 }
 .ag-publication-toc .ag-eyebrow {
   margin-bottom: 4px;
@@ -117,15 +119,15 @@
 .ag-publication-section {
   margin: 0 !important;
   border-bottom: 1px solid #dce6d8 !important;
-  padding: 24px 0 !important;
+  padding: 16px 0 !important;
   scroll-margin-top: 130px;
 }
 .ag-publication-section:first-of-type {
-  padding-top: 8px !important;
+  padding-top: 4px !important;
 }
 .ag-publication-section:last-of-type {
   border-bottom: none !important;
-  padding-bottom: 8px !important;
+  padding-bottom: 6px !important;
 }
 .ag-publication-section > :last-child {
   margin-bottom: 0 !important;
@@ -134,7 +136,7 @@
   font-size: clamp(21px, 2.1vw, 27px);
   font-weight: 750;
   color: #103428;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
@@ -142,17 +144,17 @@
   font-size: 16.5px;
   font-weight: 700;
   color: #173f32;
-  margin: 18px 0 8px;
+  margin: 14px 0 6px;
 }
 .ag-publication-section p {
   font-size: 14.5px;
   color: #3b5448;
   line-height: 1.75;
-  margin: 8px 0 14px;
+  margin: 6px 0 10px;
 }
 .ag-publication-subsection {
-  margin: 12px 0;
-  padding: 16px 20px;
+  margin: 10px 0;
+  padding: 14px 18px;
   background: #f7faf5;
   border: 1px solid #dbe6d8;
   border-left: 4px solid #124b3b;
@@ -177,8 +179,8 @@
 .ag-pc-highlights-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 24px 0;
+  gap: 12px;
+  margin: 14px 0;
 }
 @media (max-width: 640px) {
   .ag-pc-highlights-grid {
@@ -213,8 +215,12 @@
 
 /* Key Facts & Entrance Examination Tables - Robust Multi-column Styling */
 .ag-publication-table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
-  margin: 22px 0 28px;
+  -webkit-overflow-scrolling: touch;
+  margin: 12px 0 16px;
   border: 1px solid #d4e3d1;
   border-radius: 10px;
   background: #fff;
@@ -453,17 +459,17 @@
 
 /* Fee notice alert */
 .ag-pc-fee-alert {
-  background: #faf7ec;
-  border: 1px solid #e7ddb5;
+  background: #f4f8ee;
+  border: 1px solid #d4e2c6;
   border-radius: 8px;
   padding: 14px 18px;
   margin-top: 18px;
   font-size: 13px;
-  color: #57481c;
+  color: #2c4727;
   line-height: 1.6;
 }
 .ag-pc-fee-alert strong {
-  color: #403410;
+  color: #17382d;
 }
 
 /* University & Related Cards Grid - Balanced 2-Column Layout */
@@ -614,6 +620,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .ag-publication-sources p {
   margin: 3px 0 0;
@@ -623,43 +631,43 @@
 
 /* High-specificity overrides inside .ag-detail to prevent margin/border resets */
 .ag-detail .ag-detail-authored .ag-publication-toc {
-  margin: 0 0 32px;
+  margin: 0 0 16px;
 }
 .ag-detail .ag-detail-authored .ag-publication-toc h2 {
-  margin: 4px 0 14px;
+  margin: 4px 0 10px;
   font-size: 19px;
 }
 .ag-detail .ag-detail-authored .ag-publication-section {
-  padding: 32px 0;
+  padding: 16px 0;
   margin-bottom: 0;
   border-bottom: 1px solid #dce6d8;
 }
 .ag-detail .ag-detail-authored .ag-publication-section:first-of-type {
-  padding-top: 8px;
+  padding-top: 4px;
 }
 .ag-detail .ag-detail-authored .ag-publication-section:last-of-type {
   border-bottom: none;
-  padding-bottom: 12px;
+  padding-bottom: 8px;
 }
 .ag-detail .ag-detail-authored .ag-publication-section h2 {
-  margin: 0 0 16px;
+  margin: 0 0 10px;
   font-size: clamp(22px, 2.2vw, 28px);
   line-height: 1.25;
 }
 .ag-detail .ag-detail-authored .ag-publication-section h3 {
-  margin: 22px 0 10px;
+  margin: 14px 0 6px;
   font-size: 17px;
   line-height: 1.35;
 }
 .ag-detail .ag-detail-authored .ag-publication-section p {
-  margin: 10px 0 16px;
+  margin: 6px 0 10px;
   font-size: 14.5px;
-  line-height: 1.78;
+  line-height: 1.75;
   color: #385145;
 }
 .ag-detail .ag-detail-authored .ag-publication-subsection {
-  margin: 20px 0;
-  padding: 18px 22px;
+  margin: 12px 0;
+  padding: 14px 18px;
   background: #f8fbf6;
   border: 1px solid #dfeadc;
   border-radius: 10px;
@@ -728,5 +736,48 @@
   line-height: 1.7;
   color: #3b5448;
 }
+
+.ag-pc-highlights-grid > *,
+.ag-pc-practical-grid > *,
+.ag-pc-routes-grid > *,
+.ag-pc-roles-grid > *,
+.ag-publication-cards > * {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .ag-publication-table th,
+  .ag-publication-table td {
+    padding: 10px 12px;
+    font-size: 12.5px;
+  }
+  .ag-publication-table table:not(:has(tr > :nth-child(3))) tbody th {
+    width: 38%;
+    min-width: 112px;
+  }
+}
+
+@media (max-width: 420px) {
+  .ag-pc-steps-list,
+  .ag-pc-public-routes,
+  .ag-pc-practical-item,
+  .ag-pc-route-card,
+  .ag-pc-role-card,
+  .ag-publication-card,
+  .ag-pc-stage-card {
+    padding: 14px;
+  }
+  .ag-pc-highlight-card {
+    padding: 13px 14px;
+  }
+  .ag-detail .ag-detail-authored .ag-detail-faqs summary {
+    padding: 13px 14px;
+    font-size: 13.5px;
+  }
+  .ag-detail .ag-detail-authored .ag-detail-faqs details p {
+    padding: 0 14px 14px;
+  }
+}
+
 
 

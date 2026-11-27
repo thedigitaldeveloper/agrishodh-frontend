@@ -23,7 +23,9 @@ import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CHIP, CHIP_LINK } from '@/components/ui/fact-card';
 import { getQuestionBySlug, getQuestionSlugs, listQuestions } from '@/lib/cms/repositories/qna';
+import { listTaxonomy } from '@/lib/cms/repositories/taxonomy';
 import { cn } from '@/lib/cn';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema, questionSchema } from '@/lib/seo/schemas';
@@ -49,9 +51,10 @@ export async function generateMetadata({ params }: PageProps<'/qna/[slug]'>) {
 export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>) {
   const { slug } = await params;
 
-  const [question, { questions: relatedQuestions }] = await Promise.all([
+  const [question, { questions: relatedQuestions }, streams] = await Promise.all([
     getQuestionBySlug(slug),
     listQuestions({ pageSize: 5 }),
+    listTaxonomy('streams', 20),
   ]);
 
   if (!question) cmsNotFound();
@@ -167,7 +170,7 @@ export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>)
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-display text-base font-bold text-ink-950">
-                        {acceptedAnswer.author_name || 'Agrico Academic Advisory Panel'}
+                        {acceptedAnswer.author_name || `${SITE_NAME} Academic Advisory Panel`}
                       </h3>
                       {acceptedAnswer.is_expert ? (
                         <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-3xs font-bold text-emerald-800 border border-emerald-300">
@@ -176,7 +179,7 @@ export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>)
                       ) : null}
                     </div>
                     <p className="text-3xs text-ink-500 mt-0.5">
-                      Reviewed against official ICAR NAEAB, VCI &amp; State Agricultural University norms · {formatDate(acceptedAnswer.createdAt)}
+                      Reviewed against published institutional &amp; statutory notices · {formatDate(acceptedAnswer.createdAt)}
                     </p>
                   </div>
                 </div>
@@ -185,16 +188,13 @@ export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>)
                 <div className="prose prose-sm max-w-none text-sm sm:text-base leading-relaxed text-ink-800 whitespace-pre-line space-y-4">
                   {acceptedAnswer.body}
                 </div>
-
-                {/* Regulatory Trust Badge */}
-                <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 flex items-start gap-3">
-                  <ShieldCheck className="size-5 text-emerald-700 shrink-0 mt-0.5" />
-                  <div className="text-2xs text-emerald-950 leading-relaxed">
-                    <strong>Regulatory &amp; Source Verification:</strong> The guidance above reflects official ICAR National Agricultural Education Accreditation Board (NAEAB) registers, 6th Deans’ Committee curriculum frameworks, and published university admission notifications.
-                  </div>
-                </div>
               </section>
-            ) : null}
+            ) : (
+              <EmptyState
+                title="No answers published yet"
+                description="Be the first to share a helpful response below."
+              />
+            )}
 
             {/* 3. ADDITIONAL COMMUNITY ANSWERS (IF ANY) */}
             {otherAnswers.length > 0 ? (
@@ -340,31 +340,23 @@ export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>)
             ) : null}
 
             {/* Quick Explore Streams */}
-            <div className="rounded-3xl border border-ink-200 bg-white p-5 sm:p-6 shadow-card">
-              <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-ink-900 mb-3">
-                Browse by Agriculture Discipline
-              </h4>
-              <div className="flex flex-wrap gap-1.5">
-                <Link href="/qna?stream=agriculture-allied-sciences" className={cn(CHIP, CHIP_LINK)}>
-                  Agriculture &amp; Allied Sciences
-                </Link>
-                <Link href="/qna?stream=horticulture-forestry" className={cn(CHIP, CHIP_LINK)}>
-                  Horticulture &amp; Forestry
-                </Link>
-                <Link href="/qna?stream=agricultural-engineering" className={cn(CHIP, CHIP_LINK)}>
-                  Agricultural Engineering
-                </Link>
-                <Link href="/qna?stream=agribusiness-management" className={cn(CHIP, CHIP_LINK)}>
-                  Agribusiness Management
-                </Link>
-                <Link href="/qna?stream=veterinary-dairy-fisheries" className={cn(CHIP, CHIP_LINK)}>
-                  Veterinary, Dairy &amp; Fisheries
-                </Link>
-                <Link href="/qna" className={cn(CHIP, CHIP_LINK)}>
-                  All Q&amp;A Discussions
-                </Link>
+            {streams.length > 0 ? (
+              <div className="rounded-3xl border border-ink-200 bg-white p-5 sm:p-6 shadow-card">
+                <h4 className="font-display text-xs font-extrabold uppercase tracking-wider text-ink-900 mb-3">
+                  Browse by Discipline
+                </h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {streams.map((stream) => (
+                    <Link key={stream.documentId} href={`/qna?stream=${stream.slug}`} className={cn(CHIP, CHIP_LINK)}>
+                      {stream.name}
+                    </Link>
+                  ))}
+                  <Link href="/qna" className={cn(CHIP, CHIP_LINK)}>
+                    All Q&amp;A Discussions
+                  </Link>
+                </div>
               </div>
-            </div>
+            ) : null}
 
           </div>
 

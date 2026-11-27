@@ -68,7 +68,7 @@ export function Pagination({
     buildListHref(basePath, current, { page: target > 1 ? String(target) : null });
 
   const linkClass =
-    'rounded-lg border border-ink-300 px-4 py-2 text-sm font-semibold text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800';
+    'inline-flex min-h-11 items-center justify-center rounded-lg border border-[#d4e2d9] bg-white px-4 py-2 text-sm font-semibold text-[#183a31] transition-colors hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]';
   // Kept in the row rather than dropped at the ends, so the numbers stay under
   // the same pixels between page 1 and page 2 instead of the row re-centring.
   const disabledClass = cn(linkClass, 'pointer-events-none opacity-40');

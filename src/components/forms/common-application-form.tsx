@@ -19,11 +19,13 @@ import {
   Clock,
   BookOpen,
   Check,
-  } from 'lucide-react';
+} from 'lucide-react';
 
 import { FormMessage } from '@/components/forms/field';
+import { useSiteSettings } from '@/components/providers/site-settings-provider';
 import { Button } from '@/components/ui/button';
 import { submitEnquiry } from '@/lib/actions';
+import { BRAND } from '@/lib/brand';
 import { IDLE, type FormState } from '@/lib/form-state';
 import { cn } from '@/lib/cn';
 
@@ -69,6 +71,8 @@ export function CommonApplicationForm({
   programsList = [],
   universitiesList = [],
 }: CommonAppFormProps) {
+  const settings = useSiteSettings();
+  const brandName = settings.brandName || BRAND.name;
   const [state, formAction] = useActionState<FormState, FormData>(submitEnquiry, IDLE);
 
   // Step state (1: Program, 2: University & Plan, 3: Student Details)
@@ -187,7 +191,7 @@ export function CommonApplicationForm({
 
   if (state.status === 'success') {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-white p-6 sm:p-10 shadow-card text-center animate-fade-in">
+      <div className="w-full rounded-3xl border border-emerald-200 bg-white p-5 sm:p-10 shadow-card text-center animate-fade-in">
         <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-inner">
           <CheckCircle2 className="size-8" />
         </div>
@@ -205,21 +209,21 @@ export function CommonApplicationForm({
 
         {/* Application details card */}
         <div className="mt-6 mx-auto max-w-md rounded-2xl border border-ink-150 bg-ink-50/70 p-4.5 text-left text-xs space-y-2">
-          <div className="flex justify-between border-b border-ink-200 pb-2">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between border-b border-ink-200 pb-2">
             <span className="text-ink-500">Degree Program:</span>
             <span className="font-bold text-ink-900">{selectedProgram?.shortName}</span>
           </div>
           {selectedSpecialization ? (
-            <div className="flex justify-between border-b border-ink-200 pb-2">
+            <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between border-b border-ink-200 pb-2">
               <span className="text-ink-500">Specialization:</span>
-              <span className="font-bold text-ink-900 text-right">{selectedSpecialization}</span>
+              <span className="font-bold text-ink-900 sm:text-right">{selectedSpecialization}</span>
             </div>
           ) : null}
-          <div className="flex justify-between border-b border-ink-200 pb-2">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between border-b border-ink-200 pb-2">
             <span className="text-ink-500">University Choice:</span>
-            <span className="font-bold text-ink-900 text-right">{selectedUniversity}</span>
+            <span className="font-bold text-ink-900 sm:text-right">{selectedUniversity}</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-ink-500">Fee Plan:</span>
             <span className="font-bold text-emerald-800">{budget}</span>
           </div>
@@ -245,28 +249,28 @@ export function CommonApplicationForm({
   }
 
   return (
-    <div className="rounded-3xl border border-ink-200 bg-white p-5 sm:p-8 lg:p-10 shadow-card">
+    <div className="w-full min-w-0 rounded-3xl border border-ink-200 bg-white p-4 sm:p-8 lg:p-10 shadow-card">
       {/* =================================================================== */}
       {/* STEPPER PROGRESS BAR */}
       {/* =================================================================== */}
       <div className="mb-8">
-        <div className="flex items-center justify-between border-b border-ink-150 pb-4">
+        <div className="flex items-center justify-between gap-1 sm:gap-2 border-b border-ink-150 pb-4">
           <button
             type="button"
             onClick={() => setCurrentStep(1)}
             className={cn(
-              'flex items-center gap-2 text-xs sm:text-sm font-bold transition-colors',
+              'flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold transition-colors',
               currentStep === 1 ? 'text-brand-900' : 'text-ink-500 hover:text-ink-800'
             )}
           >
             <span
               className={cn(
-                'flex size-6 sm:size-7 items-center justify-center rounded-full text-2xs font-extrabold transition-all',
+                'flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-full text-2xs font-extrabold transition-all',
                 currentStep === 1
                   ? 'bg-brand-900 text-white shadow-xs'
                   : currentStep > 1
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-ink-100 text-ink-600'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-ink-100 text-ink-600'
               )}
             >
               {currentStep > 1 ? <Check className="size-3.5" /> : '1'}
@@ -275,24 +279,24 @@ export function CommonApplicationForm({
             <span className="sm:hidden">Program</span>
           </button>
 
-          <div className="h-0.5 w-6 sm:w-12 bg-ink-200" />
+          <div className="h-0.5 w-4 sm:w-12 shrink-0 bg-ink-200" />
 
           <button
             type="button"
             onClick={() => setCurrentStep(2)}
             className={cn(
-              'flex items-center gap-2 text-xs sm:text-sm font-bold transition-colors',
+              'flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold transition-colors',
               currentStep === 2 ? 'text-brand-900' : 'text-ink-500 hover:text-ink-800'
             )}
           >
             <span
               className={cn(
-                'flex size-6 sm:size-7 items-center justify-center rounded-full text-2xs font-extrabold transition-all',
+                'flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-full text-2xs font-extrabold transition-all',
                 currentStep === 2
                   ? 'bg-brand-900 text-white shadow-xs'
                   : currentStep > 2
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-ink-100 text-ink-600'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-ink-100 text-ink-600'
               )}
             >
               {currentStep > 2 ? <Check className="size-3.5" /> : '2'}
@@ -301,22 +305,20 @@ export function CommonApplicationForm({
             <span className="sm:hidden">University</span>
           </button>
 
-          <div className="h-0.5 w-6 sm:w-12 bg-ink-200" />
+          <div className="h-0.5 w-4 sm:w-12 shrink-0 bg-ink-200" />
 
           <button
             type="button"
             onClick={() => setCurrentStep(3)}
             className={cn(
-              'flex items-center gap-2 text-xs sm:text-sm font-bold transition-colors',
+              'flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold transition-colors',
               currentStep === 3 ? 'text-brand-900' : 'text-ink-500 hover:text-ink-800'
             )}
           >
             <span
               className={cn(
-                'flex size-6 sm:size-7 items-center justify-center rounded-full text-2xs font-extrabold transition-all',
-                currentStep === 3
-                  ? 'bg-brand-900 text-white shadow-xs'
-                  : 'bg-ink-100 text-ink-600'
+                'flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-full text-2xs font-extrabold transition-all',
+                currentStep === 3 ? 'bg-brand-900 text-white shadow-xs' : 'bg-ink-100 text-ink-600'
               )}
             >
               3
@@ -327,7 +329,7 @@ export function CommonApplicationForm({
         </div>
       </div>
 
-      <form action={formAction} noValidate className="space-y-6">
+      <form action={formAction} noValidate className="w-full space-y-6">
         <input type="hidden" name="source" value="application-form" />
         <input type="hidden" name="university" value={selectedUniversity} />
         <input type="hidden" name="program" value={selectedProgram?.slug || ''} />
@@ -392,7 +394,7 @@ export function CommonApplicationForm({
             </div>
 
             {/* Programs Grid */}
-            <div className="grid gap-3 sm:grid-cols-2 max-h-[360px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-h-[360px] overflow-y-auto pr-1">
               {filteredPrograms.length > 0 ? (
                 filteredPrograms.map((prog) => {
                   const isSelected = selectedProgram?.id === prog.id;
@@ -402,14 +404,14 @@ export function CommonApplicationForm({
                       type="button"
                       onClick={() => handleSelectProgram(prog)}
                       className={cn(
-                        'flex flex-col items-start justify-between rounded-2xl border p-4 text-left transition-all',
+                        'flex w-full min-w-0 flex-col items-start justify-between rounded-2xl border p-4 text-left transition-all',
                         isSelected
                           ? 'border-brand-800 bg-brand-50/60 ring-2 ring-brand-800/20 shadow-2xs'
                           : 'border-ink-200 bg-white hover:border-brand-300 hover:bg-ink-50/50'
                       )}
                     >
                       <div className="flex w-full items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="font-display text-sm font-bold text-ink-950">
                               {prog.shortName}
@@ -420,23 +422,19 @@ export function CommonApplicationForm({
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-0.5 text-2xs text-ink-500 line-clamp-1">
-                            {prog.name}
-                          </p>
+                          <p className="mt-0.5 text-2xs text-ink-500 line-clamp-1">{prog.name}</p>
                         </div>
                         <div
                           className={cn(
                             'flex size-5 shrink-0 items-center justify-center rounded-full border transition-all',
-                            isSelected
-                              ? 'border-brand-800 bg-brand-800 text-white'
-                              : 'border-ink-300 bg-white'
+                            isSelected ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-300 bg-white'
                           )}
                         >
                           {isSelected ? <Check className="size-3" /> : null}
                         </div>
                       </div>
 
-                      <div className="mt-3 flex items-center gap-2 text-3xs text-ink-500">
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-3xs text-ink-500">
                         <span className="rounded bg-ink-100 px-1.5 py-0.5 font-medium text-ink-700">
                           {prog.stream}
                         </span>
@@ -449,7 +447,7 @@ export function CommonApplicationForm({
                   );
                 })
               ) : (
-                <div className="col-span-2 rounded-2xl border border-dashed border-ink-300 p-6 text-center text-xs text-ink-500">
+                <div className="col-span-full rounded-2xl border border-dashed border-ink-300 p-6 text-center text-xs text-ink-500">
                   No programs found matching &ldquo;{programSearch}&rdquo;. Try another term or choose from all streams.
                 </div>
               )}
@@ -458,9 +456,9 @@ export function CommonApplicationForm({
             {/* Specializations Dropdown / Chips for selected program */}
             {selectedProgram && selectedProgram.specializations.length > 0 && (
               <div className="rounded-2xl border border-brand-200/80 bg-brand-50/40 p-4 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <label className="text-xs font-bold text-ink-900 flex items-center gap-1.5">
-                    <BookOpen className="size-3.5 text-brand-800" />
+                    <BookOpen className="size-3.5 text-brand-800 shrink-0" />
                     <span>Choose Specialization for {selectedProgram.shortName}:</span>
                   </label>
                   <span className="text-3xs text-ink-500">
@@ -497,7 +495,7 @@ export function CommonApplicationForm({
                 variant="accent"
                 size="md"
                 onClick={() => setCurrentStep(2)}
-                className="rounded-xl px-6 font-bold shadow-md"
+                className="w-full sm:w-auto rounded-xl px-6 font-bold shadow-md"
               >
                 <span>Next: Choose University</span>
                 <ArrowRight className="size-4" />
@@ -534,18 +532,17 @@ export function CommonApplicationForm({
                   setSelectedUniversity('Top Recommended Universities (Let Advisor Match Best 3)')
                 }
                 className={cn(
-                  'w-full flex items-center justify-between rounded-2xl border p-4 text-left transition-all',
-                  selectedUniversity ===
-                    'Top Recommended Universities (Let Advisor Match Best 3)'
+                  'w-full flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all',
+                  selectedUniversity === 'Top Recommended Universities (Let Advisor Match Best 3)'
                     ? 'border-brand-800 bg-brand-50/70 ring-2 ring-brand-800/20 shadow-2xs'
                     : 'border-ink-200 bg-white hover:border-brand-300'
                 )}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gold-100 text-gold-900 border border-gold-200">
                     <Sparkles className="size-4 text-gold-700" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-display text-xs sm:text-sm font-bold text-ink-950">
                       Auto-Match Top 3 Universities (Recommended)
                     </p>
@@ -557,14 +554,12 @@ export function CommonApplicationForm({
                 <div
                   className={cn(
                     'flex size-5 shrink-0 items-center justify-center rounded-full border transition-all',
-                    selectedUniversity ===
-                      'Top Recommended Universities (Let Advisor Match Best 3)'
+                    selectedUniversity === 'Top Recommended Universities (Let Advisor Match Best 3)'
                       ? 'border-brand-800 bg-brand-800 text-white'
                       : 'border-ink-300 bg-white'
                   )}
                 >
-                  {selectedUniversity ===
-                  'Top Recommended Universities (Let Advisor Match Best 3)' ? (
+                  {selectedUniversity === 'Top Recommended Universities (Let Advisor Match Best 3)' ? (
                     <Check className="size-3" />
                   ) : null}
                 </div>
@@ -585,7 +580,7 @@ export function CommonApplicationForm({
               </div>
 
               {/* University List Grid */}
-              <div className="grid gap-2.5 sm:grid-cols-2 max-h-[220px] overflow-y-auto pr-1">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-[220px] overflow-y-auto pr-1">
                 {filteredUniversities.map((uni) => {
                   const isSelected = selectedUniversity === uni.name;
                   return (
@@ -594,13 +589,13 @@ export function CommonApplicationForm({
                       type="button"
                       onClick={() => setSelectedUniversity(uni.name)}
                       className={cn(
-                        'flex items-center justify-between rounded-xl border p-3 text-left transition-all',
+                        'flex w-full min-w-0 items-center justify-between rounded-xl border p-3 text-left transition-all',
                         isSelected
                           ? 'border-brand-800 bg-brand-50/60 ring-1 ring-brand-800/30'
                           : 'border-ink-200 bg-white hover:border-brand-300'
                       )}
                     >
-                      <div className="pr-2">
+                      <div className="min-w-0 pr-2">
                         <p className="text-xs font-bold text-ink-900 line-clamp-1">{uni.name}</p>
                         <div className="mt-1 flex items-center gap-1.5 text-3xs">
                           <span className="rounded bg-ink-100 px-1.5 py-0.2 font-semibold text-ink-700">
@@ -614,9 +609,7 @@ export function CommonApplicationForm({
                       <div
                         className={cn(
                           'flex size-4 shrink-0 items-center justify-center rounded-full border transition-all',
-                          isSelected
-                            ? 'border-brand-800 bg-brand-800 text-white'
-                            : 'border-ink-300 bg-white'
+                          isSelected ? 'border-brand-800 bg-brand-800 text-white' : 'border-ink-300 bg-white'
                         )}
                       >
                         {isSelected ? <Check className="size-2.5" /> : null}
@@ -628,7 +621,7 @@ export function CommonApplicationForm({
             </div>
 
             {/* Fee Budget & Intake */}
-            <div className="grid gap-4 sm:grid-cols-2 pt-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-ink-900 flex items-center gap-1.5">
                   <Wallet className="size-3.5 text-brand-800" />
@@ -666,13 +659,13 @@ export function CommonApplicationForm({
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between pt-2">
               <Button
                 type="button"
                 variant="outline"
                 size="md"
                 onClick={() => setCurrentStep(1)}
-                className="rounded-xl px-4 text-xs font-bold"
+                className="w-full sm:w-auto rounded-xl px-4 text-xs font-bold"
               >
                 <ArrowLeft className="size-3.5" />
                 <span>Back</span>
@@ -682,7 +675,7 @@ export function CommonApplicationForm({
                 variant="accent"
                 size="md"
                 onClick={() => setCurrentStep(3)}
-                className="rounded-xl px-6 font-bold shadow-md"
+                className="w-full sm:w-auto rounded-xl px-6 font-bold shadow-md"
               >
                 <span>Next: Student Details</span>
                 <ArrowRight className="size-4" />
@@ -707,7 +700,7 @@ export function CommonApplicationForm({
 
             {/* Live Chosen Summary Badge */}
             <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div>
+              <div className="min-w-0">
                 <span className="text-2xs font-extrabold uppercase tracking-wider text-brand-800">
                   Application Summary:
                 </span>
@@ -728,7 +721,7 @@ export function CommonApplicationForm({
             </div>
 
             {/* Academic Profiler Fields */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-ink-800 flex items-center gap-1">
                   <GraduationCap className="size-3.5 text-brand-700" />
@@ -767,7 +760,7 @@ export function CommonApplicationForm({
             </div>
 
             {/* Contact Information Fields */}
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {/* Full Name */}
               <div className="space-y-1.5">
                 <label htmlFor="caf-name" className="flex items-center gap-0.5 text-xs font-semibold text-ink-800">
@@ -889,7 +882,7 @@ export function CommonApplicationForm({
                   className="mt-0.5 size-4 rounded border-ink-300 text-brand-800 focus:ring-brand-800/30"
                 />
                 <span className="text-xs leading-relaxed text-ink-600">
-                  I agree to submit my Common Application details for university counseling and admission guidance. I agree that Agrico may contact me about my application in accordance with the{' '}
+                  I agree to submit my Common Application details for university counseling and admission guidance. I agree that {brandName} may contact me about my application in accordance with the{' '}
                   <Link
                     href="/privacy-policy"
                     className="font-bold text-brand-800 underline hover:text-brand-900"
@@ -905,13 +898,13 @@ export function CommonApplicationForm({
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between pt-2">
               <Button
                 type="button"
                 variant="outline"
                 size="md"
                 onClick={() => setCurrentStep(2)}
-                className="rounded-xl px-4 text-xs font-bold"
+                className="w-full sm:w-auto rounded-xl px-4 text-xs font-bold"
               >
                 <ArrowLeft className="size-3.5" />
                 <span>Back</span>
@@ -920,7 +913,7 @@ export function CommonApplicationForm({
                 type="submit"
                 variant="accent"
                 size="lg"
-                className="rounded-xl px-8 font-extrabold shadow-lg bg-brand-900 hover:bg-brand-800 text-white"
+                className="w-full sm:w-auto rounded-xl px-8 font-extrabold shadow-lg bg-brand-900 hover:bg-brand-800 text-white"
               >
                 <span>Submit Common Application</span>
                 <ArrowRight className="size-4" />

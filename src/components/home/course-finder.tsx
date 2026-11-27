@@ -529,7 +529,7 @@ function Chip({
 }
 
 /**
- * High-converting CollegeVidya-Grade Course Card.
+ * High-converting Agrishodh Course Card.
  */
 function CourseCard({
   course,

@@ -5,8 +5,9 @@ import { toCleanSectionSuffix } from '@/lib/cms/paths';
 import { sectionFaqs, type ContentSection } from '@/lib/cms/repositories/content';
 import type { ProgramCard, ProgramDetail } from '@/lib/cms/repositories/program';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
+import { SITE_NAME, SITE_URL } from '@/lib/env';
 import { breadcrumbSchema, customSchema, faqSchema, programSchema } from '@/lib/seo/schemas';
-import { getProgrammeContent } from '@/lib/agrico/programme-content';
+import type { ProgrammeContent } from '@/lib/agrico/programme-content';
 
 export function ProgramDetailView({
   program,
@@ -19,7 +20,7 @@ export function ProgramDetailView({
   activeSlug: string | null;
   related: ProgramCard[];
 }) {
-  const researched = getProgrammeContent(program.slug);
+  const researched = (program.programme_content as ProgrammeContent | null | undefined) ?? null;
   const model = cmsProgrammeModel(program, section, related, activeSlug, researched);
   const cmsFaqs = sectionFaqs(section).map((faq) => ({
     question: faq.title,
@@ -34,8 +35,8 @@ export function ProgramDetailView({
     description: program.seo?.metaDescription || model.description,
     provider: {
       '@type': 'EducationalOrganization',
-      name: 'Agrico Agricultural Education Portal',
-      sameAs: 'https://agrico.in',
+      name: `${SITE_NAME} Agricultural Education Portal`,
+      sameAs: SITE_URL,
     },
     educationalCredentialAwarded: program.full_name || program.name,
     timeRequired: program.duration_text || (program.duration ? `P${program.duration}Y` : 'P4Y'),

@@ -45,9 +45,9 @@ export function CardGrid<T>({
   className?: string;
 }) {
   return (
-    <ul aria-label={label} className={cn('grid gap-5 lg:gap-6', GRID_COLS[cols], className)}>
+    <ul aria-label={label} className={cn('grid grid-cols-1 gap-5 lg:gap-6', GRID_COLS[cols], className)}>
       {items.map((item) => (
-        <li key={getKey(item)}>{children(item)}</li>
+        <li key={getKey(item)} className="min-w-0">{children(item)}</li>
       ))}
     </ul>
   );

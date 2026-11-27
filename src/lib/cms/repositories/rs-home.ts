@@ -1,13 +1,15 @@
 import 'server-only';
+import { blocksToText } from '../blocks';
 import { cmsCollection, cmsFetchOptional } from '../client';
-import { collectionTag } from '../tags';
 import { resolveImage } from '../media';
+import { collectionTag } from '../tags';
 import { getHomePageData, type HomeOfferingSelection } from './home';
 import { BLOG_SECTIONS, listBlogs, type BlogCard } from './blog';
 import { listMentors, type MentorCard } from './mentor';
 import { listTestimonials, type TestimonialCard } from './testimonial';
-import { getRsCatalogue } from './rs-catalogue';
-import { publicationPosts, publicationUniversities } from '@/lib/agrico/publication';
+import type { ProgramCard } from './program';
+import { getRsCatalogue, type CatalogueProgram } from './rs-catalogue';
+import type { AgricultureProgramme } from '@/components/agrico/home-data';
 import type { Offering, RsHomeData } from '@/components/rs/home-types';
 
 function resolveSelection(selection: HomeOfferingSelection | null | undefined, catalogue: Offering[]) {
@@ -15,6 +17,7 @@ function resolveSelection(selection: HomeOfferingSelection | null | undefined, c
     ? catalogue.find(item => item.programSlug === selection.programSlug && item.universitySlug === selection.universitySlug) ?? null
     : null;
 }
+
 function selectedOfferings(selections: HomeOfferingSelection[], catalogue: Offering[]) {
   const seen = new Set<string>();
   return selections.flatMap(selection => {
@@ -24,32 +27,82 @@ function selectedOfferings(selections: HomeOfferingSelection[], catalogue: Offer
     return [item];
   });
 }
+
 const post = (p: BlogCard, section: 'news' | 'blogs' | 'articles') => {
   const image = resolveImage(p.thumbnail || p.image);
   return {
-    id: p.documentId, title: p.name, summary: p.description || '', date: p.dateTime,
-    image: image?.src || null, imageAlt: image?.alt || '',
-    category: p.tags?.[0]?.name || (section === 'blogs' ? 'RS blog' : section === 'articles' ? 'Article' : 'Education update'),
+    id: p.documentId,
+    title: p.name,
+    summary: p.description || '',
+    date: p.dateTime,
+    image: image?.src || null,
+    imageAlt: image?.alt || '',
+    category: p.tags?.[0]?.name || (section === 'blogs' ? 'Blog' : section === 'articles' ? 'Guide' : 'Education update'),
     href: '/' + section + '/' + p.slug,
   };
 };
 
-/** Verified local editorial posts keep the homepage slider populated when the CMS feed is short. */
-const EDITORIAL_LABEL = { News: 'Admission update', Blog: 'Student guide', Articles: 'Guide' } as const;
-function editorialTopUp(existing: { href: string }[], limit = 9) {
-  if (existing.length >= limit) return [];
-  const seen = new Set(existing.map(item => item.href));
-  const ordered = [...publicationPosts].sort((a, b) => (a.kind === 'News' ? -1 : 0) - (b.kind === 'News' ? -1 : 0));
-  return ordered.filter(doc => !seen.has(doc.path)).slice(0, limit - existing.length).map(doc => {
-    const media = doc.hero_media?.find(m => m.role === 'campus_primary') || doc.hero_media?.[0];
-    return {
-      id: 'editorial-' + doc.slug, title: doc.title, summary: doc.summary || doc.description || '',
-      date: doc.published_on || doc.reviewed_on || null,
-      image: media?.src || null, imageAlt: media?.alt || doc.title,
-      category: EDITORIAL_LABEL[doc.kind as keyof typeof EDITORIAL_LABEL] || 'Guide',
-      href: doc.path,
-    };
-  });
+function toHomeProgramme(program: ProgramCard | CatalogueProgram): AgricultureProgramme {
+  const slug = program.slug;
+  const fullName = program.full_name || program.name;
+  const shortName = program.short_name || program.name || fullName;
+  const navName = program.nav_name || shortName;
+  const level = program.course?.level?.name || 'Undergraduate';
+  const duration =
+    program.duration_text?.trim() ||
+    (program.duration ? `${program.duration} ${program.duration_type?.name || 'years'}` : '');
+  const description = blocksToText(program.short_description).trim();
+  const topics = Array.isArray(program.topics)
+    ? program.topics
+        .filter((t): t is { title: string; description: string; art?: number } => Boolean(t?.title))
+        .map((t, idx) => ({
+          title: t.title,
+          description: t.description || '',
+          art: typeof t.art === 'number' ? t.art : [6, 1, 3, 4, 2, 0, 7, 8][idx % 8],
+        }))
+    : [];
+
+  return {
+    id: slug,
+    slug,
+    name: fullName,
+    fullName,
+    full_name: program.full_name,
+    shortName,
+    short_name: program.short_name,
+    navName,
+    nav_name: program.nav_name,
+    level,
+    duration,
+    durationText: program.duration_text,
+    duration_text: program.duration_text,
+    mode: program.course_mode?.name || null,
+    fee: program.fee ?? null,
+    averagePackage: program.average_package ?? null,
+    average_package: program.average_package ?? null,
+    regulator: program.exams?.map(e => e.name).filter(Boolean)[0] || program.stream?.name || null,
+    description,
+    short_description: program.short_description ?? null,
+    focus: program.focus || program.stream?.name || '',
+    subjects: program.subjects_summary || '',
+    subjectsSummary: program.subjects_summary,
+    subjects_summary: program.subjects_summary,
+    practical: program.practical_training || '',
+    practicalTraining: program.practical_training,
+    practical_training: program.practical_training,
+    careers: program.career_outcomes || '',
+    careerOutcomes: program.career_outcomes,
+    career_outcomes: program.career_outcomes,
+    topics,
+    source: program.official_source_url || '',
+    officialSourceUrl: program.official_source_url,
+    official_source_url: program.official_source_url,
+    course: program.course,
+    course_mode: program.course_mode,
+    stream: program.stream,
+    exams: program.exams ?? null,
+    programme_content: 'programme_content' in program ? program.programme_content ?? null : null,
+  };
 }
 
 async function curatedRecords<T extends { documentId: string }>(path: string, ids: string[], tag: Parameters<typeof collectionTag>[0]): Promise<T[]> {
@@ -84,6 +137,22 @@ export async function getRsHomeData(): Promise<RsHomeData> {
   const spotlight = resolveSelection(home.spotlightOffering, catalogue);
   const spotlightImage = resolveImage(home.spotlightOffering?.image);
 
+  // Merge home.featuredPrograms (preserving curated order) with remaining published programs.
+  const catalogueProgramMap = new Map(validPrograms.map(p => [p.slug, p]));
+  const mergedPrograms: AgricultureProgramme[] = [];
+  const seenProgramSlugs = new Set<string>();
+  for (const featured of home.featuredPrograms ?? []) {
+    if (!featured?.slug || seenProgramSlugs.has(featured.slug)) continue;
+    seenProgramSlugs.add(featured.slug);
+    const full = catalogueProgramMap.get(featured.slug) ?? featured;
+    mergedPrograms.push(toHomeProgramme(full));
+  }
+  for (const prog of validPrograms) {
+    if (!prog?.slug || seenProgramSlugs.has(prog.slug)) continue;
+    seenProgramSlugs.add(prog.slug);
+    mergedPrograms.push(toHomeProgramme(prog));
+  }
+
   const targetUniversities = (home.featuredUniversities.length > 0
     ? home.featuredUniversities.flatMap(selection => {
         const university = universityMap.get(selection.slug);
@@ -93,68 +162,85 @@ export async function getRsHomeData(): Promise<RsHomeData> {
 
   return {
     home,
+    seo: home.seo,
     catalogue,
     programmeChoices: [...new Set(validPrograms.map(program => program.course?.name?.trim() || program.name.trim()))],
+    programs: mergedPrograms,
     offerings: selectedOfferings(home.featuredOfferings, catalogue),
     universities: targetUniversities.map(university => {
-      const pubDoc = publicationUniversities.find(p => p.slug === university.slug);
-      const pubLogo = pubDoc?.hero_media?.find(m => m.role === 'logo')?.src || null;
-      const pubCampus = pubDoc?.hero_media?.find(m => m.role === 'campus_primary')?.src || null;
       const image = resolveImage(university.image);
       const universityOfferings = catalogue.filter(item => item.universitySlug === university.slug);
       const rating = university.rating == null ? NaN : Number(university.rating);
-      const cmsLogo = resolveImage(university.logo)?.src;
-      const cmsCardLogo = resolveImage(university.card_logo)?.src;
-      const finalLogo = cmsLogo || cmsCardLogo || pubLogo || null;
-      const finalImage = image?.src || pubCampus || null;
-      const location = [university.city || pubDoc?.identity?.city, university.state || pubDoc?.identity?.state].filter(Boolean).join(', ');
-      const ownership = university.ownership_type?.name || pubDoc?.identity?.ownership || '';
-      const pubEst = (pubDoc?.identity as { established?: number | string | null } | undefined)?.established;
-      const establishedYear = university.established_year ? String(university.established_year) : university.establish?.slice(0, 4) || (pubEst ? String(pubEst) : '');
+      const cmsLogo = resolveImage(university.logo)?.src || null;
+      const cmsCardLogo = resolveImage(university.card_logo)?.src || null;
+      const finalLogo = cmsLogo || cmsCardLogo || null;
+      const location = [university.city, university.state].filter(Boolean).join(', ');
+      const ownership = university.ownership_type?.name || '';
+      const establishedYear = university.established_year ? String(university.established_year) : university.establish?.slice(0, 4) || '';
+      const degrees = [
+        ...new Set(
+          universityOfferings.length > 0
+            ? universityOfferings.map(item => item.degree)
+            : (university.programs ?? []).map(p => p.short_name || p.name).filter(Boolean)
+        ),
+      ];
 
       return {
         id: university.documentId,
         name: university.name,
         slug: university.slug,
+        shortMark: university.short_mark || null,
+        short_mark: university.short_mark || null,
         location,
         logo: finalLogo,
         cardLogo: cmsCardLogo || finalLogo,
-        image: finalImage,
-        imageAlt: image?.alt || pubDoc?.title || university.name,
-        degrees: [...new Set(universityOfferings.map(item => item.degree))],
+        image: image?.src || null,
+        imageAlt: image?.alt || university.name,
+        degrees,
         ownership,
         approvals: (university.approvals ?? []).map(item => item.name).filter(Boolean),
         rankings: (university.rankings ?? []).map(item => item.name).filter(Boolean),
         modes: [...new Set([...(university.course_modes ?? []).map(item => item.name), ...universityOfferings.map(item => item.mode)].filter(value => value && value !== 'Mode to be confirmed'))],
         establishedYear,
         rating: Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : null,
-        programmeCount: universityOfferings.length,
+        programmeCount: universityOfferings.length || (university.programs ?? []).length,
+        highlights: (university.highlights ?? [])
+          .filter((h): h is { id: number; key: string; value: string } => Boolean(h?.key && h?.value))
+          .map(h => ({ key: h.key, value: h.value })),
       };
     }),
+    totalUniversityCount: validUniversities.length,
     universityOptions: validUniversities.map(({ documentId, name, slug }) => ({ documentId, name, slug })),
     spotlight: spotlight ? {
       ...spotlight,
-      eyebrow: home.spotlightOffering?.eyebrow, heading: home.spotlightOffering?.heading,
+      eyebrow: home.spotlightOffering?.eyebrow,
+      heading: home.spotlightOffering?.heading,
       description: home.spotlightOffering?.description,
-      image: spotlightImage?.src || spotlight.image, imageAlt: spotlightImage ? spotlightImage.alt || '' : spotlight.imageAlt || '',
+      image: spotlightImage?.src || spotlight.image,
+      imageAlt: spotlightImage ? spotlightImage.alt || '' : spotlight.imageAlt || '',
     } : null,
     comparisonOfferings: selectedOfferings(home.comparisonOfferings, catalogue),
-    mentors, testimonials,
+    mentors,
+    testimonials,
     news: news.map(p => post(p, 'news')),
     blogs: blogs.map(p => post(p, 'blogs')),
-    articles: (() => {
-      const cmsArticles = articles.map(p => post(p, 'articles'));
-      const shown = [...news.map(p => post(p, 'news')), ...cmsArticles, ...blogs.map(p => post(p, 'blogs'))];
-      return [...cmsArticles, ...editorialTopUp(shown)];
-    })(),
+    articles: articles.map(p => post(p, 'articles')),
     slides: home.slides.map(slide => {
       const picture = slide.media.kind === 'image' ? slide.media.picture
         : slide.media.kind === 'video' || slide.media.kind === 'youtube' ? slide.media.poster : null;
       return {
-        id: slide.id, heading: slide.heading || '', description: slide.description || '',
-        image: picture?.desktop.src || '/images/rs/student-life.png', alt: picture?.desktop.alt || '',
-        media: slide.media, eyebrow: slide.eyebrow, href: slide.href, external: slide.external,
-        newTab: slide.newTab, ctaLabel: slide.ctaLabel,
+        id: slide.id,
+        heading: slide.heading || '',
+        description: slide.description || '',
+        image: picture?.desktop.src || '',
+        alt: slide.imageAlt || picture?.desktop.alt || slide.heading || '',
+        media: slide.media,
+        eyebrow: slide.eyebrow,
+        tag: slide.tag || slide.ctaLabel || slide.eyebrow || null,
+        href: slide.href,
+        external: slide.external,
+        newTab: slide.newTab,
+        ctaLabel: slide.ctaLabel,
         offeringId: resolveSelection(slide.offering, catalogue)?.id || null,
       };
     }),

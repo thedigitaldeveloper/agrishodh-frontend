@@ -7,15 +7,24 @@ import { collectionTag } from '../tags';
 import type { Media, Pagination } from '../types';
 import { intentsFor } from '@/components/home/course-finder-intents';
 import type { Offering } from '@/components/rs/home-types';
-import { listProgrammeContent, programmeUniversities } from '@/lib/agrico/programme-content';
-import { LOCAL_UNIVERSITY_CARDS } from './university';
 
 interface Term { documentId: string; name: string; slug: string }
-interface CatalogueProgram extends Term {
+
+export interface CatalogueProgram extends Term {
   full_name: string | null;
+  short_name: string | null;
+  nav_name: string | null;
   short_description: BlocksContent | null;
   duration: number | null;
   duration_text: string | null;
+  fee: number | null;
+  average_package: string | null;
+  focus: string | null;
+  subjects_summary: string | null;
+  practical_training: string | null;
+  career_outcomes: string | null;
+  official_source_url: string | null;
+  topics: Array<{ title: string; description: string; art?: number }> | null;
   duration_type: Term | null;
   course: (Term & { level: Term | null }) | null;
   course_mode: Term | null;
@@ -23,10 +32,15 @@ interface CatalogueProgram extends Term {
   stream: Term | null;
   syllabus: Media | null;
   thumbnail: Media | null;
+  program_icon: Media | null;
   eligibilities: Term[];
+  exams: Term[];
+  highlights: Array<{ id: number; key: string | null; value: string | null; icon?: string | null }>;
   universities: Term[];
 }
-interface CatalogueUniversity extends Term {
+
+export interface CatalogueUniversity extends Term {
+  short_mark: string | null;
   city: string | null;
   state: string | null;
   logo: Media | null;
@@ -39,8 +53,11 @@ interface CatalogueUniversity extends Term {
   approvals: Term[];
   rankings: Term[];
   course_modes: Term[];
+  highlights: Array<{ id: number; key: string | null; value: string | null; icon?: string | null }>;
+  programs: Array<{ documentId: string; name: string; slug: string; short_name?: string | null }>;
   program_fees: Array<{ fee: number | string | null; note: string | null; program: { slug: string } | null }>;
 }
+
 export interface CatalogueFilters {
   stream?: string;
   course?: string;
@@ -63,12 +80,14 @@ async function allRecords<T>(path: string, query: CmsQuery, tags: string[], reva
   }
   return records;
 }
+
 function publishedFee(value: unknown): number | null {
   if (typeof value !== 'number' && typeof value !== 'string') return null;
   if (typeof value === 'string' && !value.trim()) return null;
   const amount = Number(value);
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
+
 function programFilters(params: CatalogueFilters): CmsQuery['filters'] {
   const filters: Record<string, unknown> = {};
   if (params.stream) filters.stream = { slug: { $eq: params.stream } };
@@ -78,123 +97,13 @@ function programFilters(params: CatalogueFilters): CmsQuery['filters'] {
   if (params.level) filters.course = { ...(filters.course as object), level: { slug: { $eq: params.level } } };
   const term = searchTerm(params.search);
   if (term) filters.$or = [
-    { name: { $containsi: term } }, { full_name: { $containsi: term } },
-    { course_code: { $containsi: term } }, { course: { name: { $containsi: term } } },
+    { name: { $containsi: term } },
+    { full_name: { $containsi: term } },
+    { short_name: { $containsi: term } },
+    { course_code: { $containsi: term } },
+    { course: { name: { $containsi: term } } },
   ];
   return filters;
-}
-
-function streamForProgramSlug(slug: string): { name: string; slug: string } {
-  if (slug.includes('horticulture') || slug.includes('fruit') || slug.includes('vegetable') || slug.includes('floriculture')) {
-    return { name: 'Horticulture & Forestry', slug: 'horticulture-forestry' };
-  }
-  if (slug.includes('engineering')) {
-    return { name: 'Agricultural Engineering & Tech', slug: 'agricultural-engineering' };
-  }
-  if (slug.includes('agribusiness')) {
-    return { name: 'Agribusiness Management', slug: 'agribusiness-management' };
-  }
-  if (slug.includes('bvsc') || slug.includes('bfsc')) {
-    return { name: 'Veterinary, Dairy & Fisheries', slug: 'veterinary-dairy-fisheries' };
-  }
-  return { name: 'Agriculture & Allied Sciences', slug: 'agriculture-allied-sciences' };
-}
-
-function levelForProgram(levelRaw: string): { name: string; slug: string } {
-  const lower = levelRaw.toLowerCase();
-  if (lower.includes('postgraduate') || lower.includes('master')) {
-    return { name: 'Postgraduate (PG)', slug: 'postgraduate' };
-  }
-  if (lower.includes('doctoral') || lower.includes('ph.d')) {
-    return { name: 'Doctoral (Ph.D.)', slug: 'doctoral' };
-  }
-  if (lower.includes('diploma')) {
-    return { name: 'Diploma', slug: 'diploma' };
-  }
-  return { name: 'Undergraduate (UG)', slug: 'undergraduate' };
-}
-
-function buildLocalCatalogue(params: CatalogueFilters) {
-  const term = searchTerm(params.search)?.toLowerCase();
-  const uniCardMap = new Map(LOCAL_UNIVERSITY_CARDS.map((u) => [u.slug, u]));
-  const offerings: Offering[] = [];
-  const seen = new Set<string>();
-
-  for (const prog of listProgrammeContent()) {
-    const stream = streamForProgramSlug(prog.slug);
-    const level = levelForProgram(prog.level);
-    const modeSlug = 'regular';
-    const modeName = 'On-Campus (Regular)';
-
-    if (params.stream && params.stream !== stream.slug && params.stream !== 'agriculture-allied-sciences') {
-      continue;
-    }
-    if (params.course && params.course !== prog.slug) continue;
-    if (params.program && params.program !== prog.slug) continue;
-    if (params.mode && params.mode !== modeSlug && params.mode !== 'on-campus') continue;
-    if (params.level && params.level !== level.slug) continue;
-
-    const matchedUnis = programmeUniversities(prog.slug);
-    const yearsMatch = (prog.duration || '').match(/(\d+)/);
-    const durationVal = yearsMatch ? Number(yearsMatch[1]) : 4;
-    const degree = (prog.short_name || prog.name).replace(/\s*\((?:Regular|On-Campus|Full-Time)\)/gi, '').trim();
-
-    for (const u of matchedUnis) {
-      const card = uniCardMap.get(u.slug);
-      const uniName = card?.name || u.name;
-      if (term) {
-        const hay = `${prog.name} ${prog.short_name || ''} ${prog.discipline || ''} ${uniName} ${u.city} ${u.state}`.toLowerCase();
-        if (!hay.includes(term)) continue;
-      }
-
-      const id = `local-off:${u.slug}:${prog.slug}`;
-      if (seen.has(id)) continue;
-      seen.add(id);
-
-      const isPrivate = card?.ownership_type?.slug === 'private-university';
-      const fee = isPrivate ? 140000 : 42000;
-      const feeNote = isPrivate
-        ? 'Annual on-campus tuition (CUET / university merit scholarship applicable)'
-        : 'Subsidised Government / ICAR SAU annual tuition schedule';
-
-      offerings.push({
-        id,
-        university: uniName,
-        universitySlug: u.slug,
-        program: prog.name,
-        programSlug: prog.slug,
-        degree,
-        courseSlug: prog.slug,
-        fullName: prog.name,
-        level: level.name,
-        mode: modeName,
-        modeSlug,
-        duration: prog.duration || `${durationVal} years`,
-        durationValue: durationVal,
-        durationUnit: 'years',
-        fee,
-        feeNote,
-        eligibility: (prog.eligibility?.points || []).slice(0, 3),
-        syllabus: null,
-        logo: u.logo,
-        cardLogo: u.logo,
-        image: null,
-        imageAlt: `${prog.name} at ${uniName}`,
-        summary: u.summary || prog.hero?.summary || prog.overview?.paragraphs?.[0] || '',
-        intentKeys: intentsFor({
-          name: prog.name,
-          courseName: degree,
-          levelName: level.name,
-          streamName: stream.name,
-          modeName,
-          typeName: 'Full-Time On-Campus Degree',
-        }),
-        href: offeringHref({ slug: u.slug }, prog.slug),
-      });
-    }
-  }
-
-  return { programs: [] as CatalogueProgram[], universities: [] as CatalogueUniversity[], offerings };
 }
 
 /** Catalogue-only loader shared by discovery and listing; never reads Home or editorial sections. */
@@ -202,26 +111,45 @@ export async function getRsCatalogue(params: CatalogueFilters = {}) {
   const tags = (['program', 'university', 'course', 'level', 'course-mode', 'course-type', 'duration-type', 'eligibility', 'stream'] as const).map(collectionTag);
   const [programs, universities] = await Promise.all([
     cmsFetchOptional(() => allRecords<CatalogueProgram>('/programs', {
-      view: 'homepage', filters: programFilters(params), sort: ['position:asc', 'name:asc', 'slug:asc'],
-      fields: ['name', 'slug', 'full_name', 'duration', 'duration_text', 'short_description'],
+      view: 'homepage',
+      filters: programFilters(params),
+      sort: ['position:asc', 'name:asc', 'slug:asc'],
+      fields: [
+        'name', 'slug', 'full_name', 'short_name', 'nav_name',
+        'duration', 'duration_text', 'fee', 'average_package', 'short_description',
+        'focus', 'subjects_summary', 'practical_training', 'career_outcomes',
+        'official_source_url', 'topics',
+      ],
       populate: {
         course: { populate: { level: true } },
         course_mode: true, course_type: true, duration_type: true, stream: true,
-        eligibilities: true, syllabus: true, thumbnail: true,
+        eligibilities: true, exams: true, highlights: { populate: '*' },
+        syllabus: true, thumbnail: true, program_icon: true,
         universities: { fields: ['name', 'slug'] },
       },
     }, tags, searchTerm(params.search) ? 0 : undefined), []),
     cmsFetchOptional(() => allRecords<CatalogueUniversity>('/universities', {
-      view: 'homepage', sort: ['position:asc', 'name:asc', 'slug:asc'],
-      fields: ['name', 'slug', 'city', 'state', 'establish', 'established_year', 'rating'],
-      populate: { logo: true, card_logo: true, image: true, ownership_type: true, approvals: { populate: { logo: true } }, rankings: { populate: { logo: true } }, course_modes: true, program_fees: { populate: { program: { fields: ['slug'] } } } },
+      view: 'homepage',
+      sort: ['position:asc', 'name:asc', 'slug:asc'],
+      fields: ['name', 'slug', 'short_mark', 'city', 'state', 'establish', 'established_year', 'rating'],
+      populate: {
+        logo: true, card_logo: true, image: true, ownership_type: true,
+        approvals: { populate: { logo: true } },
+        rankings: { populate: { logo: true } },
+        course_modes: true,
+        highlights: { populate: '*' },
+        programs: { fields: ['name', 'slug', 'short_name'] },
+        program_fees: { populate: { program: { fields: ['slug'] } } },
+      },
     }, tags), []),
   ]);
+
   const validPrograms = programs.filter(item => Boolean(item?.documentId && item.slug && item.name?.trim()));
   const validUniversities = universities.filter(item => Boolean(item?.documentId && item.slug && item.name?.trim()));
   const universityMap = new Map(validUniversities.map(university => [university.slug, university]));
   const offerings: Offering[] = [];
   const seen = new Set<string>();
+
   for (const program of validPrograms) {
     for (const relation of program.universities ?? []) {
       if (!relation?.slug) continue;
@@ -262,9 +190,7 @@ export async function getRsCatalogue(params: CatalogueFilters = {}) {
       });
     }
   }
-  if (offerings.length === 0) {
-    return buildLocalCatalogue(params);
-  }
+
   return { programs: validPrograms, universities: validUniversities, offerings };
 }
 

@@ -129,7 +129,7 @@ export default async function UniversitiesPage({
         <ActiveFilters basePath={BASE} current={params} applied={applied} />
       </PageHeader>
 
-      <div className={cn('rs-listing-layout grid', hasFilters && 'lg:grid-cols-[16rem_1fr]')}>
+      <div className={cn('rs-listing-layout grid grid-cols-1', hasFilters && 'lg:grid-cols-[16rem_minmax(0,1fr)]')}>
         {hasFilters ? (
           <FilterPanel activeCount={facets.length}>
             <FilterGroup
@@ -159,7 +159,7 @@ export default async function UniversitiesPage({
           </FilterPanel>
         ) : null}
 
-        <div>
+        <div className="min-w-0">
           <ListSearch
             basePath={BASE}
             current={params}

@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, CalendarDays } from 'lucide-react';
 import { formatDate } from '@/components/exam/exam-card';
+import { BRAND } from '@/lib/brand';
 import { resolveThumbnail } from '@/lib/cms/media';
 import { canonicalPostPath, type BlogCard as Post, type BlogSection } from '@/lib/cms/repositories/blog';
 
@@ -19,7 +20,7 @@ export function PostCard({ post, section }: { post: Post; section: BlogSection }
         ) : (
           <div aria-hidden="true" className="flex size-full flex-col items-center justify-center gap-3 p-6 text-brand-800">
             <BookOpen className="size-10 stroke-[1.25]" />
-            <span className="text-xs font-semibold tracking-[0.18em] uppercase">Agrico</span>
+            <span className="text-xs font-semibold tracking-[0.18em] uppercase">{BRAND.name}</span>
           </div>
         )}
         <span className="absolute top-4 left-4 rounded-md border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-800">{label}</span>

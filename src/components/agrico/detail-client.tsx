@@ -1,12 +1,13 @@
 'use client';
 
-import { createContext, useActionState, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ChevronRight, LoaderCircle, Search, Sprout, X } from 'lucide-react';
-import { submitEnquiry } from '@/lib/actions';
+import { ArrowRight, ChevronRight, Search, Sprout, X } from 'lucide-react';
 import { EnquiryForm } from '@/components/forms/enquiry-form';
+import { useSiteSettings } from '@/components/providers/site-settings-provider';
+import { AdmissionPanel } from '@/components/university/admission-panel';
 import { useOptionalEnquiryModal } from '@/components/university/university-enquiry-modal';
-import { IDLE, type FormState } from '@/lib/form-state';
+import { BRAND } from '@/lib/brand';
 import type { DetailContext, DetailListing } from './detail-models';
 
 function feeText(value?: number | null) {
@@ -19,18 +20,24 @@ const EnquiryContext = createContext<{ open: () => void; context: DetailContext 
 
 export function DetailProvider({ children, context, kind }: { children: ReactNode; context: DetailContext; kind: string }) {
   const globalModal = useOptionalEnquiryModal();
+  const siteSettings = useSiteSettings() as { brandName?: string };
+  const brandName = siteSettings.brandName?.trim() || BRAND.name;
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerOpen = () => {
     if (globalModal) {
       globalModal.openModal({
         universitySlug: context.universitySlug || '',
-        universityName: context.universityName || 'Agrico Partner Universities',
+        universityName: context.universityName || `${brandName} Partner Universities`,
         programSlug: context.programSlug,
         programName: context.programName,
         source: 'counselling',
-        title: context.programName ? `Apply / Enquire for ${context.programName}` : `Admission Guidance — ${context.universityName || 'Agrico'}`,
-        subtitle: [context.programName, context.universityName].filter(Boolean).join(' at ') || 'Discuss course options, fees, eligibility and admission steps.',
+        title: context.programName
+          ? `Apply / Enquire for ${context.programName}`
+          : `Admission Guidance — ${context.universityName || brandName}`,
+        subtitle:
+          [context.programName, context.universityName].filter(Boolean).join(' at ') ||
+          'Discuss course options, fees, eligibility and admission steps.',
       });
       return;
     }
@@ -52,6 +59,21 @@ export function DetailProvider({ children, context, kind }: { children: ReactNod
       <DetailLeadForm />
     </dialog>
   </EnquiryContext.Provider></div>;
+}
+
+export function DetailAdmissionPanel({
+  whatsapp,
+  phone,
+  ...props
+}: ComponentProps<typeof AdmissionPanel>) {
+  const siteSettings = useSiteSettings();
+  return (
+    <AdmissionPanel
+      {...props}
+      whatsapp={whatsapp || siteSettings.whatsappNumber}
+      phone={phone ?? siteSettings.contactPhone}
+    />
+  );
 }
 
 export function DetailAskButton({ children = 'Talk to a counsellor', variant = '', className = '' }: { children?: ReactNode; variant?: string; className?: string }) {
@@ -79,7 +101,7 @@ export function DetailExplorer({ items, kind }: { items: DetailListing[]; kind: 
   const [level, setLevel] = useState('All');
   const levels = [...new Set(items.map(item => item.level).filter(Boolean))] as string[];
   const visible = items.filter(item => (level === 'All' || item.level === level) && (item.name + ' ' + item.description).toLowerCase().includes(query.toLowerCase()));
-  return <div className="ag-detail-explorer">
+  return <div className="ag-detail-explorer min-w-0 max-w-full">
     <div className="ag-detail-explorer__tools"><div className="ag-detail-filter-tabs" aria-label="Filter by study level">{['All', ...levels].map(item => <button type="button" key={item} aria-pressed={level === item} onClick={() => setLevel(item)}>{item === 'All' ? 'All ' + kind : item}</button>)}</div><label className="ag-detail-search"><Search size={17} /><input aria-label={'Search ' + kind} placeholder={'Search ' + kind + '…'} value={query} onChange={e => setQuery(e.target.value)} /></label></div>
     <p className="ag-detail-result-count" role="status">{visible.length} {visible.length === 1 ? kind === 'programmes' ? 'programme' : 'university' : kind}</p>
     <div className="ag-detail-directory">{visible.map(item => <article className="ag-detail-directory__row" key={item.href}>
@@ -119,5 +141,5 @@ export function DetailNavigation({ links, current, label }: { links: { id: strin
       window.removeEventListener('resize', schedule);
     };
   }, [links]);
-  return <nav className="ag-detail-nav" aria-label={label}><div className="ag-container"><div>{links.map(link => <Link key={link.id} href={link.href} aria-current={active === link.id ? link.href.startsWith('#') ? 'location' : 'page' : undefined} onClick={() => setActive(link.id)}>{link.label}</Link>)}</div><DetailAskButton>Get guidance</DetailAskButton></div></nav>;
+  return <nav className="ag-detail-nav w-full max-w-full" aria-label={label}><div className="ag-container min-w-0"><div className="min-w-0 max-w-full overflow-x-auto">{links.map(link => <Link key={link.id} href={link.href} aria-current={active === link.id ? link.href.startsWith('#') ? 'location' : 'page' : undefined} onClick={() => setActive(link.id)}>{link.label}</Link>)}</div><DetailAskButton className="shrink-0">Get guidance</DetailAskButton></div></nav>;
 }

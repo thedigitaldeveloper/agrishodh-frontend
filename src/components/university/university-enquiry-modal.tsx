@@ -1,9 +1,10 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Building2, MessageCircle, Sprout, X } from 'lucide-react';
+import { ArrowUpRight, Award, BookOpen, Building2, CheckCircle2, MessageCircle, ShieldCheck, Sprout, X } from 'lucide-react';
 import { EnquiryForm } from '@/components/forms/enquiry-form';
 import { useSiteSettings } from '@/components/providers/site-settings-provider';
+import { BRAND } from '@/lib/brand';
 import './university-enquiry-modal.css';
 
 type Source = 'application-form' | 'counselling' | 'brochure' | 'contact' | 'sidebar';
@@ -41,11 +42,18 @@ export function EnquiryModalProvider({
   children: ReactNode;
   autoOpenFirstVisit?: boolean;
 }) {
-  const { whatsappNumber, contactPhone } = useSiteSettings();
+  const settings = useSiteSettings();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [options, setOptions] = useState<ModalOpenOptions | null>(null);
+
+  const brandName = settings.brandName || BRAND.name;
+  const deskName = settings.counsellingDeskName || `${brandName} Admission Desk`;
+  const defaultTitle = settings.counsellingModalTitle || 'Plan Your Agriculture Degree & Campus';
+  const defaultSubtitle =
+    settings.counsellingModalSubtitle ||
+    'Compare ICAR-aligned universities, fee structures, scholarships and eligibility with an agriculture advisor.';
 
   const openModal = useCallback((next: ModalOpenOptions) => {
     setOptions(next);
@@ -76,34 +84,41 @@ export function EnquiryModalProvider({
       setOptions(current =>
         current ?? {
           universitySlug: '',
-          universityName: 'Agrico Admission Desk',
-          programName: 'Agriculture & AgriTech Degree Guidance',
+          universityName: deskName,
+          programName: 'B.Sc. Agriculture & AgriTech Pathways',
           source: 'counselling',
-          title: 'Get Free Admission Guidance',
-          subtitle: 'Compare ICAR-aligned agriculture universities, fee structures, scholarships and eligibility with a personal counsellor.',
+          title: defaultTitle,
+          subtitle: defaultSubtitle,
         }
       );
       setIsOpen(true);
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [autoOpenFirstVisit]);
+  }, [autoOpenFirstVisit, deskName, defaultTitle, defaultSubtitle]);
+
+  const badgeLabel =
+    options?.source === 'brochure'
+      ? 'Official Programme Prospectus'
+      : options?.source === 'application-form'
+        ? 'Direct Campus Application Desk'
+        : 'AgriTech Campus Advisory';
 
   const title =
     options?.title ||
     (options?.source === 'brochure'
-      ? 'Request a brochure'
+      ? 'Download Curriculum & Fee Brochure'
       : options?.source === 'application-form'
-        ? 'Enquire about admission'
-        : 'Talk about your options');
+        ? 'Start Your Admission Enquiry'
+        : defaultTitle);
+
   const rawWa =
-    whatsappNumber ||
-    contactPhone ||
-    (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_WHATSAPP_NUMBER) ||
-    '919876543210';
+    settings.whatsappNumber ||
+    settings.contactPhone ||
+    (typeof process !== 'undefined' ? process.env?.NEXT_PUBLIC_WHATSAPP_NUMBER || '' : '');
   const digits = rawWa.replace(/\D/g, '');
-  const number = digits.length === 10 ? '91' + digits : digits;
+  const waDigits = digits.length === 10 ? `91${digits}` : digits.length >= 10 ? digits : '';
   const message = encodeURIComponent(
-    `I would like agriculture admission guidance for ${options?.universityName || 'Agrico'}${options?.programName ? ' — ' + options.programName : ''}.`
+    `Hello ${deskName}, I need admission guidance for ${options?.universityName || 'Agriculture Universities'}${options?.programName ? ' (' + options.programName + ')' : ''}.`
   );
 
   return (
@@ -111,7 +126,7 @@ export function EnquiryModalProvider({
       {children}
       <dialog
         ref={dialog}
-        className="sm-enquiry-dialog"
+        className="ag-popup-dialog"
         aria-labelledby={`${id}-title`}
         aria-describedby={options?.programName ? `${id}-university ${id}-course` : `${id}-university`}
         onCancel={event => {
@@ -127,46 +142,53 @@ export function EnquiryModalProvider({
         }}
       >
         {isOpen && options ? (
-          <div className="sm-enquiry-layout">
-            <button className="sm-enquiry-close" type="button" aria-label="Close enquiry" onClick={closeModal}>
-              <X size={20} aria-hidden="true" />
-            </button>
-            <aside className="sm-enquiry-context" aria-label="Your enquiry details">
-              <div className="sm-enquiry-context-icon">
-                <Sprout size={24} aria-hidden="true" />
+          <div className="ag-popup-card">
+            <header className="ag-popup-canopy">
+              <div className="ag-popup-canopy__top">
+                <span className="ag-popup-badge">
+                  <Sprout size={14} aria-hidden="true" />
+                  {badgeLabel}
+                </span>
+                <button className="ag-popup-close" type="button" aria-label="Close enquiry popup" onClick={closeModal}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <p className="sm-enquiry-kicker">Your study options</p>
-              <div className="sm-enquiry-university" id={`${id}-university`}>
-                <Building2 size={17} aria-hidden="true" />
-                <h3>{options.universityName}</h3>
+
+              <h2 id={`${id}-title`} className="ag-popup-title">
+                {title}
+              </h2>
+              <p className="ag-popup-subtitle">{options.subtitle || defaultSubtitle}</p>
+
+              <div className="ag-popup-chips" aria-label="Selected study context">
+                <div className="ag-popup-chip" id={`${id}-university`}>
+                  <Building2 size={14} aria-hidden="true" />
+                  <span>{options.universityName}</span>
+                </div>
+                {options.programName ? (
+                  <div className="ag-popup-chip ag-popup-chip--accent" id={`${id}-course`}>
+                    <BookOpen size={14} aria-hidden="true" />
+                    <span>{options.programName}</span>
+                  </div>
+                ) : null}
               </div>
-              {options.programName ? (
-                <div className="sm-enquiry-course" id={`${id}-course`}>
-                  <span>Course of interest</span>
-                  <strong>{options.programName}</strong>
-                </div>
-              ) : null}
-              <p className="sm-enquiry-context-copy">
-                {options.subtitle || 'Discuss ICAR-aligned course options, fees, eligibility and the admission process.'}
-              </p>
-              {number ? (
-                <div className="sm-enquiry-alternative">
-                  <span>Prefer a chat?</span>
-                  <a href={`https://wa.me/${number}?text=${message}`} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle size={18} aria-hidden="true" />
-                    Chat on WhatsApp
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                </div>
-              ) : null}
-            </aside>
-            <div className="sm-enquiry-main">
-              <header>
-                <p className="sm-enquiry-kicker">Admission enquiry</p>
-                <h2 id={`${id}-title`}>{title}</h2>
-                <p>Share your details to discuss your next step.</p>
-              </header>
+            </header>
+
+            <div className="ag-popup-trust-strip" aria-label="Advisory highlights">
+              <span>
+                <CheckCircle2 size={13} aria-hidden="true" />
+                ICAR-Aligned Info
+              </span>
+              <span>
+                <Award size={13} aria-hidden="true" />
+                Fee &amp; Scholarship Check
+              </span>
+              <span>
+                <ShieldCheck size={13} aria-hidden="true" />
+                Zero Spam Promise
+              </span>
+            </div>
+
+            <div className="ag-popup-body">
               <EnquiryForm
                 key={[options.universitySlug, options.programSlug, options.programName, options.source].join(':')}
                 source={options.source || 'counselling'}
@@ -176,12 +198,32 @@ export function EnquiryModalProvider({
                 compact
                 submitLabel={
                   options.source === 'brochure'
-                    ? 'Request a brochure'
+                    ? 'Get Instant Brochure'
                     : options.source === 'application-form'
-                      ? 'Send admission enquiry'
-                      : 'Request guidance'
+                      ? 'Submit Campus Enquiry'
+                      : 'Request Free Callback'
                 }
               />
+
+              {waDigits ? (
+                <div className="ag-popup-wa-bar">
+                  <div className="ag-popup-wa-bar__copy">
+                    <strong>Want an instant response?</strong>
+                    <span>Connect directly with the {brandName} admission desk</span>
+                  </div>
+                  <a
+                    href={`https://wa.me/${waDigits}?text=${message}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ag-popup-wa-btn"
+                  >
+                    <MessageCircle size={15} aria-hidden="true" />
+                    WhatsApp Desk
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </div>
+              ) : null}
             </div>
           </div>
         ) : null}

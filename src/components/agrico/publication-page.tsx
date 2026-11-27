@@ -2,11 +2,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Award, BookOpen, Building2, Calendar, ChevronRight, MapPin, ShieldCheck, Star } from 'lucide-react';
 import { DetailAskButton, DetailLeadForm, DetailNavigation, DetailProvider } from './detail-client';
-import type { PublicationDocument } from '@/lib/agrico/publication';
+import { mediaUrl, resolveImage } from '@/lib/cms/media';
 import type { UniversityDetail } from '@/lib/cms/repositories/university';
-import { SITE_URL } from '@/lib/env';
+import { SITE_NAME, SITE_URL } from '@/lib/env';
 import { isPermittedSourceLink } from '@/lib/agrico/source-links';
-import { AgricoPublicationContent, PublicationCards } from './publication-body';
+import { AgricoPublicationContent, PublicationCards, type PublicationDocument } from './publication-body';
 export { PublicationCards } from './publication-body';
 import { HtmlSection, type HtmlSectionBlock } from '@/components/cms/html-section';
 import './detail.css';
@@ -32,8 +32,31 @@ export function AgricoPublicationPage({
 }) {
   const isUniversity = doc.kind === 'University' || doc.kind === 'UniversityTab';
   const institutionName = doc.name || doc.parent_title || doc.title;
-  const logo = doc.hero_media?.find(image => image.role === 'card_logo') || doc.hero_media?.find(image => image.role === 'logo');
-  const photo = doc.hero_media?.find(image => image.role === 'campus_primary');
+
+  const docLogo =
+    doc.hero_media?.find(image => image.role === 'card_logo') ||
+    doc.hero_media?.find(image => image.role === 'logo');
+  const cmsLogo = resolveImage(university?.card_logo || university?.logo, institutionName + ' logo');
+  const logo = docLogo
+    ? { src: mediaUrl(docLogo.src) || docLogo.src, alt: docLogo.alt, background: docLogo.background }
+    : cmsLogo
+      ? { src: cmsLogo.src, alt: cmsLogo.alt, background: undefined }
+      : undefined;
+
+  const docPhoto = doc.hero_media?.find(image => image.role === 'campus_primary');
+  const cmsPhoto = resolveImage(university?.image, institutionName + ' campus');
+  const photo = docPhoto
+    ? {
+        src: mediaUrl(docPhoto.src) || docPhoto.src,
+        alt: docPhoto.alt,
+        width: docPhoto.width,
+        height: docPhoto.height,
+        caption: docPhoto.caption,
+      }
+    : cmsPhoto
+      ? { src: cmsPhoto.src, alt: cmsPhoto.alt, width: cmsPhoto.width, height: cmsPhoto.height, caption: undefined }
+      : undefined;
+
   const nav = doc.tabs || doc.toc.map(item => ({ id: item.id, label: item.title, href: '#' + item.id }));
   const parent = isUniversity || doc.kind === 'State'
     ? { title: 'Universities & colleges', path: '/agriculture-colleges' }
@@ -65,7 +88,7 @@ export function AgricoPublicationPage({
     : null;
 
   const breadcrumbItems = [
-    { '@type': 'ListItem', position: 1, name: 'Agrico', item: SITE_URL },
+    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE_URL },
     { '@type': 'ListItem', position: 2, name: parent.title, item: SITE_URL + parent.path },
     ...(doc.parent_path
       ? [
@@ -110,8 +133,8 @@ export function AgricoPublicationPage({
           logo: logo ? new URL(logo.src, SITE_URL).toString() : undefined,
           address: {
             '@type': 'PostalAddress',
-            addressLocality: doc.identity?.city,
-            addressRegion: doc.identity?.state,
+            addressLocality: doc.identity?.city || university?.city,
+            addressRegion: doc.identity?.state || university?.state,
             addressCountry: 'IN',
           },
         }
@@ -132,10 +155,13 @@ export function AgricoPublicationPage({
   ].filter(Boolean);
 
   return (
-    <DetailProvider context={isUniversity ? { universityName: institutionName } : {}} kind={isUniversity ? 'university' : 'editorial'}>
+    <DetailProvider
+      context={isUniversity ? { universityName: institutionName, universitySlug: university?.slug || doc.slug } : {}}
+      kind={isUniversity ? 'university' : 'editorial'}
+    >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
       <section className={'ag-detail-hero ag-publication-hero ' + (isUniversity ? 'ag-detail-hero--university' : '')}>
-        <div className="ag-container">
+        <div className="ag-container min-w-0">
           <nav className="ag-detail-crumbs" aria-label="Breadcrumb">
             <Link href="/">Home</Link>
             <ChevronRight size={12} />
@@ -151,7 +177,7 @@ export function AgricoPublicationPage({
           </nav>
 
           <div className={photo ? 'ag-detail-university-hero-grid' : 'ag-publication-editorial-intro'}>
-            <div>
+            <div className="min-w-0">
               <p className="ag-eyebrow">
                 {isUniversity
                   ? doc.tab_label && doc.tab_slug !== 'overview'
@@ -173,7 +199,7 @@ export function AgricoPublicationPage({
                     <Image src={logo.src} width={80} height={80} alt={logo.alt} unoptimized={logo.src.endsWith('.svg')} />
                   </span>
                 )}
-                <h1>{isUniversity ? institutionName : doc.title}</h1>
+                <h1 className="min-w-0">{isUniversity ? institutionName : doc.title}</h1>
               </div>
 
               {isUniversity ? (
@@ -263,15 +289,15 @@ export function AgricoPublicationPage({
               </div>
             )}
           </div>
-          {!isUniversity && photo && <p className="ag-publication-image-caption">{photo.caption}</p>}
+          {!isUniversity && photo?.caption && <p className="ag-publication-image-caption">{photo.caption}</p>}
         </div>
       </section>
 
       <DetailNavigation links={nav} current={doc.tab_slug} label={isUniversity ? 'University pages' : 'Article sections'} />
 
-      <div className="ag-container ag-publication-layout">
+      <div className="ag-container ag-publication-layout min-w-0">
         {htmlBlock ? (
-          <div className="ag-publication-body">
+          <div className="ag-publication-body min-w-0 max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
             <HtmlSection block={htmlBlock} />
             {!!extraReading.length && (
               <section className="ag-publication-section">
@@ -283,7 +309,7 @@ export function AgricoPublicationPage({
         ) : (
           <AgricoPublicationContent doc={doc} />
         )}
-        <aside className="ag-publication-sidebar">
+        <aside className="ag-publication-sidebar min-w-0 max-w-full">
           <div className="ag-detail-enquiry-card">
             <p className="ag-eyebrow">Personal guidance</p>
             <h2>Plan your next step.</h2>
@@ -302,8 +328,8 @@ export function AgricoPublicationPage({
         </aside>
       </div>
       <div className="ag-detail-mobile-bar">
-        <span>{isUniversity ? institutionName : 'Plan your agriculture studies'}</span>
-        <DetailAskButton>Get guidance</DetailAskButton>
+        <span className="min-w-0 truncate">{isUniversity ? institutionName : 'Plan your agriculture studies'}</span>
+        <DetailAskButton className="shrink-0">Get guidance</DetailAskButton>
       </div>
     </DetailProvider>
   );

@@ -68,7 +68,7 @@ function Posts({ posts, kind, preview, config }: {
     <section id={kind} className={'rs-section ' + (blog ? 'rs-blogs' : 'rs-news')}>
       <div className="rs-container">
         <Heading config={config} fallback={{
-          heading: blog ? 'From the RS blog.' : 'News & updates.',
+          heading: blog ? 'From the blog.' : 'News & updates.',
           description: blog ? 'Practical guidance for a smarter admission journey.' : 'Stay informed with the latest from universities.',
           ctaLabel: blog ? 'View all blogs' : 'All updates', ctaLink: '/' + kind,
         }} />

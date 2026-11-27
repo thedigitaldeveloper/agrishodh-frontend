@@ -1,9 +1,15 @@
-/** Agrico identity shared by public UI and metadata. */
+/** Agrishodh identity shared by public UI and metadata. */
 export const BRAND = {
-  name: 'Agrico',
-  logo: '/branding/agrico-logo.svg',
-  logoPng: '/branding/agrico-logo.png',
-  mark: '/branding/agrico-mark.png',
-  ruby: '#A22334',
-  ivory: '#FCFAF5',
+  name: 'Agrishodh',
+  logo: '/branding/agrishodh-logo.svg',
+  logoInverse: '/branding/agrishodh-logo-inverse.svg',
+  logoPng: '/branding/agrishodh-logo.png',
+  mark: '/branding/agrishodh-mark.png',
+  social: '/branding/agrishodh-social.png',
+  primary: '#124B3B',
+  sage: '#E9F2EC',
+  accent: '#DCE9BB',
+  text: '#183A31',
+  ruby: '#124B3B',
+  ivory: '#F7FAF8',
 } as const;

@@ -95,7 +95,7 @@ export function BookingForm({
             View My Booked Sessions
           </ButtonLink>
           <ButtonLink href="/compare" variant="outline" size="md" className="rounded-xl">
-            Compare Online Universities Meanwhile
+            Compare Universities Meanwhile
           </ButtonLink>
         </div>
       </div>
@@ -169,7 +169,7 @@ export function BookingForm({
                   type="button"
                   onClick={() => setActiveDayIndex(idx)}
                   className={cn(
-                    'shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-150',
+                    'min-h-11 shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-150',
                     isActive
                       ? 'bg-brand-800 text-white shadow-sm font-bold'
                       : 'bg-ink-100 text-ink-700 hover:bg-ink-200'
@@ -198,7 +198,7 @@ export function BookingForm({
                     onClick={() => setSelected(slot.iso)}
                     aria-pressed={isSelected}
                     className={cn(
-                      'rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 text-center flex items-center justify-center gap-1.5',
+                      'min-h-11 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 text-center flex items-center justify-center gap-1.5',
                       isSelected
                         ? 'border-brand-700 bg-brand-700 text-white shadow-sm font-bold ring-2 ring-brand-700/20'
                         : 'border-ink-200 bg-white text-ink-800 hover:border-brand-300 hover:bg-brand-50/50'

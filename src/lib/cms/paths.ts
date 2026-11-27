@@ -4,7 +4,7 @@ export interface PathUniversity {
 }
 
 /**
- * Agrico is strictly focused on On-Campus Agriculture & Allied Sciences.
+ * Agrishodh is strictly focused on On-Campus Agriculture & Allied Sciences.
  * Every university detail page lives at `/university/[slug]`.
  */
 export function universityHref(u: PathUniversity): string {

@@ -1,7 +1,9 @@
 import type { HeroMedia } from '@/components/home/hero-carousel';
+import type { AgricultureProgramme } from '@/components/agrico/home-data';
 import type { HomePageData, StepCard } from '@/lib/cms/repositories/home';
 import type { MentorCard } from '@/lib/cms/repositories/mentor';
 import type { TestimonialCard } from '@/lib/cms/repositories/testimonial';
+import type { Seo } from '@/lib/cms/types';
 
 export interface Offering {
   id: string;
@@ -42,6 +44,8 @@ export interface HomeUniversity {
   id: string;
   name: string;
   slug: string;
+  shortMark?: string | null;
+  short_mark?: string | null;
   location: string;
   logo: string | null;
   /** Separate institution mark for square cards; retain the official wordmark as fallback. */
@@ -57,6 +61,7 @@ export interface HomeUniversity {
   establishedYear?: string;
   rating?: number | null;
   programmeCount?: number;
+  highlights?: Array<{ key: string; value: string }>;
 }
 export interface HomePost {
   id: string;
@@ -76,6 +81,7 @@ export interface HomeSlide {
   alt: string;
   media?: HeroMedia;
   eyebrow?: string | null;
+  tag?: string | null;
   href?: string | null;
   external?: boolean;
   newTab?: boolean;
@@ -88,9 +94,12 @@ export interface RsHomeData {
   /** Every published university/programme pair. Never limited by merchandising. */
   catalogue: Offering[];
   programmeChoices: string[];
+  /** Curated + published agriculture programmes from Strapi. */
+  programs?: AgricultureProgramme[];
   /** Explicitly selected homepage pairs in the editor's authored order. */
   offerings: Offering[];
   universities: HomeUniversity[];
+  totalUniversityCount?: number;
   universityOptions: Array<{ documentId: string; name: string; slug: string }>;
   spotlight: SpotlightOffering | null;
   comparisonOfferings: Offering[];
@@ -102,6 +111,7 @@ export interface RsHomeData {
   slides: HomeSlide[];
   faqs: Array<{ question: string; answer: string }>;
   steps: Array<Pick<StepCard, 'title' | 'description'> & Partial<Omit<StepCard, 'title' | 'description'>>>;
+  seo?: Seo | null;
 }
 export function displayFee(offering: Offering) {
   return offering.fee === null || !Number.isFinite(offering.fee) || offering.fee < 0

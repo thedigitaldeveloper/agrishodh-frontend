@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { ButtonLink } from '@/components/ui/button';
 import { CardGrid } from '@/components/ui/card-grid';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FactCard } from '@/components/ui/fact-card';
 import { KeyFacts } from '@/components/ui/key-facts';
 import { Section } from '@/components/ui/section';
@@ -69,7 +70,7 @@ export function ExamDetailView({
         <div className="container-page py-8 lg:py-12">
           <Breadcrumbs items={trail} tone="hero" className="mb-6" />
 
-          <div className="flex gap-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
             <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-card bg-white p-2">
               {logo ? (
                 <Image
@@ -153,7 +154,7 @@ export function ExamDetailView({
                   <h2 className="font-display text-xl font-bold text-ink-950">
                     Exam Pattern, Marking Scheme &amp; Seat Quotas
                   </h2>
-                  <dl className="grid gap-4 sm:grid-cols-2">
+                  <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {exam.exam_pattern.map((item) => (
                       <div
                         key={item.label}
@@ -234,6 +235,23 @@ export function ExamDetailView({
           ) : null}
 
           {section ? <SectionBody section={section} heading={heading} /> : null}
+
+          {!section &&
+          !exam.description &&
+          !exam.exam_pattern?.length &&
+          !exam.syllabus_highlights?.length &&
+          !exam.counselling_steps?.length &&
+          !exam.faqs?.length ? (
+            <EmptyState
+              title="Exam overview is being updated"
+              description="Check the tabs above or explore accepted programmes while this guide is being updated in the CMS."
+              action={
+                <ButtonLink href="/exams" variant="outline">
+                  Browse all exams
+                </ButtonLink>
+              }
+            />
+          ) : null}
         </article>
 
         {hasSidebar ? (

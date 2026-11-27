@@ -6,7 +6,7 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { AgricoSiteChrome } from '@/components/agrico/chrome';
 import { SiteSettingsProvider } from '@/components/providers/site-settings-provider';
 import { EnquiryModalProvider } from '@/components/university/university-enquiry-modal';
-import { getSiteSettings } from '@/lib/cms/repositories/settings';
+import { getSiteSettings, type SiteSettings } from '@/lib/cms/repositories/settings';
 import { SITE_NAME, SITE_URL } from '@/lib/env';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { organizationSchema, websiteSchema } from '@/lib/seo/schemas';
@@ -22,17 +22,35 @@ const dmSans = localFont({
   display: 'swap',
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  applicationName: SITE_NAME,
-  title: {
-    default: `${SITE_NAME} — Compare Agriculture Universities, Degrees & Entrance Exams`,
-    template: `%s | ${SITE_NAME}`,
-  },
-  description:
-    'Compare ICAR-aligned agriculture degrees, State Agricultural Universities, private farm campuses, entrance exams and fees in India.',
-  formatDetection: { telephone: false },
+type ExtendedLayoutSettings = SiteSettings & {
+  brandName?: string;
+  defaultSeo?: {
+    metaTitle?: string | null;
+    metaDescription?: string | null;
+  } | null;
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteSettings = (await getSiteSettings()) as ExtendedLayoutSettings;
+  const brandName = siteSettings.brandName?.trim() || SITE_NAME;
+  const defaultTitle =
+    siteSettings.defaultSeo?.metaTitle?.trim() ||
+    `${brandName} — Compare Agriculture Universities, Degrees & Entrance Exams`;
+  const defaultDescription =
+    siteSettings.defaultSeo?.metaDescription?.trim() ||
+    'Compare ICAR-aligned agriculture degrees, State Agricultural Universities, private farm campuses, entrance exams and fees in India.';
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    applicationName: brandName,
+    title: {
+      default: defaultTitle,
+      template: `%s | ${brandName}`,
+    },
+    description: defaultDescription,
+    formatDetection: { telephone: false },
+  };
+}
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const siteSettings = await getSiteSettings();
@@ -59,4 +77,3 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     </html>
   );
 }
-

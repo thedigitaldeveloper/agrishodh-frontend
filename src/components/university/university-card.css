@@ -1,23 +1,237 @@
-.rs-directory-university{display:flex;flex-direction:column;gap:10px;min-width:0;height:100%;padding:18px;background:#fff;border:1px solid #e6ded5;border-radius:7px;color:#6b6260}
-.rs-directory-university:hover,.rs-directory-university:focus-within{border-color:#c99a9e}
-.rs-directory-university-identity{display:flex;align-items:center;gap:12px;min-width:0}
-.rs-directory-university-logo{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:5px;background:#fff;color:#124b3b;font-weight:600}
-.rs-directory-university-logo img{width:48px;height:48px;object-fit:contain;padding:2px}
-.rs-directory-university-logo[data-university="chandigarh-university"][data-logo-kind="wordmark"]:has(img){background:#124b3b}
-.rs-directory-university-identity h3{font:600 16px/1.4 var(--font-sans);margin:0;overflow-wrap:anywhere;color:#615552}
-.rs-directory-university-identity a:hover{text-decoration:underline;text-underline-offset:3px}
-.rs-directory-location{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere}
-.rs-directory-location svg{flex-shrink:0}
-.rs-directory-university-context{font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere}
-.rs-directory-credentials{display:flex;flex-wrap:wrap;gap:5px;list-style:none;padding:0;margin:0}
-.rs-directory-credentials li{padding:4px 7px;border:1px solid #e6ded5;border-radius:4px;font-size:11px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
-.rs-directory-university-facts{display:flex;flex-wrap:wrap;gap:10px 24px;margin:0;padding-block:6px}
-.rs-directory-university-facts:empty{display:none}
-.rs-directory-university-facts dt{font-size:11px;line-height:1.4}
-.rs-directory-university-facts dd{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;line-height:1.5;margin:2px 0 0;color:#615552}
-.rs-directory-ranking{flex-basis:100%;overflow-wrap:anywhere}
-.rs-directory-university-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid #e6ded5}
-.rs-directory-university-link{display:inline-flex;align-items:center;justify-content:space-between;flex:1;gap:8px;min-height:44px;font-size:13px;font-weight:600;color:#124b3b}
-.rs-directory-apply{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font-size:12px;font-weight:600;border-radius:4px;background:#124b3b;color:#fff}
-.rs-directory-university a:focus-visible{outline:2px solid #124b3b;outline-offset:3px}
-@media(max-width:640px){.rs-directory-university{padding:16px}}
+.rs-directory-university {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  height: 100%;
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #d4e2d9;
+  border-radius: 12px;
+  color: #435c53;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.rs-directory-university:hover,
+.rs-directory-university:focus-within {
+  border-color: #124b3b;
+  box-shadow: 0 8px 24px rgb(18 75 59 / 0.08);
+}
+
+.rs-directory-university-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e4eee7;
+}
+
+.rs-directory-university-logo {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid #d4e2d9;
+  background: #e9f2ec;
+  color: #124b3b;
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.rs-directory-university-logo:has(img) {
+  background: #ffffff;
+}
+
+.rs-directory-university-logo img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.rs-directory-university-logo[data-university="chandigarh-university"][data-logo-kind="wordmark"]:has(img) {
+  background: #124b3b;
+  border-color: #124b3b;
+}
+
+.rs-directory-university-identity h3 {
+  font: 700 16px/1.35 var(--font-sans);
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #183a31;
+}
+
+.rs-directory-university-identity h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rs-directory-university-identity h3 a:hover {
+  color: #124b3b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rs-directory-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin: 0;
+  color: #435c53;
+  overflow-wrap: anywhere;
+}
+
+.rs-directory-location svg {
+  flex-shrink: 0;
+  color: #124b3b;
+}
+
+.rs-directory-university-context {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0;
+  color: #435c53;
+  overflow-wrap: anywhere;
+}
+
+.rs-directory-credentials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.rs-directory-credentials li {
+  padding: 4px 8px;
+  background: #e9f2ec;
+  border: 1px solid #cfe2d5;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #124b3b;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rs-directory-credentials li a {
+  color: #124b3b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rs-directory-university-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f6faf7;
+  border: 1px solid #e4eee7;
+}
+
+.rs-directory-university-facts:empty {
+  display: none;
+}
+
+.rs-directory-university-facts dt {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #435c53;
+}
+
+.rs-directory-university-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 2px 0 0;
+  color: #183a31;
+}
+
+.rs-directory-university-facts dd svg {
+  color: #124b3b;
+  flex-shrink: 0;
+}
+
+.rs-directory-ranking {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.rs-directory-university-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #e4eee7;
+}
+
+.rs-directory-university-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 150px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #d4e2d9;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: #124b3b;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rs-directory-university-link:hover {
+  border-color: #124b3b;
+  background: #e9f2ec;
+}
+
+.rs-directory-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 8px;
+  background: #124b3b;
+  color: #ffffff;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.rs-directory-apply:hover {
+  background: #0f3d30;
+}
+
+.rs-directory-university a:focus-visible {
+  outline: 2px solid #124b3b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .rs-directory-university {
+    padding: 15px;
+    gap: 10px;
+  }
+}

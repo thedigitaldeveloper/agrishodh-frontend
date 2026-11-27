@@ -1,7 +1,6 @@
 import type { BlocksContent } from '../blocks';
 import type { CustomSectionBlock } from '@/components/cms/custom-section';
 import type { HtmlSectionBlock } from '@/components/cms/html-section';
-import { getProgrammeAuthoredSection, getProgrammeSectionRefs } from '@/lib/agrico/programme-content';
 
 import { cmsCollection, cmsFetchOptional, cmsFirst } from '../client';
 import { collectionTag, entryTag } from '../tags';
@@ -142,7 +141,7 @@ export async function listContentSectionRefs(
   owner: Owner,
   ownerSlug: string
 ): Promise<StrapiEntry[]> {
-  const cmsRefs = await cmsFetchOptional(async () => {
+  return cmsFetchOptional(async () => {
     const { data } = await cmsCollection<StrapiEntry>(
       '/university-contents',
       {
@@ -156,20 +155,8 @@ export async function listContentSectionRefs(
         tags: [collectionTag('university-content'), entryTag(owner, ownerSlug)],
       }
     );
-    return data;
+    return data ?? [];
   }, []);
-
-  if (cmsRefs.length > 0) return cmsRefs;
-  if (owner === 'program') {
-    const TS = '2026-11-01T00:00:00.000Z';
-    return getProgrammeSectionRefs(ownerSlug).map((ref) => ({
-      ...ref,
-      createdAt: TS,
-      updatedAt: TS,
-      publishedAt: TS,
-    }));
-  }
-  return [];
 }
 
 /**
@@ -217,7 +204,7 @@ export async function getContentSection(
 ): Promise<ContentSection | null> {
   const candidates = expandSectionCandidates(sectionSlug);
 
-  const cmsSection = await cmsFetchOptional(
+  return cmsFetchOptional(
     () =>
       cmsFirst<ContentSection>(
         '/university-contents',
@@ -240,12 +227,6 @@ export async function getContentSection(
       ),
     null
   );
-
-  if (cmsSection) return cmsSection;
-  if (owner === 'program') {
-    return getProgrammeAuthoredSection(ownerSlug, sectionSlug);
-  }
-  return null;
 }
 
 /** The first section of an entity — what the bare detail route shows (Prioritizes Overview). */
@@ -253,7 +234,7 @@ export async function getFirstContentSection(
   owner: Owner,
   ownerSlug: string
 ): Promise<ContentSection | null> {
-  const cmsSection = await cmsFetchOptional(async () => {
+  return cmsFetchOptional(async () => {
     const overview = await cmsFirst<ContentSection>(
       '/university-contents',
       {
@@ -282,12 +263,6 @@ export async function getFirstContentSection(
       { tags: [collectionTag('university-content'), entryTag(owner, ownerSlug)] }
     );
   }, null);
-
-  if (cmsSection) return cmsSection;
-  if (owner === 'program') {
-    return getProgrammeAuthoredSection(ownerSlug, 'overview');
-  }
-  return null;
 }
 
 export function isRichText(block: DynamicZoneComponent): block is RichTextBlock {

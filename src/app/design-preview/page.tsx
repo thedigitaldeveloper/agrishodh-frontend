@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 import { RsHome } from '@/components/rs/home';
 import { previewData } from '@/components/rs/preview-data';
+import { SITE_NAME } from '@/lib/env';
 export const metadata = {
-  title: 'Agrico design preview',
+  title: `${SITE_NAME} design preview`,
   robots: { index: false, follow: false },
 };
 export default async function DesignPreview({

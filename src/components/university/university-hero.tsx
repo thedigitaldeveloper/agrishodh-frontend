@@ -15,7 +15,7 @@ export function UniversityHero({ university, trail, title }: {
   university: UniversityDetail; trail: Crumb[]; title?: string;
 }) {
   const { openModal } = useEnquiryModal();
-  const { whatsappNumber } = useSiteSettings();
+  const { whatsappNumber, brandName } = useSiteSettings();
   const [shareMessage, setShareMessage] = useState('');
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -26,7 +26,7 @@ export function UniversityHero({ university, trail, title }: {
   const established = university.established_year ?? university.establish?.slice(0, 4);
   const brochure = mediaUrl(university.brochure?.url);
   const contact = (university.whatsapp_number || whatsappNumber || '').replace(/\D/g, '');
-  const whatsappHref = contact ? 'https://wa.me/' + contact + '?text=' + encodeURIComponent('Hi Agrico, I would like admission and programme information for ' + university.name + '.') : null;
+  const whatsappHref = contact ? 'https://wa.me/' + contact + '?text=' + encodeURIComponent('Hi ' + (brandName || 'Agrishodh') + ', I would like admission and programme information for ' + university.name + '.') : null;
   const slides = useMemo(() => {
     const primary = resolveImage(university.image, university.name);
     const media = [

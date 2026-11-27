@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { BRAND } from '@/lib/brand';
 import { SITE_NAME, SITE_URL } from '@/lib/env';
 import { mediaUrl } from '@/lib/cms/media';
 import type { Seo } from '@/lib/cms/types';
@@ -38,7 +39,7 @@ export function buildMetadata({
     seo?.metaDescription?.trim() || description || DEFAULT_DESCRIPTION;
 
   const canonical = seo?.canonicalURL?.trim() || `${SITE_URL}${path}`;
-  const ogImage = mediaUrl(seo?.metaImage?.url) ?? image ?? '/branding/agrico-social.png';
+  const ogImage = mediaUrl(seo?.metaImage?.url) ?? image ?? BRAND.social;
 
   // Strapi's SEO plugin writes metaRobots as a comma-separated string
   // ("noindex, nofollow"); anything containing noindex should stay out of the

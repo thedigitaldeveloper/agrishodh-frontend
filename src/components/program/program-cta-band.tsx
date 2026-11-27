@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { SITE_NAME } from '@/lib/env';
 import type { ProgramDetail } from '@/lib/cms/repositories/program';
 
 /**
@@ -20,7 +21,7 @@ export function ProgramCtaBand({ program }: { program: ProgramDetail }) {
             Plan your next step in {program.name}.
           </h2>
           <p>
-            Talk through the programme, university options and admission requirements with Agrico.
+            Talk through the programme, university options and admission requirements with {SITE_NAME}.
           </p>
 
         </div>

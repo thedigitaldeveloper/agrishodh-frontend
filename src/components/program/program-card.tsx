@@ -1,56 +1,197 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, GraduationCap } from 'lucide-react';
-import { RatingStars } from '@/components/ui/rating-stars';
-import { resolveThumbnail } from '@/lib/cms/media';
+import {
+  ArrowRight,
+  Building2,
+  Clock3,
+  FileText,
+  GraduationCap,
+  IndianRupee,
+  Monitor,
+  Star,
+} from 'lucide-react';
+
+import { mediaUrl, resolveThumbnail } from '@/lib/cms/media';
 import type { ProgramCard as Program } from '@/lib/cms/repositories/program';
+import type { Highlight, Taxonomy } from '@/lib/cms/repositories/university';
+import type { Media } from '@/lib/cms/types';
+import { formatFee } from '@/lib/format';
 import { durationLabel } from './program-facts';
-/** University-specific cards keep the institution visible before the programme details. */
-export function ProgramCard({ program }: { program: Program }) {
-  const university =
-    program.universities?.length === 1 ? program.universities[0] : null;
+import './program-card.css';
+
+type ProgramCardInput = Program & {
+  highlights?: Highlight[];
+  eligibilities?: Taxonomy[];
+  syllabus?: Media | null;
+};
+
+/** University-led or stream-led programme card aligned with the Agrishodh AgriTech Campus theme. */
+export function ProgramCard({ program }: { program: ProgramCardInput }) {
+  const universities = program.universities ?? [];
+  const university = universities.length === 1 ? universities[0] : null;
   const href = university
-    ? '/offering/' + university.slug + '/' + program.slug
-    : '/' + program.slug;
-  const icon = resolveThumbnail(program.program_icon, 64, program.name);
+    ? '/offering/' + encodeURIComponent(university.slug) + '/' + encodeURIComponent(program.slug)
+    : '/' + encodeURIComponent(program.slug);
+
+  const uniLogo = university
+    ? resolveThumbnail(university.card_logo || university.logo, 96, university.name)
+    : null;
+  const programIcon = !uniLogo
+    ? resolveThumbnail(program.program_icon || program.course?.icon, 96, program.name)
+    : null;
+  const mark = uniLogo || programIcon;
+
+  const title = program.name || program.course?.name || 'Agriculture Programme';
+  const subtitle =
+    program.full_name && program.full_name.trim() !== title.trim()
+      ? program.full_name
+      : program.stream?.name || program.course?.name || null;
+
   const level = program.course?.level?.name;
-  const rating = typeof program.rating === 'number' && Number.isFinite(program.rating)
-    && program.rating >= 0 && program.rating <= 5 ? program.rating : null;
+  const mode = program.course_mode?.name || 'On-Campus (Regular)';
+  const accentTag = program.tag?.name || program.course_type?.name || null;
+
+  const ratingRaw = program.rating == null ? null : Number(program.rating);
+  const rating =
+    ratingRaw !== null && Number.isFinite(ratingRaw) && ratingRaw > 0 && ratingRaw <= 5
+      ? ratingRaw
+      : null;
+
+  const feeFormatted = formatFee(program.fee);
+  const duration = durationLabel(program) || 'Confirmed on campus';
+  const syllabusUrl = mediaUrl(program.syllabus?.url);
+  const applyHref =
+    '/common-application-form?program=' +
+    encodeURIComponent(program.slug) +
+    (university ? '&university=' + encodeURIComponent(university.slug) : '');
+
+  const highlightPreviews = (program.highlights ?? [])
+    .filter((item) => item.key && item.value)
+    .slice(0, 2)
+    .map((item) => `${item.key}: ${item.value}`);
+  const eligibilityPreviews =
+    highlightPreviews.length === 0
+      ? (program.eligibilities ?? []).slice(0, 2).map((item) => item.name).filter(Boolean)
+      : [];
+  const previews = highlightPreviews.length > 0 ? highlightPreviews : eligibilityPreviews;
+
   return (
-    <article className="rs-catalogue-card">
-      <div className="rs-catalogue-brand">
-        {icon ? (
-          <Image src={icon.src} width={40} height={40} alt="" />
-        ) : (
-          <GraduationCap size={32} strokeWidth={1.3} />
-        )}
-        <span>{university?.name || 'Explore university options'}</span>
-      </div>
-      {level || program.tag ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-700">
-          {level ? <span>{level}</span> : null}
-          {program.tag ? <span className="max-w-full rounded-md bg-brand-50 px-2.5 py-1 font-semibold break-words text-brand-800">{program.tag.name}</span> : null}
+    <article className="ag-prog-card" data-program-card={program.slug}>
+      <header className="ag-prog-card__header">
+        <div
+          className="ag-prog-card__mark"
+          data-university={university?.slug}
+          data-logo-kind={university?.card_logo ? 'mark' : 'wordmark'}
+        >
+          {mark ? (
+            <Image src={mark.src} alt="" width={48} height={48} />
+          ) : (
+            <GraduationCap size={24} strokeWidth={1.6} aria-hidden="true" />
+          )}
+        </div>
+        <p className="ag-prog-card__org">
+          {university ? (
+            <Link href={'/university/' + encodeURIComponent(university.slug)}>
+              {university.name}
+            </Link>
+          ) : universities.length > 1 ? (
+            `${universities.length} Partner Universities`
+          ) : (
+            program.stream?.name || 'Agriculture & Allied Sciences'
+          )}
+        </p>
+        {rating !== null ? (
+          <span className="ag-prog-card__rating" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
+            <Star size={12} fill="currentColor" aria-hidden="true" />
+            {rating.toFixed(1)}
+          </span>
+        ) : null}
+      </header>
+
+      {level || mode || accentTag ? (
+        <div className="ag-prog-card__badges">
+          {level ? <span className="ag-prog-card__badge ag-prog-card__badge--level">{level}</span> : null}
+          {mode ? <span className="ag-prog-card__badge ag-prog-card__badge--mode">{mode}</span> : null}
+          {accentTag ? <span className="ag-prog-card__badge ag-prog-card__badge--accent">{accentTag}</span> : null}
         </div>
       ) : null}
-      <h3>
-        <Link href={href}>{program.course?.name || program.name}</Link>
-      </h3>
-      <p>{program.full_name || program.name}</p>
-      {rating !== null ? <RatingStars value={rating} /> : null}
-      <dl>
+
+      <div className="ag-prog-card__heading">
+        <h3>
+          <Link href={href}>{title}</Link>
+        </h3>
+        {subtitle ? <p className="ag-prog-card__subtitle">{subtitle}</p> : null}
+      </div>
+
+      <dl className="ag-prog-card__facts">
         <div>
-          <dt>Duration</dt>
-          <dd>{durationLabel(program) || 'To be confirmed'}</dd>
+          <dt>
+            <Clock3 size={14} aria-hidden="true" />
+            Duration
+          </dt>
+          <dd>{duration}</dd>
         </div>
         <div>
-          <dt>Study mode</dt>
-          <dd>{program.course_mode?.name || 'To be confirmed'}</dd>
+          <dt>
+            <IndianRupee size={14} aria-hidden="true" />
+            Tuition fee
+          </dt>
+          <dd>{feeFormatted ?? 'Check university fees'}</dd>
         </div>
+        {universities.length > 0 ? (
+          <div className="ag-prog-card__fact--wide">
+            <dt>
+              <Building2 size={14} aria-hidden="true" />
+              Partner universities
+            </dt>
+            <dd>
+              {universities.length === 1
+                ? universities[0].name
+                : `${universities.length} verified campuses`}
+            </dd>
+          </div>
+        ) : (
+          <div className="ag-prog-card__fact--wide">
+            <dt>
+              <Monitor size={14} aria-hidden="true" />
+              Study mode
+            </dt>
+            <dd>{mode}</dd>
+          </div>
+        )}
       </dl>
-      <p className="rs-small">Check university fees and eligibility.</p>
-      <Link href={href} className="rs-button">
-        {program.view_button_text || 'View programme details'} <ArrowRight size={16} />
-      </Link>
+
+      {previews.length > 0 ? (
+        <ul className="ag-prog-card__highlights" aria-label="Programme highlights">
+          {previews.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      ) : null}
+
+      <footer className="ag-prog-card__footer">
+        <div className="ag-prog-card__actions">
+          <Link href={href} className="ag-prog-card__primary">
+            {program.view_button_text || 'View programme'}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          {syllabusUrl ? (
+            <a
+              href={syllabusUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ag-prog-card__secondary"
+            >
+              <FileText size={14} aria-hidden="true" />
+              Syllabus
+            </a>
+          ) : program.show_apply_button !== false ? (
+            <Link href={applyHref} className="ag-prog-card__secondary">
+              {program.apply_button_text || 'Apply / Enquire'}
+            </Link>
+          ) : null}
+        </div>
+      </footer>
     </article>
   );
 }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, LogOut } from 'lucide-react';
 import { login, register } from '@/lib/auth/actions';
+import { BRAND } from '@/lib/brand';
 import { IDLE } from '@/lib/form-state';
 function Password({
   newPassword = false,
@@ -61,7 +62,7 @@ export function LoginForm({ next }: { next?: string }) {
         />
       </label>
       <Password />
-      <Link href="/forgot-password" className="rs-text-link self-start text-sm">
+      <Link href="/forgot-password" className="rs-text-link inline-flex min-h-11 items-center self-start text-sm">
         Forgot your password?
       </Link>
       {state.message ? (
@@ -69,16 +70,17 @@ export function LoginForm({ next }: { next?: string }) {
           {state.message}
         </p>
       ) : null}
-      <button className="rs-button" type="submit" disabled={pending}>
+      <button className="rs-button min-h-12" type="submit" disabled={pending}>
         {pending ? 'Signing in…' : 'Sign in'}
         <ArrowRight size={18} />
       </button>
       <p className="rs-auth-alternative">
-        New to Agrico?{' '}
+        New to {BRAND.name}?{' '}
         <Link
           href={
             next ? '/register?next=' + encodeURIComponent(next) : '/register'
           }
+          className="inline-flex min-h-11 items-center"
         >
           Create an account
         </Link>
@@ -213,7 +215,7 @@ export function RegisterForm({ next }: { next?: string }) {
       <label className="rs-consent">
         <input type="checkbox" name="counselling_consent" />
         <span>
-          I would also like Agrico to contact me for admission guidance.
+          I would also like {BRAND.name} to contact me for admission guidance.
           (Optional)
         </span>
       </label>
@@ -222,7 +224,7 @@ export function RegisterForm({ next }: { next?: string }) {
           {state.message}
         </p>
       ) : null}
-      <button className="rs-button" type="submit" disabled={pending}>
+      <button className="rs-button min-h-12" type="submit" disabled={pending}>
         {pending ? 'Creating your account…' : 'Create student account'}
         <ArrowRight size={18} />
       </button>
@@ -230,6 +232,7 @@ export function RegisterForm({ next }: { next?: string }) {
         Already have an account?{' '}
         <Link
           href={next ? '/login?next=' + encodeURIComponent(next) : '/login'}
+          className="inline-flex min-h-11 items-center"
         >
           Sign in
         </Link>
@@ -240,7 +243,7 @@ export function RegisterForm({ next }: { next?: string }) {
 export function LogoutButton({ action }: { action: () => Promise<void> }) {
   return (
     <form action={action}>
-      <button type="submit" className="rs-text-link">
+      <button type="submit" className="rs-text-link inline-flex min-h-11 items-center gap-1.5">
         <LogOut size={16} />
         Sign out
       </button>

@@ -15,6 +15,7 @@ import {
 import { listMentors } from '@/lib/cms/repositories/mentor';
 import { listTaxonomy } from '@/lib/cms/repositories/taxonomy';
 import { cn } from '@/lib/cn';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema } from '@/lib/seo/schemas';
@@ -27,9 +28,8 @@ const CRUMBS = [
 ];
 
 export const metadata: Metadata = buildMetadata({
-  title: 'Admission Mentors & Programme Guidance — Agrico',
-  description:
-    'Explore mentor profiles for guidance on programmes, universities and admissions. View session details and request a booking with Agrico.',
+  title: `Admission Mentors & Programme Guidance — ${SITE_NAME}`,
+  description: `Explore mentor profiles for guidance on programmes, universities and admissions. View session details and request a booking with ${SITE_NAME}.`,
   path: BASE,
 });
 
@@ -173,7 +173,7 @@ export default async function MentorsPage({
       </div>
 
       {/* ===================================================================== */}
-      {/* 4. WHY TALK TO A RS EDUCATION MENTOR (TRUST SECTION) */}
+      {/* 4. WHY TALK TO AN AGRISHODH MENTOR (TRUST SECTION) */}
       {/* ===================================================================== */}
       <section className="container-page mt-16">
         <div className="rounded-3xl border border-ink-200 bg-white p-6 sm:p-10 shadow-card">
@@ -186,11 +186,11 @@ export default async function MentorsPage({
               Make the most of your guidance session.
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-ink-600 leading-relaxed">
-              Discuss programme options, eligibility and the application process with an Agrico counsellor.
+              Discuss programme options, eligibility and the application process with an {SITE_NAME} counsellor.
             </p>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
             <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-5">
               <div className="flex size-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 font-bold mb-3">
                 <CheckCircle2 className="size-5" />

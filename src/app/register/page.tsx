@@ -3,11 +3,12 @@ import { RegisterForm } from '@/components/auth/auth-forms';
 import { AuthShell } from '@/components/rs/auth-shell';
 import { one, type SearchParams } from '@/components/ui/pagination';
 import { getCurrentUser } from '@/lib/auth/session';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 export const metadata = {
   ...buildMetadata({
     title: 'Create your student account',
-    description: 'Register for your Agrico student account.',
+    description: `Register for your ${SITE_NAME} student account.`,
     path: '/register',
   }),
   robots: { index: false, follow: false },

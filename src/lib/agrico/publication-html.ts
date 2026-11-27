@@ -15,7 +15,7 @@ export function publicationHtmlState(doc: PublicationDocument, section: Pick<Con
   const block = section?.content.find(item => {
     if (item.__component !== 'common.html-section') return false;
     const html = (item as HtmlSectionBlock).code?.html || '';
-    return html.match(/\bdata-agrico-document\s*=\s*["']([^"']+)["']/)?.[1] === doc.path;
+    return html.match(/\bdata-(?:agrico|agrishodh)-document\s*=\s*["']([^"']+)["']/)?.[1] === doc.path;
   }) as HtmlSectionBlock | undefined;
   if (!block) return { doc, htmlBlock: null };
   const ordered = doc.tabs?.map((tab, index) => {

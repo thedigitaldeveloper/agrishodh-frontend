@@ -15,6 +15,7 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
+import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/cn';
 import type { WhyGeduCard, ComparisonRow, WhyGeduSectionConfig } from '@/lib/cms/repositories/home';
 
@@ -258,7 +259,7 @@ export function WhyGeduConnect({
           ) : null}
         </div>
 
-        {/* Modern Comparison Strip (Agrico vs Traditional Agents) - Mobile Horizontal Slider */}
+        {/* Modern Comparison Strip (Agrishodh vs Traditional Agents) - Mobile Horizontal Slider */}
         {comparisonRows.length > 0 ? (
           <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md sm:p-5 sm:mt-8 lg:p-6 lg:mt-10">
             <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2.5 sm:mb-4 sm:pb-3">
@@ -288,7 +289,7 @@ export function WhyGeduConnect({
                   <div className="mt-1.5 space-y-1 text-2xs sm:mt-2 sm:space-y-1.5">
                     <div className="flex items-start gap-1.5 text-emerald-300">
                       <CheckCircle2 className="size-3 shrink-0 mt-0.5 text-emerald-400 sm:size-3.5" />
-                      <span><strong>Agrico:</strong> {row.gedu}</span>
+                      <span><strong>{BRAND.name}:</strong> {row.gedu}</span>
                     </div>
                     <div className="flex items-start gap-1.5 text-rose-300/80">
                       <XCircle className="size-3 shrink-0 mt-0.5 text-rose-400 sm:size-3.5" />

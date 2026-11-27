@@ -4,6 +4,7 @@ import { cmsNotFound } from '@/lib/cms/health';
 import { OfferingDetailView } from '@/components/program/offering-detail-view';
 import { UniversityDetailView } from '@/components/university/university-detail-view';
 import { AgricoPublicationPage } from '@/components/agrico/publication-page';
+import { isPublicationDocument } from '@/components/agrico/publication-body';
 import { cmsFetchOptional } from '@/lib/cms/client';
 import { offeringHref, splitHyphenatedProgramSectionSlug } from '@/lib/cms/paths';
 import {
@@ -21,11 +22,6 @@ import {
   getUniversityBySlug,
   type UniversityDetail,
 } from '@/lib/cms/repositories/university';
-import {
-  getPublicationUniversity,
-  getPublicationUniversityTab,
-  isPublicationDocument,
-} from '@/lib/agrico/publication';
 import { publicationHtmlState } from '@/lib/agrico/publication-html';
 import { publicationMetadata } from '@/lib/agrico/publication-seo';
 import { buildMetadata } from '@/lib/metadata';
@@ -33,30 +29,28 @@ import { buildMetadata } from '@/lib/metadata';
 export const dynamic = 'force-static';
 export const revalidate = 3600;
 
-// The complete written tab catalogue is served and cached on demand.
 export function generateStaticParams() {
   return [];
 }
 
-async function getAuthoredTab(slug: string, section: string) {
-  if (section === 'overview' && getPublicationUniversity(slug)) {
-    permanentRedirect('/university/' + slug);
+async function resolvePublicationTab(university: UniversityDetail, sectionSlug: string) {
+  if (!isPublicationDocument(university.agriculture_content, university.slug)) {
+    return null;
   }
-  const prepared = getPublicationUniversityTab(slug, section);
-  if (!prepared) return null;
-
-  const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
-  const parent = isPublicationDocument(university?.agriculture_content, slug)
-    ? university.agriculture_content
-    : null;
-  const imported = parent?.tab_pages?.find((doc) => doc.tab_slug === section);
-  const doc = isPublicationDocument(imported, slug)
-    ? { ...imported, indexing: imported.indexing || prepared.indexing }
-    : prepared;
-  const content = university
-    ? await cmsFetchOptional(() => getContentSection('university', slug, section), null)
-    : null;
-  const state = publicationHtmlState(doc, content, university?.university_contents);
+  if (sectionSlug === 'overview') {
+    permanentRedirect('/university/' + university.slug);
+  }
+  const imported = university.agriculture_content.tab_pages?.find(
+    (doc) => doc.tab_slug === sectionSlug
+  );
+  if (!isPublicationDocument(imported, university.slug)) {
+    return null;
+  }
+  const content = await cmsFetchOptional(
+    () => getContentSection('university', university.slug, sectionSlug),
+    null
+  );
+  const state = publicationHtmlState(imported, content, university.university_contents);
   return { ...state, university };
 }
 
@@ -142,13 +136,13 @@ export async function generateMetadata({
   params,
 }: PageProps<'/university/[slug]/[section]'>) {
   const { slug, section: sectionSlug } = await params;
-  const authored = await getAuthoredTab(slug, sectionSlug);
-  if (authored) return publicationMetadata(authored.doc);
-
   const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
   if (!university) {
     return buildMetadata({ title: 'Not found', path: `/university/${slug}/${sectionSlug}` });
   }
+
+  const authored = await resolvePublicationTab(university, sectionSlug);
+  if (authored) return publicationMetadata(authored.doc);
 
   const resolved = await resolveUniversitySegment(university, sectionSlug);
   if (!resolved) {
@@ -196,7 +190,10 @@ export default async function UniversitySectionPage({
   params,
 }: PageProps<'/university/[slug]/[section]'>) {
   const { slug, section: sectionSlug } = await params;
-  const authored = await getAuthoredTab(slug, sectionSlug);
+  const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
+  if (!university) cmsNotFound();
+
+  const authored = await resolvePublicationTab(university, sectionSlug);
   if (authored) {
     return (
       <AgricoPublicationPage
@@ -206,9 +203,6 @@ export default async function UniversitySectionPage({
       />
     );
   }
-
-  const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
-  if (!university) cmsNotFound();
 
   const resolved = await resolveUniversitySegment(university, sectionSlug);
   if (!resolved) cmsNotFound();

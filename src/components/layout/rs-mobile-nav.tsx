@@ -3,6 +3,7 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
+import { useSiteSettings } from '@/components/providers/site-settings-provider';
 
 export interface RsNavLink { label: string; href: string }
 export interface RsNavigationData {
@@ -75,6 +76,8 @@ export function RsDesktopNav({ navigation }: { navigation: RsNavigationData }) {
 
 export function RsMobileNav({ navigation }: { navigation: RsNavigationData }) {
   const pathname = usePathname();
+  const settings = useSiteSettings();
+  const ctaLabel = settings.headerCtaLabel || 'Talk to a counsellor';
   const outer = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     function outside(event: PointerEvent) {
@@ -105,6 +108,7 @@ export function RsMobileNav({ navigation }: { navigation: RsNavigationData }) {
       <summary>Menu</summary>
       <nav
         aria-label="Mobile navigation"
+        className="max-h-[calc(100dvh-4rem)] overflow-y-auto"
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a') && outer.current) {
             closeDisclosures(outer.current);
@@ -117,7 +121,7 @@ export function RsMobileNav({ navigation }: { navigation: RsNavigationData }) {
         <NavLinks links={directLinks} />
         {mobileGroup('Resources', navigation.resources)}
         {mobileGroup('Your admission', navigation.student)}
-        <NavLinks links={[{ label: 'Search', href: '/search' }, { label: 'Student login', href: '/login' }, { label: 'Talk to a counsellor', href: navigation.counsellingHref }]} />
+        <NavLinks links={[{ label: 'Search', href: '/search' }, { label: 'Student login', href: '/login' }, { label: ctaLabel, href: navigation.counsellingHref }]} />
       </nav>
     </details>
   );

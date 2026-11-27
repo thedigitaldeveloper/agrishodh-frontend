@@ -4,6 +4,7 @@ import { CheckCircle2, ExternalLink } from 'lucide-react';
 import { SectionBody } from '@/components/cms/section-body';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { ButtonLink } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { SectionNav } from '@/components/university/section-nav';
 import { resolveThumbnail } from '@/lib/cms/media';
 import type { ContentSection } from '@/lib/cms/repositories/content';
@@ -44,7 +45,7 @@ export function ScholarshipDetailView({
           <Breadcrumbs items={trail} tone="hero" className="mb-6" />
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex min-w-0 gap-5">
+            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:gap-5">
               {logo ? (
                 <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-card bg-white p-2">
                   <Image
@@ -188,7 +189,7 @@ export function ScholarshipDetailView({
                   <h2 className="font-display text-xl font-bold text-ink-950">
                     Mandatory Documents Checklist
                   </h2>
-                  <ul className="grid gap-3 sm:grid-cols-2">
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {scholarship.documents_required.map((doc) => (
                       <li
                         key={doc}
@@ -223,6 +224,22 @@ export function ScholarshipDetailView({
           ) : null}
 
           {section ? <SectionBody section={section} heading={heading} /> : null}
+
+          {!section &&
+          !scholarship.summary &&
+          !scholarship.application_steps?.length &&
+          !scholarship.documents_required?.length &&
+          !scholarship.faqs?.length ? (
+            <EmptyState
+              title="Scholarship guide is being updated"
+              description="Details for this scheme are managed in the CMS and will appear here once published."
+              action={
+                <ButtonLink href="/scholarships" variant="outline">
+                  Browse all scholarships
+                </ButtonLink>
+              }
+            />
+          ) : null}
         </article>
       </div>
     </>

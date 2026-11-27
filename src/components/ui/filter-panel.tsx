@@ -36,7 +36,7 @@ export function FilterPanel({
       )}
     >
       <details className="group details-open-lg">
-        <summary className="flex h-11 cursor-pointer list-none items-center justify-between rounded-lg border border-ink-300 bg-white px-4 text-sm font-semibold text-ink-900 marker:content-none lg:hidden [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg border border-[#d4e2d9] bg-white px-4 py-2.5 text-sm font-semibold text-[#183a31] marker:content-none lg:hidden [&::-webkit-details-marker]:hidden">
           <span>
             {label}
             {activeCount > 0 ? ` (${activeCount})` : ''}

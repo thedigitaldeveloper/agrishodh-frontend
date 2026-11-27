@@ -12,12 +12,12 @@ import { cmsFetchOptional, cmsSingle } from '../client';
 import { mediaUrl, resolveImage } from '../media';
 import { collectionTag } from '../tags';
 import type { Media, Seo } from '../types';
+import type { ProgramCard } from './program';
 
 /**
  * The Homepage single type repository.
  *
- * Exposes hero slides and dynamic configurable section components from Strapi
- * with resilient fallback defaults.
+ * Exposes hero slides and dynamic configurable section components from Strapi.
  */
 
 export interface HomeOfferingSelection {
@@ -45,6 +45,8 @@ export interface HomeServiceLink {
 }
 export interface HomeHeroSlide extends HeroSlide {
   offering: HomeOfferingSelection | null;
+  tag?: string | null;
+  imageAlt?: string | null;
 }
 
 export interface TrendingItem {
@@ -144,14 +146,116 @@ export interface CtaBanner {
   secondaryCtaLink?: string;
 }
 
+export interface PopularSearchConfig {
+  label: string;
+  programmeSlug?: string | null;
+  action?: 'programme' | 'counselling' | string;
+}
+
+export interface AdmissionResourceConfig {
+  title: string;
+  description: string;
+  href: string;
+}
+
+export interface CampusCheckCardConfig {
+  heading?: string;
+  description?: string;
+  items?: Array<{
+    label: string;
+    icon?: string;
+    action?: 'guide' | 'link' | string;
+    guideId?: string;
+    href?: string;
+  }>;
+}
+
+export interface LearningSectionConfig {
+  eyebrow?: string;
+  heading?: string;
+  ctaLabel?: string;
+  cta_label?: string;
+  photoUrl?: string;
+  photo_url?: string;
+  photoAlt?: string;
+  photo_alt?: string;
+  items?: Array<{
+    icon?: string;
+    title: string;
+    text: string;
+    programmeSlug?: string;
+  }>;
+}
+
+export interface ComparisonSectionConfig {
+  rows?: Array<{ label: string; key: string; icon?: string }>;
+  defaultSlugs?: string[];
+}
+
+export interface AdmissionsSectionConfig {
+  eyebrow?: string;
+  heading?: string;
+  steps?: Array<{ icon?: string; title: string; text: string; target?: string }>;
+  checklistHeading?: string;
+  checklist_heading?: string;
+  checklistDescription?: string;
+  checklist_description?: string;
+  checklistItems?: Array<{ icon?: string; title: string; text: string }>;
+  checklist_items?: Array<{ icon?: string; title: string; text: string }>;
+  ctaLabel?: string;
+  cta_label?: string;
+}
+
+export interface PathwaySectionConfig {
+  eyebrow?: string;
+  heading?: string;
+  note?: string;
+  programmeSlugs?: string[];
+}
+
+export interface HomeGuideConfig {
+  id: string;
+  number: string;
+  title: string;
+  description: string;
+  art?: number;
+  sections: Array<{ title: string; text: string }>;
+  source?: string;
+}
+
+export interface GuidesSectionConfig {
+  eyebrow?: string;
+  heading?: string;
+  items?: HomeGuideConfig[];
+}
+
+export interface GuidanceSectionConfig {
+  eyebrow?: string;
+  heading?: string;
+  subheading?: string;
+  description?: string;
+  badgeLabel?: string;
+  badge_label?: string;
+  privacyLabel?: string;
+  privacy_label?: string;
+}
+
+export interface DetailDefaultsConfig {
+  admissionSteps?: Array<{ title: string; description: string }>;
+  programmeFaqs?: Array<{ question: string; answer: string }>;
+  universityFaqs?: Array<{ question: string; answer: string }>;
+}
+
 /** The component as Strapi returns it — snake_case, every field nullable. */
 interface HeroSlideEntry extends OfferingSelectionEntry {
   offering_program?: { slug?: string | null } | null;
   offering_university?: { slug?: string | null } | null;
   id: number;
   eyebrow: string | null;
+  tag: string | null;
   heading: string | null;
   description: string | null;
+  image_alt: string | null;
   media_type: 'image' | 'video' | 'youtube' | null;
   desktop_image: Media | null;
   mobile_image: Media | null;
@@ -280,6 +384,7 @@ interface HomeEntry {
   featured_mentors?: Array<{ mentor?: { documentId?: string } | null }> | null;
   featured_testimonials?: Array<{ testimonial?: { documentId?: string } | null }> | null;
   section_display?: Record<string, unknown> | null;
+  featured_programs?: ProgramCard[] | null;
   featured_offerings?: OfferingSelectionEntry[] | null;
   featured_universities?: UniversitySelectionEntry[] | null;
   comparison_offerings?: OfferingSelectionEntry[] | null;
@@ -293,6 +398,21 @@ interface HomeEntry {
   section_visibility?: Record<string, unknown> | null;
   name: string | null;
   seo: Seo | null;
+  hero_eyebrow?: string | null;
+  hero_heading?: string | null;
+  hero_description?: string | null;
+  hero_search_placeholder?: string | null;
+  hero_cta_label?: string | null;
+  popular_searches?: unknown;
+  admission_resources?: unknown;
+  learning_section?: unknown;
+  comparison_section?: unknown;
+  admissions_section?: unknown;
+  pathway_section?: unknown;
+  guides_section?: unknown;
+  guidance_section?: unknown;
+  campus_check_card?: unknown;
+  detail_defaults?: unknown;
   hero_slides?: HeroSlideEntry[] | null;
   trending_programs?: TrendingItemEntry[] | null;
   stats_strip?: StatItemEntry[] | null;
@@ -323,6 +443,7 @@ export interface HomePageData {
   selectedMentors: string[];
   selectedTestimonials: string[];
   sectionDisplay: Record<string, 'curated' | 'latest'>;
+  featuredPrograms: ProgramCard[];
   featuredOfferings: HomeOfferingSelection[];
   featuredUniversities: Array<{ documentId: string; name: string; slug: string }>;
   comparisonOfferings: HomeOfferingSelection[];
@@ -333,6 +454,21 @@ export interface HomePageData {
   newsHeader: SectionHeaderConfig | null;
   sectionVisibility: Record<string, boolean>;
   seo: Seo | null;
+  heroEyebrow?: string;
+  heroHeading?: string;
+  heroDescription?: string;
+  heroSearchPlaceholder?: string;
+  heroCtaLabel?: string;
+  popularSearches?: PopularSearchConfig[];
+  admissionResources?: AdmissionResourceConfig[];
+  learningSection?: LearningSectionConfig | null;
+  comparisonSection?: ComparisonSectionConfig | null;
+  admissionsSection?: AdmissionsSectionConfig | null;
+  pathwaySection?: PathwaySectionConfig | null;
+  guidesSection?: GuidesSectionConfig | null;
+  guidanceSection?: GuidanceSectionConfig | null;
+  campusCheckCard?: CampusCheckCardConfig | null;
+  detailDefaults?: DetailDefaultsConfig | null;
   slides: HomeHeroSlide[];
   trendingPrograms: TrendingItem[];
   stats: StatItem[];
@@ -353,6 +489,241 @@ export interface HomePageData {
   articlesHeader: SectionHeaderConfig | null;
   faqs: FaqItem[];
   bottomBanner: CtaBanner | null;
+}
+
+function asRecord(val: unknown): Record<string, unknown> | null {
+  return val && typeof val === 'object' && !Array.isArray(val) ? (val as Record<string, unknown>) : null;
+}
+
+function asStr(val: unknown): string | undefined {
+  return typeof val === 'string' && val.trim() ? val.trim() : undefined;
+}
+
+function parsePopularSearches(val: unknown): PopularSearchConfig[] {
+  if (!Array.isArray(val)) return [];
+  return val.flatMap((entry) => {
+    const rec = asRecord(entry);
+    const label = asStr(rec?.label);
+    if (!label) return [];
+    return [{
+      label,
+      programmeSlug: typeof rec?.programmeSlug === 'string' ? rec.programmeSlug.trim() || null : null,
+      action: asStr(rec?.action),
+    }];
+  });
+}
+
+function parseAdmissionResources(val: unknown): AdmissionResourceConfig[] {
+  if (!Array.isArray(val)) return [];
+  return val.flatMap((entry) => {
+    const rec = asRecord(entry);
+    const title = asStr(rec?.title);
+    const href = asStr(rec?.href);
+    if (!title || !href) return [];
+    return [{ title, description: asStr(rec?.description) ?? '', href }];
+  });
+}
+
+function parseCampusCheckCard(val: unknown): CampusCheckCardConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const items = Array.isArray(rec.items)
+    ? rec.items.flatMap((item) => {
+        const itemRec = asRecord(item);
+        const label = asStr(itemRec?.label);
+        if (!label) return [];
+        return [{
+          label,
+          icon: asStr(itemRec?.icon),
+          action: asStr(itemRec?.action),
+          guideId: asStr(itemRec?.guideId),
+          href: asStr(itemRec?.href),
+        }];
+      })
+    : undefined;
+  return {
+    heading: asStr(rec.heading),
+    description: asStr(rec.description),
+    items,
+  };
+}
+
+function parseLearningSection(val: unknown): LearningSectionConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const items = Array.isArray(rec.items)
+    ? rec.items.flatMap((item) => {
+        const itemRec = asRecord(item);
+        const title = asStr(itemRec?.title);
+        if (!title) return [];
+        return [{
+          icon: asStr(itemRec?.icon),
+          title,
+          text: asStr(itemRec?.text) ?? '',
+          programmeSlug: asStr(itemRec?.programmeSlug),
+        }];
+      })
+    : undefined;
+  const ctaLabel = asStr(rec.ctaLabel) ?? asStr(rec.cta_label);
+  const photoUrl = mediaUrl(asStr(rec.photoUrl) ?? asStr(rec.photo_url)) ?? undefined;
+  const photoAlt = asStr(rec.photoAlt) ?? asStr(rec.photo_alt);
+  return {
+    eyebrow: asStr(rec.eyebrow),
+    heading: asStr(rec.heading),
+    ctaLabel,
+    photoUrl,
+    photoAlt,
+    items,
+  };
+}
+
+function parseComparisonSection(val: unknown): ComparisonSectionConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const rows = Array.isArray(rec.rows)
+    ? rec.rows.flatMap((row) => {
+        const rowRec = asRecord(row);
+        const label = asStr(rowRec?.label);
+        const key = asStr(rowRec?.key);
+        if (!label || !key) return [];
+        return [{ label, key, icon: asStr(rowRec?.icon) }];
+      })
+    : undefined;
+  const defaultSlugs = Array.isArray(rec.defaultSlugs)
+    ? rec.defaultSlugs.filter((s): s is string => typeof s === 'string' && Boolean(s.trim())).map((s) => s.trim())
+    : undefined;
+  return { rows, defaultSlugs };
+}
+
+function parseAdmissionsSection(val: unknown): AdmissionsSectionConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const steps = Array.isArray(rec.steps)
+    ? rec.steps.flatMap((step) => {
+        const sRec = asRecord(step);
+        const title = asStr(sRec?.title);
+        if (!title) return [];
+        return [{
+          icon: asStr(sRec?.icon),
+          title,
+          text: asStr(sRec?.text) ?? '',
+          target: asStr(sRec?.target),
+        }];
+      })
+    : undefined;
+  const rawChecklist = Array.isArray(rec.checklistItems)
+    ? rec.checklistItems
+    : Array.isArray(rec.checklist_items)
+      ? rec.checklist_items
+      : undefined;
+  const checklistItems = rawChecklist?.flatMap((item) => {
+    const iRec = asRecord(item);
+    const title = asStr(iRec?.title);
+    if (!title) return [];
+    return [{
+      icon: asStr(iRec?.icon),
+      title,
+      text: asStr(iRec?.text) ?? '',
+    }];
+  });
+  return {
+    eyebrow: asStr(rec.eyebrow),
+    heading: asStr(rec.heading),
+    steps,
+    checklistHeading: asStr(rec.checklistHeading) ?? asStr(rec.checklist_heading),
+    checklistDescription: asStr(rec.checklistDescription) ?? asStr(rec.checklist_description),
+    checklistItems,
+    ctaLabel: asStr(rec.ctaLabel) ?? asStr(rec.cta_label),
+  };
+}
+
+function parsePathwaySection(val: unknown): PathwaySectionConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const programmeSlugs = Array.isArray(rec.programmeSlugs)
+    ? rec.programmeSlugs.filter((s): s is string => typeof s === 'string' && Boolean(s.trim())).map((s) => s.trim())
+    : undefined;
+  return {
+    eyebrow: asStr(rec.eyebrow),
+    heading: asStr(rec.heading),
+    note: asStr(rec.note),
+    programmeSlugs,
+  };
+}
+
+function parseGuidesSection(val: unknown): GuidesSectionConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const items = Array.isArray(rec.items)
+    ? rec.items.flatMap((item): HomeGuideConfig[] => {
+        const gRec = asRecord(item);
+        const id = asStr(gRec?.id);
+        const title = asStr(gRec?.title);
+        if (!id || !title) return [];
+        const sections = Array.isArray(gRec?.sections)
+          ? gRec.sections.flatMap((sec) => {
+              const sRec = asRecord(sec);
+              const sTitle = asStr(sRec?.title);
+              const sText = asStr(sRec?.text);
+              return sTitle && sText ? [{ title: sTitle, text: sText }] : [];
+            })
+          : [];
+        return [{
+          id,
+          number: asStr(gRec?.number) ?? '01',
+          title,
+          description: asStr(gRec?.description) ?? '',
+          art: typeof gRec?.art === 'number' ? gRec.art : undefined,
+          sections,
+          source: asStr(gRec?.source),
+        }];
+      })
+    : undefined;
+  return {
+    eyebrow: asStr(rec.eyebrow),
+    heading: asStr(rec.heading),
+    items,
+  };
+}
+
+function parseGuidanceSection(val: unknown): GuidanceSectionConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  return {
+    eyebrow: asStr(rec.eyebrow),
+    heading: asStr(rec.heading),
+    subheading: asStr(rec.subheading),
+    description: asStr(rec.description),
+    badgeLabel: asStr(rec.badgeLabel) ?? asStr(rec.badge_label),
+    privacyLabel: asStr(rec.privacyLabel) ?? asStr(rec.privacy_label),
+  };
+}
+
+function parseDetailDefaults(val: unknown): DetailDefaultsConfig | null {
+  const rec = asRecord(val);
+  if (!rec) return null;
+  const parseFaqArr = (arr: unknown) =>
+    Array.isArray(arr)
+      ? arr.flatMap((item) => {
+          const fRec = asRecord(item);
+          const question = asStr(fRec?.question);
+          const answer = asStr(fRec?.answer);
+          return question && answer ? [{ question, answer }] : [];
+        })
+      : undefined;
+  const admissionSteps = Array.isArray(rec.admissionSteps)
+    ? rec.admissionSteps.flatMap((item) => {
+        const sRec = asRecord(item);
+        const title = asStr(sRec?.title);
+        const description = asStr(sRec?.description);
+        return title && description ? [{ title, description }] : [];
+      })
+    : undefined;
+  return {
+    admissionSteps,
+    programmeFaqs: parseFaqArr(rec.programmeFaqs),
+    universityFaqs: parseFaqArr(rec.universityFaqs),
+  };
 }
 
 function parseOffering(entry?: OfferingSelectionEntry | null): HomeOfferingSelection | null {
@@ -408,6 +779,20 @@ export async function getHomePageData(): Promise<HomePageData> {
               populate: {
                 desktop_image: true, mobile_image: true, video_file: true, mobile_video_file: true,
                 offering_program: { fields: ['slug'] }, offering_university: { fields: ['slug'] },
+              },
+            },
+            featured_programs: {
+              populate: {
+                course: { populate: { level: true } },
+                stream: true,
+                course_mode: true,
+                course_type: true,
+                duration_type: true,
+                universities: { fields: ['name', 'slug', 'short_mark'] },
+                highlights: { populate: '*' },
+                program_icon: true,
+                thumbnail: true,
+                exams: true,
               },
             },
             featured_offerings: { populate: { program: { fields: ['slug'] }, university: { fields: ['slug'] } } },
@@ -595,6 +980,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     selectedMentors: selectionIds(home?.featured_mentors, 'mentor'),
     selectedTestimonials: selectionIds(home?.featured_testimonials, 'testimonial'),
     sectionDisplay: Object.fromEntries(Object.entries(home?.section_display ?? {}).flatMap(([key, value]) => value === 'curated' || value === 'latest' ? [[key, value]] : [])),
+    featuredPrograms: (home?.featured_programs ?? []).filter((p): p is ProgramCard => Boolean(p?.slug && p?.name)),
     featuredOfferings: parseOfferings(home?.featured_offerings),
     featuredUniversities: parseUniversities(home?.featured_universities),
     comparisonOfferings: parseOfferings(home?.comparison_offerings),
@@ -617,6 +1003,21 @@ export async function getHomePageData(): Promise<HomePageData> {
     newsHeader: parseSectionHeader(home?.news_header),
     sectionVisibility: Object.fromEntries(Object.entries(home?.section_visibility ?? {}).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean')),
     seo: home?.seo ?? null,
+    heroEyebrow: asStr(home?.hero_eyebrow),
+    heroHeading: asStr(home?.hero_heading),
+    heroDescription: asStr(home?.hero_description),
+    heroSearchPlaceholder: asStr(home?.hero_search_placeholder),
+    heroCtaLabel: asStr(home?.hero_cta_label),
+    popularSearches: parsePopularSearches(home?.popular_searches),
+    admissionResources: parseAdmissionResources(home?.admission_resources),
+    learningSection: parseLearningSection(home?.learning_section),
+    comparisonSection: parseComparisonSection(home?.comparison_section),
+    admissionsSection: parseAdmissionsSection(home?.admissions_section),
+    pathwaySection: parsePathwaySection(home?.pathway_section),
+    guidesSection: parseGuidesSection(home?.guides_section),
+    guidanceSection: parseGuidanceSection(home?.guidance_section),
+    campusCheckCard: parseCampusCheckCard(home?.campus_check_card),
+    detailDefaults: parseDetailDefaults(home?.detail_defaults),
     slides,
     trendingPrograms,
     stats,
@@ -687,13 +1088,16 @@ function parseNumbers(val: unknown): number[] {
 
 function toSlide(entry: HeroSlideEntry): HomeHeroSlide {
   const link = resolveLink(entry.link);
+  const imageAlt = entry.image_alt?.trim() || entry.heading?.trim() || null;
 
   return {
     id: `slide-${entry.id}`,
     offering: parseOffering({ program: entry.offering_program, university: entry.offering_university }),
     eyebrow: entry.eyebrow?.trim() || null,
+    tag: entry.tag?.trim() || null,
     heading: entry.heading?.trim() || null,
     description: entry.description?.trim() || null,
+    imageAlt,
     media: toMedia(entry),
     href: link?.href ?? null,
     external: link?.external ?? false,
@@ -703,7 +1107,7 @@ function toSlide(entry: HeroSlideEntry): HomeHeroSlide {
 }
 
 function toMedia(entry: HeroSlideEntry): HeroMedia {
-  const alt = entry.heading ?? '';
+  const alt = entry.image_alt?.trim() || entry.heading?.trim() || '';
   const picture = toPicture(entry.desktop_image, entry.mobile_image, alt);
 
   switch (entry.media_type) {
@@ -763,4 +1167,3 @@ function toImage(media: Media | null, alt: string): HeroImage | null {
 function isRenderable(slide: HeroSlide): boolean {
   return slide.media.kind !== 'none' || Boolean(slide.heading);
 }
-

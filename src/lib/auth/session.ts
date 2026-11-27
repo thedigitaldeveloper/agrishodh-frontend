@@ -13,7 +13,7 @@ import { CMS_INTERNAL_URL, IS_PRODUCTION } from '@/lib/env';
  * happens on the server.
  */
 
-const COOKIE = 'agrico_session';
+const COOKIE = 'agrishodh_session';
 
 /** Matches Strapi's default JWT lifetime. */
 const MAX_AGE_SECONDS = 30 * 24 * 60 * 60;

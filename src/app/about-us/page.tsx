@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
 
 import { DynamicZone } from '@/components/cms/dynamic-zone';
+import { RichText } from '@/components/cms/rich-text';
 import { ButtonLink } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
-import { getAboutPage } from '@/lib/cms/repositories/page';
+import type { BlocksContent } from '@/lib/cms/blocks';
+import type { HighlightListBlock, RichTextBlock } from '@/lib/cms/repositories/content';
+import { getAboutPage, type SingleTypePage } from '@/lib/cms/repositories/page';
+import type { DynamicZoneComponent } from '@/lib/cms/types';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema } from '@/lib/seo/schemas';
@@ -13,101 +19,168 @@ const TRAIL = [
   { name: 'About us', path: '/about-us' },
 ];
 
+interface AboutPageContent {
+  eyebrow?: string;
+  heading?: string;
+  intro?: string;
+  metrics?: Array<{ value: string; label: string; detail?: string }>;
+  cta?: { heading?: string; description?: string };
+}
+
+type AboutPageData = SingleTypePage & { page_content?: AboutPageContent | null };
+
+function isRichTextBlock(block: DynamicZoneComponent): block is RichTextBlock {
+  return block.__component === 'common.rich-text';
+}
+
+function isHighlightListBlock(block: DynamicZoneComponent): block is HighlightListBlock {
+  return block.__component === 'common.highlight-list';
+}
+
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getAboutPage();
+  const page = (await getAboutPage()) as AboutPageData | null;
   return buildMetadata({
     seo: page?.seo,
-    title: page?.name ?? 'About Agrico — On-Campus Agriculture Education & Admissions Platform',
+    title: page?.name ?? `About ${SITE_NAME}`,
     description:
-      'Learn how Agrico researches 62+ Indian agricultural universities, 18 ICAR-aligned degree programmes, entrance exams, and scholarships to help students make informed campus decisions.',
+      page?.seo?.metaDescription ??
+      page?.page_content?.intro ??
+      `Learn more about ${SITE_NAME} and our source-verified higher education discovery platform.`,
     path: '/about-us',
   });
 }
 
 export default async function AboutPage() {
-  const page = await getAboutPage();
+  const page = (await getAboutPage()) as AboutPageData | null;
+  const pageContent = page?.page_content ?? null;
+  const blocks = page?.content ?? [];
+  const metrics = pageContent?.metrics ?? [];
+  const hasContent = blocks.length > 0 || Boolean(pageContent?.heading || pageContent?.intro || metrics.length);
 
   return (
-    <div className="container-page py-10 lg:py-16">
+    <div className="container-page py-6 lg:py-10">
       <JsonLdGraph items={[breadcrumbSchema(TRAIL)]} />
 
       <PageHeader
-        title={page?.name ?? 'About Agrico'}
-        description="Source-verified academic discovery for on-campus agriculture, horticulture, agricultural engineering, and allied sciences in India."
+        eyebrow={pageContent?.eyebrow}
+        title={page?.name ?? `About ${SITE_NAME}`}
+        description={pageContent?.intro}
         crumbs={TRAIL}
       />
 
-      <div className="mt-12">
-        {page?.content?.length ? (
-          <DynamicZone blocks={page.content} />
+      <div className="mt-8 space-y-10">
+        {!hasContent ? (
+          <EmptyState
+            title={`About ${SITE_NAME} is being updated`}
+            description="Details for this page are managed in the CMS and will appear here once published."
+            action={
+              <ButtonLink href="/" variant="outline">
+                Back to homepage
+              </ButtonLink>
+            }
+          />
         ) : (
-          <div className="space-y-12">
-            <div className="rs-about-grid">
-              <h2>
-                Clarity for every
-                <br />
-                agriculture aspirant.
-              </h2>
-              <div className="space-y-4">
-                <p>
-                  Agrico was built to solve a critical information gap in Indian higher education: students and parents comparing on-campus agriculture degrees often face scattered PDF notifications, unclear ICAR accreditation claims, and incomplete fee breakdowns.
-                </p>
-                <p>
-                  We compile and cross-verify official prospectuses, ICAR NAEAB public registers, State Agricultural University (SAU) counselling bulletins, and 6th Deans’ Committee curriculum frameworks so you can evaluate programmes on real academic merit—instructional farm acreage, laboratory depth, RAWE field training, and verified admission pathways.
-                </p>
-              </div>
-            </div>
+          <>
+            {pageContent?.heading ? (
+              <section className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
+                <h2 className="font-display text-2xl font-bold text-ink-950 lg:text-3xl">
+                  {pageContent.heading}
+                </h2>
+                {pageContent.intro ? (
+                  <p className="mt-3 max-w-3xl text-base leading-relaxed text-ink-700">
+                    {pageContent.intro}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-                <p className="font-display text-3xl font-extrabold text-[#10281E]">62+</p>
-                <p className="mt-1 text-sm font-bold text-ink-900">Profiled Institutions</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-600">
-                  State Agricultural Universities (SAUs), ICAR Deemed Universities, Central Universities, and audited private agriculture colleges.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-                <p className="font-display text-3xl font-extrabold text-[#10281E]">18</p>
-                <p className="mt-1 text-sm font-bold text-ink-900">ICAR-Aligned Degree Guides</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-600">
-                  Covering B.Sc. (Hons.) Agriculture, Horticulture, Forestry, B.Tech. Agricultural Engineering, B.V.Sc. &amp; A.H., M.Sc. Agronomy, and MBA Agribusiness.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-                <p className="font-display text-3xl font-extrabold text-[#10281E]">12+</p>
-                <p className="mt-1 text-sm font-bold text-ink-900">Entrance Exam Roadmaps</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-600">
-                  Detailed syllabus, subject-combination rules, and counselling calendars for CUET (ICAR-UG), ICAR AIEEA (PG), UPCATET, JET, MHT-CET, and KCET.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card">
-                <p className="font-display text-3xl font-extrabold text-[#10281E]">100%</p>
-                <p className="mt-1 text-sm font-bold text-ink-900">Source-Cited Editorial Policy</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-600">
-                  Every university profile links directly to official university domains and public statutory records—never synthetic fee promises.
-                </p>
-              </div>
-            </div>
-          </div>
+            {blocks.map((block) => {
+              const key = `${block.__component}-${block.id}`;
+              if (isRichTextBlock(block)) {
+                return (
+                  <section key={key} className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
+                    {block.heading ? (
+                      <h2 className="mb-4 font-display text-xl font-bold text-ink-950 sm:text-2xl">
+                        {block.heading}
+                      </h2>
+                    ) : null}
+                    <RichText content={block.body as BlocksContent | null} />
+                  </section>
+                );
+              }
+              if (isHighlightListBlock(block) && block.items?.length) {
+                return (
+                  <section key={key} className="space-y-4">
+                    {block.name ? (
+                      <h2 className="font-display text-xl font-bold text-ink-950 sm:text-2xl">
+                        {block.name}
+                      </h2>
+                    ) : null}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      {block.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card"
+                        >
+                          {item.key ? (
+                            <p className="font-display text-base font-bold text-[#10281E]">{item.key}</p>
+                          ) : null}
+                          {item.value ? (
+                            <p className="mt-2 text-xs leading-relaxed text-ink-600">{item.value}</p>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                );
+              }
+              return <DynamicZone key={key} blocks={[block]} />;
+            })}
+
+            {metrics.length > 0 ? (
+              <section aria-label={`${SITE_NAME} metrics`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {metrics.map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card"
+                  >
+                    <p className="font-display text-3xl font-extrabold text-[#10281E]">
+                      {metric.value}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-ink-900">{metric.label}</p>
+                    {metric.detail ? (
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink-600">{metric.detail}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </section>
+            ) : null}
+          </>
         )}
       </div>
 
-      <section className="surface-inverse mt-16 rounded-card bg-[#10281E] px-6 py-12 text-center text-white lg:px-16">
-        <h2 className="font-display text-2xl font-extrabold text-balance text-white lg:text-3xl">
-          Have a question about your agriculture degree options?
-        </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-white/80">
-          Speak with an Agrico admission mentor to compare State Agricultural Universities, verify ICAR accreditation scope, and plan your entrance counselling.
-        </p>
-        <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="/contact-us" variant="accent" size="lg">
-            Contact our admissions desk
-          </ButtonLink>
-          <ButtonLink href="/mentors" variant="inverse" size="lg">
-            Meet academic mentors
-          </ButtonLink>
-        </div>
-      </section>
+      {pageContent?.cta?.heading || pageContent?.cta?.description ? (
+        <section className="surface-inverse mt-10 rounded-card bg-[#10281E] px-6 py-8 text-center text-white lg:px-12">
+          {pageContent.cta.heading ? (
+            <h2 className="font-display text-2xl font-extrabold text-balance text-white lg:text-3xl">
+              {pageContent.cta.heading}
+            </h2>
+          ) : null}
+          {pageContent.cta.description ? (
+            <p className="mx-auto mt-3 max-w-2xl text-white/80">
+              {pageContent.cta.description}
+            </p>
+          ) : null}
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <ButtonLink href="/contact-us" variant="accent" size="lg">
+              Contact our admissions desk
+            </ButtonLink>
+            <ButtonLink href="/mentors" variant="inverse" size="lg">
+              Meet academic mentors
+            </ButtonLink>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,17 +1,113 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Calendar, Mail, ShieldCheck } from 'lucide-react';
+
+import { RichText } from '@/components/cms/rich-text';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
+import { ButtonLink } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { getStandalonePage } from '@/lib/cms/repositories/page';
+import { getSiteSettings } from '@/lib/cms/repositories/settings';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
-import '@/components/agrico/detail.css';
-import '@/components/agrico/publication.css';
+import { JsonLdGraph } from '@/lib/seo/json-ld';
+import { breadcrumbSchema } from '@/lib/seo/schemas';
 
-export const metadata = buildMetadata({ title: 'Editorial Policy & Sources', description: 'How Agrico prepares agriculture institution profiles, checks source-specific facts, handles missing information and distinguishes historical notices from current admissions.', path: '/editorial-policy' });
+const TRAIL = [
+  { name: 'Home', path: '/' },
+  { name: 'Editorial policy', path: '/editorial-policy' },
+];
 
-export default function EditorialPolicyPage() {
-  return <div className="ag-detail"><section className="ag-detail-hero"><div className="ag-container"><p className="ag-eyebrow">Agrico Editorial</p><h1>How we prepare and review information</h1><p className="ag-detail-hero__description">Our institution profiles help applicants compare agriculture and allied study using identifiable sources. They are an editorial research snapshot, with the limits of that research stated alongside the information.</p></div></section><div className="ag-container ag-publication-layout"><article className="ag-publication-body">
-    <section className="ag-publication-section"><h2>Sources and original writing</h2><p>We prioritise official institution pages, regulator records, prospectuses, fee schedules and counselling notices. Secondary sources can help identify material to investigate. Sources are linked in each profile; a link to a source does not imply an affiliation or endorsement.</p><p>AI tools assist with research organisation, drafting, rewriting and technical checks. The byline “Agrico Editorial” identifies this editorial process. It does not represent a named expert, an independent campus visit or personal experience of a programme.</p></section>
-    <section className="ag-publication-section"><h2>Keep each claim within its source</h2><p>Programme, campus, quota, category, intake session and fee period matter. A university-wide claim is not automatically an agriculture-programme fact. A minimum eligibility condition is different from a counselling closing rank. ICAR information refers to the recorded academic unit, programme and accreditation term.</p></section>
-    <section className="ag-publication-section"><h2>Unknown information stays unknown</h2><p>We do not fill missing prices, application deadlines, scholarship awards, salary figures or placement percentages with estimates. Applicant checklists explain what to ask; they are labelled separately from verified institutional facilities or services. Some subject pages remain accessible to readers while indexing is deferred until their evidence is stronger.</p></section>
-    <section className="ag-publication-section"><h2>Review dates and historical news</h2><p>A review date records editorial work, not an assurance that every linked source was newly issued that day. Fee sessions and official notice dates keep their original labels. A historical counselling story does not establish current seats or an open application window. Our own publication date is separate from an authority’s notice date.</p></section>
-    <section className="ag-publication-section"><h2>Photographs and institutional identities</h2><p>Institution logos and photographs are stored with source pages, captions and identity evidence. Context images in guides identify the institution shown; they do not document the guide’s financial or admission claims. Public availability does not by itself grant an independent reuse licence. We do not use photographs as proof of current student access to a facility.</p></section>
-    <section className="ag-publication-section"><h2>Corrections and final checks before applying</h2><p>Use the source links and the institution’s official admission channel to confirm changing facts before paying or accepting an offer. You can raise a correction through our <Link href="/contact-us">contact page</Link>; include the affected page, the claim and a dated official source where possible. We do not promise admission, scholarships, employment or a particular search ranking.</p><p>Policy reviewed: <time dateTime="2026-10-31">31 October 2026</time>.</p><Link href="/agriculture-colleges">Explore researched institution profiles</Link></section>
-  </article></div></div>;
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getStandalonePage('editorial-policy');
+  return buildMetadata({
+    seo: page?.seo,
+    title: page?.name ?? `Editorial Policy & Sources — ${SITE_NAME}`,
+    description:
+      page?.seo?.metaDescription ??
+      `How ${SITE_NAME} compiles, verifies, and reviews university and programme information.`,
+    path: '/editorial-policy',
+  });
+}
+
+export default async function EditorialPolicyPage() {
+  const [page, { contactEmail }] = await Promise.all([
+    getStandalonePage('editorial-policy'),
+    getSiteSettings(),
+  ]);
+
+  const body = page ? (page.kind === 'legal' ? page.description : page.long_description) : null;
+  const effectiveDate =
+    page && 'effective_date' in page && typeof page.effective_date === 'string'
+      ? page.effective_date
+      : null;
+
+  return (
+    <div className="bg-ink-50/40 py-8 lg:py-14">
+      <JsonLdGraph items={[breadcrumbSchema(TRAIL)]} />
+
+      <div className="container-page max-w-5xl">
+        <Breadcrumbs items={TRAIL} tone="page" className="mb-6" />
+
+        <header className="rounded-3xl border border-ink-200 bg-white p-6 shadow-2xs sm:p-10">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-2xs font-extrabold text-brand-800 ring-1 ring-brand-200/60">
+              <ShieldCheck className="size-3.5" />
+              <span>{SITE_NAME} Editorial</span>
+            </span>
+            {effectiveDate ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-2xs font-semibold text-ink-600">
+                <Calendar className="size-3 text-ink-500" />
+                <span>Reviewed: {effectiveDate}</span>
+              </span>
+            ) : null}
+          </div>
+
+          <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-balance text-ink-950 sm:text-3xl lg:text-4xl">
+            {page?.name ?? 'Editorial Policy & Sources'}
+          </h1>
+        </header>
+
+        <article className="mt-8 rounded-3xl border border-ink-200 bg-white p-6 shadow-2xs sm:p-10">
+          {body?.length ? (
+            <div className="prose prose-ink max-w-none text-ink-800">
+              <RichText content={body} />
+            </div>
+          ) : (
+            <EmptyState
+              title="Editorial policy is unavailable"
+              description="This policy is managed in the CMS and will appear here once published."
+              action={
+                <ButtonLink href="/contact-us" variant="outline">
+                  Contact us
+                </ButtonLink>
+              }
+            />
+          )}
+
+          <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-brand-200/80 bg-brand-50/50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-ink-900">Report a correction or source update</h2>
+              <p className="text-xs leading-relaxed text-ink-600">
+                Share the affected page and an official source link through our{' '}
+                <Link href="/contact-us" className="font-semibold text-brand-800 underline">
+                  contact page
+                </Link>
+                .
+              </p>
+            </div>
+            {contactEmail ? (
+              <a
+                href={`mailto:${contactEmail}`}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-pill bg-brand-900 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-brand-800"
+              >
+                <Mail className="size-3.5" />
+                <span>{contactEmail}</span>
+              </a>
+            ) : null}
+          </div>
+        </article>
+      </div>
+    </div>
+  );
 }

@@ -40,25 +40,25 @@ export function LeadsDataTable({ initialLeads, totalCount, query, pageCount }: L
       : <Link href={leadsHref(query, { page })} prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-ink-250 bg-white px-3 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-800">{label}</Link>;
   }
   return <div className="space-y-4">
-    <form action="/dashboard/leads" method="get" className="flex flex-wrap items-end gap-3 rounded-xl border border-ink-200 bg-white p-4">
+    <form action="/dashboard/leads" method="get" className="grid grid-cols-1 gap-3 rounded-xl border border-ink-200 bg-white p-4 sm:flex sm:flex-wrap sm:items-end">
       <input type="hidden" name="page" value="1" />
       <label className="grid min-w-0 flex-1 gap-1 text-sm font-medium text-ink-700">Search leads
-        <input type="search" name="q" defaultValue={query.q} maxLength={120} placeholder="Name, phone, programme or university" className={`${fieldClass} w-full min-w-52`} />
+        <input type="search" name="q" defaultValue={query.q} maxLength={120} placeholder="Name, phone, programme or university" className={`${fieldClass} w-full sm:min-w-52`} />
       </label>
-      <label className="grid gap-1 text-sm font-medium text-ink-700">Source
-        <select name="source" defaultValue={query.source} className={fieldClass}>{LEAD_SOURCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-ink-700">Source
+        <select name="source" defaultValue={query.source} className={`${fieldClass} w-full sm:w-auto`}>{LEAD_SOURCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       </label>
-      <label className="grid gap-1 text-sm font-medium text-ink-700">Submitted
-        <select name="date" defaultValue={query.date} className={fieldClass}><option value="all">All time</option><option value="today">Past 24 hours</option><option value="week">Past 7 days</option><option value="month">Past 30 days</option></select>
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-ink-700">Submitted
+        <select name="date" defaultValue={query.date} className={`${fieldClass} w-full sm:w-auto`}><option value="all">All time</option><option value="today">Past 24 hours</option><option value="week">Past 7 days</option><option value="month">Past 30 days</option></select>
       </label>
-      <label className="grid gap-1 text-sm font-medium text-ink-700">Sort
-        <select name="sort" defaultValue={query.sort} className={fieldClass}><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option></select>
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-ink-700">Sort
+        <select name="sort" defaultValue={query.sort} className={`${fieldClass} w-full sm:w-auto`}><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option></select>
       </label>
-      <label className="grid gap-1 text-sm font-medium text-ink-700">Rows
-        <select name="pageSize" defaultValue={query.pageSize} className={fieldClass}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select>
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-ink-700">Rows
+        <select name="pageSize" defaultValue={query.pageSize} className={`${fieldClass} w-full sm:w-auto`}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select>
       </label>
-      <button type="submit" className="rs-button min-h-11"><Search size={16} aria-hidden="true" /> Search</button>
-      <Link href="/dashboard/leads" prefetch={false} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-800 underline">Clear filters</Link>
+      <button type="submit" className="rs-button min-h-11 w-full justify-center sm:w-auto"><Search size={16} aria-hidden="true" /> Search</button>
+      <Link href="/dashboard/leads" prefetch={false} className="inline-flex min-h-11 items-center justify-center px-2 text-sm font-semibold text-brand-800 underline sm:justify-start">Clear filters</Link>
     </form>
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-700"><p role="status">{totalCount} matching {totalCount === 1 ? 'lead' : 'leads'}</p>
       {totalCount ? <a href={leadsHref(query, {}, '/dashboard/leads/export')} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-brand-200 bg-white px-3 font-semibold text-brand-800"><Download size={16} aria-hidden="true" /> Export all matches</a> : null}

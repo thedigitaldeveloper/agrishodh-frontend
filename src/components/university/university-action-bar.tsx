@@ -30,7 +30,7 @@ export function UniversityActionBar({ university }: { university: UniversityDeta
   };
 
   const waMessage = encodeURIComponent(
-    `Hi Agrico, I want information regarding admission at ${university.name}.`
+    `Hi ${settings.brandName || 'Agrishodh'}, I want information regarding admission at ${university.name}.`
   );
 
   return (

@@ -1,61 +1,61 @@
 @import 'tailwindcss';
 @import '../components/agrico/agrico-programme-content.css';
 
-/** Agrico: approved Rich Ruby Red + Warm Ivory.
+/** Agrishodh: approved AgriTech Deep Forest Green + Fresh Sage theme.
  * Legacy brand/gold/ink token names remain compatible with existing detail pages.
- * Gold tokens are neutral stone shades; the RS brand uses no gold accent.
+ * Gold/amber tokens map to neutral sage-stone shades; no yellow or ruby brand accent is used.
  */
 @theme {
-  /* --- brand: RS ruby --------------------------------------- */
-  --color-brand-50: #f1f7f4;
-  --color-brand-100: #dcece3;
-  --color-brand-200: #badac9;
-  --color-brand-300: #8dc0a7;
+  /* --- brand: Agrishodh AgriTech green ---------------------- */
+  --color-brand-50: #f7faf8;
+  --color-brand-100: #e9f2ec;
+  --color-brand-200: #d4e2d9;
+  --color-brand-300: #9bc5b0;
   --color-brand-400: #5ea083;
-  --color-brand-500: #398364;
-  --color-brand-600: #1e684c;
-  --color-brand-700: #16563f;
-  --color-brand-800: #124b3b; /* Agrico primary green */
-  --color-brand-900: #0f3d30;
+  --color-brand-500: #2d7e62;
+  --color-brand-600: #1d6b54;
+  --color-brand-700: #165945;
+  --color-brand-800: #124b3b; /* Agrishodh primary green */
+  --color-brand-900: #0e3c2f;
   --color-brand-950: #09261e;
 
-  /* --- legacy accent: neutral stone ------------------------ */
-  --color-gold-50: #fcfaf5;
-  --color-gold-100: #f2eee8;
-  --color-gold-200: #e6ded5;
-  --color-gold-300: #ded2c6;
-  --color-gold-400: #d4c6b9;
-  --color-gold-500: #c6b8a9;
-  --color-gold-600: #a99a8f;
-  --color-gold-700: #8a7c72;
-  --color-gold-800: #78695f;
-  --color-gold-900: #6b6260;
+  /* --- legacy accent: neutral sage-stone -------------------- */
+  --color-gold-50: #f7faf8;
+  --color-gold-100: #e9f2ec;
+  --color-gold-200: #d4e2d9;
+  --color-gold-300: #bed2c5;
+  --color-gold-400: #9db7a7;
+  --color-gold-500: #7c9788;
+  --color-gold-600: #5a7467;
+  --color-gold-700: #435c50;
+  --color-gold-800: #2e483d;
+  --color-gold-900: #183a31;
 
   /* Legacy amber utilities retain neutral contrast; no yellow brand accent. */
-  --color-amber-50: #fcfaf5;
-  --color-amber-100: #f2eee8;
-  --color-amber-200: #e6ded5;
-  --color-amber-300: #ded2c6;
-  --color-amber-400: #d4c6b9;
-  --color-amber-500: #c6b8a9;
-  --color-amber-600: #827670;
-  --color-amber-700: #756963;
-  --color-amber-800: #6b6260;
-  --color-amber-900: #615552;
-  --color-amber-950: #615552;
+  --color-amber-50: #f7faf8;
+  --color-amber-100: #e9f2ec;
+  --color-amber-200: #d4e2d9;
+  --color-amber-300: #bed2c5;
+  --color-amber-400: #9db7a7;
+  --color-amber-500: #7c9788;
+  --color-amber-600: #5a7467;
+  --color-amber-700: #435c50;
+  --color-amber-800: #2e483d;
+  --color-amber-900: #183a31;
+  --color-amber-950: #0e3c2f;
 
-  /* --- warm grey neutrals ----------------------- */
-  --color-ink-50: #fcfaf5;
-  --color-ink-100: #f2eee8;
-  --color-ink-200: #e6ded5;
-  --color-ink-300: #d6ccc2;
-  --color-ink-400: #a2978e;
-  --color-ink-500: #827670;
-  --color-ink-600: #756963;
-  --color-ink-700: #6b6260;
-  --color-ink-800: #6b6260; /* warm grey */
-  --color-ink-900: #6b6260;
-  --color-ink-950: #615552;
+  /* --- sage-tinted slate neutrals --------------------------- */
+  --color-ink-50: #f7faf8;
+  --color-ink-100: #e9f2ec;
+  --color-ink-200: #d4e2d9;
+  --color-ink-300: #bed2c5;
+  --color-ink-400: #8ea598;
+  --color-ink-500: #6d8478;
+  --color-ink-600: #4d6458;
+  --color-ink-700: #374f43;
+  --color-ink-800: #254338;
+  --color-ink-900: #183a31;
+  --color-ink-950: #0e3c2f;
 
   /* --- semantic status ---------------------------------------------------- */
   --color-success-50: #ecfdf3;
@@ -141,10 +141,12 @@
        mandatory axis fights the reader on any section taller than the
        viewport, which on a phone is most of them. */
     scroll-snap-type: y proximity;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
+    overflow-x: clip;
     background-color: var(--surface-page);
     color: var(--content-primary);
     font-family: var(--font-sans);
@@ -160,7 +162,7 @@
     text-wrap: balance;
     letter-spacing: -0.02em;
     /* Deliberately no colour. An element selector here would beat the colour a
-       dark section sets on its subtree, so headings inside the maroon hero would
+       dark section sets on its subtree, so headings inside the forest-green hero would
        render in body ink at a 1.03:1 contrast ratio. Headings inherit instead. */
     color: inherit;
   }
@@ -251,7 +253,7 @@
 }
 
 @utility surface-inverse {
-  /* Brand maroon focus rings fall under 3:1 on the dark hero surfaces, so the
+  /* Brand green focus rings fall under 3:1 on the dark hero surfaces, so the
      ring flips to white for this subtree. */
   --focus-ring: var(--focus-ring-inverse);
 }
@@ -291,7 +293,7 @@
 }
 
 
-/* Bulletproof Agrico Publication & Programme Table Styling */
+/* Agrishodh Publication & Programme Table Styling */
 dialog:not([open]),
 .ag-dialog:not([open]),
 .ag-mobile-menu:not([open]),
@@ -358,6 +360,14 @@ dialog:not([open]),
   gap: 16px !important;
 }
 
+.ag-pc-highlights-grid > *,
+.ag-pc-practical-grid > *,
+.ag-pc-timeline > *,
+.ag-detail-authored .ag-publication-cards > *,
+.ag-publication-body .ag-publication-cards > * {
+  min-width: 0 !important;
+}
+
 @media (max-width: 640px) {
   .ag-pc-highlights-grid,
   .ag-pc-practical-grid,
@@ -403,6 +413,7 @@ dialog:not([open]),
 }
 
 .ag-publication-table {
+  display: block !important;
   width: 100% !important;
   max-width: 100% !important;
   overflow-x: auto !important;
@@ -427,7 +438,19 @@ dialog:not([open]),
 
 @media (max-width: 680px) {
   .ag-publication-table table {
-    min-width: 540px !important;
+    min-width: 0 !important;
+  }
+  .ag-publication-table table:has(tr > :nth-child(3)) {
+    min-width: 520px !important;
+  }
+  .ag-publication-table table:not(:has(tr > :nth-child(3))) tbody th {
+    width: 38% !important;
+    min-width: 112px !important;
+  }
+  .ag-publication-table th,
+  .ag-publication-table td {
+    padding: 10px 12px !important;
+    font-size: 12.5px !important;
   }
 }
 
@@ -492,29 +515,29 @@ dialog:not([open]),
 
 .ag-detail-nav > div > div { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 .ag-detail-nav > div > div::-webkit-scrollbar { display: none !important; }
-.ag-publication-toc { margin: 0 0 22px !important; padding: 20px 24px !important; border-radius: 8px !important; }
-.ag-publication-section { margin: 0 !important; padding: 24px 0 !important; border-bottom: 1px solid #dce5d4 !important; }
-.ag-publication-section:first-of-type { padding-top: 8px !important; }
-.ag-publication-section:last-of-type { border-bottom: none !important; padding-bottom: 8px !important; }
+.ag-publication-toc { margin: 0 0 16px !important; padding: 14px 18px !important; border-radius: 8px !important; }
+.ag-publication-section { margin: 0 !important; padding: 16px 0 !important; border-bottom: 1px solid #dce5d4 !important; }
+.ag-publication-section:first-of-type { padding-top: 4px !important; }
+.ag-publication-section:last-of-type { border-bottom: none !important; padding-bottom: 6px !important; }
 .ag-publication-section > :last-child { margin-bottom: 0 !important; }
-.ag-publication-section h2 { margin: 0 0 12px !important; }
-.ag-publication-subsection { margin: 12px 0 !important; padding: 16px 20px !important; background: #f7faf5 !important; border: 1px solid #dbe6d8 !important; border-left: 4px solid #124b3b !important; border-radius: 8px !important; }
+.ag-publication-section h2 { margin: 0 0 10px !important; }
+.ag-publication-subsection { margin: 10px 0 !important; padding: 14px 18px !important; background: #f7faf5 !important; border: 1px solid #dbe6d8 !important; border-left: 4px solid #124b3b !important; border-radius: 8px !important; }
 .ag-publication-subsection h3 { margin: 0 0 6px !important; font-size: 15.5px !important; color: #103428 !important; }
 .ag-publication-subsection p { margin: 6px 0 0 !important; font-size: 13.5px !important; line-height: 1.7 !important; }
 .ag-publication-subsection p:last-child, .ag-publication-subsection ul:last-child { margin-bottom: 0 !important; }
 .ag-detail-authored .ag-publication-cards:has(> .ag-publication-card:only-child), .ag-publication-body .ag-publication-cards:has(> .ag-publication-card:only-child) { grid-template-columns: 1fr !important; }
 
-.ag-detail-university-identity { align-items: flex-start !important; gap: 18px !important; }
-.ag-detail-university-identity > span { width: 76px !important; min-width: 76px !important; height: 76px !important; margin-top: 4px !important; padding: 6px !important; border-radius: 8px !important; box-shadow: 0 2px 6px rgba(18, 55, 44, 0.05) !important; }
+.ag-detail-university-identity { align-items: flex-start !important; gap: 16px !important; }
+.ag-detail-university-identity > span { width: 72px !important; min-width: 72px !important; height: 72px !important; margin-top: 2px !important; padding: 6px !important; border-radius: 8px !important; box-shadow: 0 2px 6px rgba(18, 55, 44, 0.05) !important; }
 .ag-detail-university-identity h1 { font-size: clamp(27px, 2.55vw, 37px) !important; line-height: 1.18 !important; letter-spacing: -0.9px !important; margin: 0 !important; }
 .ag-detail-university-visual { border: 6px solid #ffffff !important; border-radius: 10px !important; padding: 0 !important; overflow: hidden !important; background: #e0eadf !important; box-shadow: 0 6px 20px rgba(18, 55, 44, 0.08) !important; }
 
 .ag-publication-gallery:has(> figure:only-child) { grid-template-columns: 1fr !important; max-width: 680px !important; }
-.ag-publication-gallery:has(> figure:only-child) img { height: 290px !important; }
+.ag-publication-gallery:has(> figure:only-child) img { height: 270px !important; }
 .ag-publication-gallery figure { border: 1px solid #d8e4d4 !important; border-radius: 8px !important; overflow: hidden !important; background: #fafcf8 !important; padding: 10px !important; }
 .ag-publication-gallery figcaption { font-size: 12px !important; color: #4f6657 !important; margin-top: 8px !important; }
 
-.ag-uni-hero-meta { display: flex !important; flex-direction: column !important; gap: 12px !important; margin-top: 16px !important; margin-bottom: 4px !important; }
+.ag-uni-hero-meta { display: flex !important; flex-direction: column !important; gap: 10px !important; margin-top: 12px !important; margin-bottom: 2px !important; }
 .ag-uni-hero-facts { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px 18px !important; color: #3d5a4b !important; font-size: 13px !important; font-weight: 550 !important; }
 .ag-uni-hero-fact { display: inline-flex !important; align-items: center !important; gap: 6px !important; }
 .ag-uni-hero-fact svg { color: #124b3b !important; flex-shrink: 0 !important; }
@@ -524,3 +547,19 @@ dialog:not([open]),
 .ag-uni-badge--accreditation { background: #124b3b !important; color: #ffffff !important; border: 1px solid #124b3b !important; }
 .ag-uni-badge--affiliation { background: #ffffff !important; color: #183a31 !important; border: 1px solid #cad9c4 !important; }
 .ag-uni-badge--ranking { background: #e3f0d3 !important; color: #124b3b !important; border: 1px solid #c3dbb0 !important; }
+
+@media (max-width: 700px) {
+  .ag-detail-university-identity { gap: 12px !important; }
+  .ag-detail-university-identity > span { width: 56px !important; min-width: 56px !important; height: 56px !important; padding: 5px !important; }
+  .ag-detail-university-identity h1 { font-size: clamp(22px, 6vw, 30px) !important; }
+  .ag-uni-hero-facts { gap: 6px 14px !important; font-size: 12px !important; }
+  .ag-uni-badge { padding: 5px 10px !important; font-size: 11px !important; }
+  .ag-publication-gallery:has(> figure:only-child) img { height: 210px !important; }
+}
+
+@media (max-width: 420px) {
+  .ag-publication-toc { padding: 12px 14px !important; }
+  .ag-publication-subsection { padding: 12px 14px !important; }
+  .ag-publication-table th,
+  .ag-publication-table td { padding: 9px 10px !important; font-size: 12px !important; }
+}

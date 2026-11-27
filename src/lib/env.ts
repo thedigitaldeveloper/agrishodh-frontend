@@ -96,7 +96,7 @@ export const CMS_API_TOKEN = read(process.env.CMS_API_TOKEN) ?? '';
 /** Shared secret the CMS presents when it calls our revalidation webhook. */
 export const REVALIDATE_SECRET = read(process.env.REVALIDATE_SECRET) ?? '';
 
-export const SITE_NAME = BRAND.name;
+export const SITE_NAME = read(process.env.NEXT_PUBLIC_SITE_NAME) ?? BRAND.name;
 
 export const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 

@@ -4,7 +4,7 @@ import { SITE_URL } from '@/lib/env';
  * CMS link fields.
  *
  * Editors type whatever they have to hand: "/universities", "universities",
- * "https://geduconnect.in/exams", "https://partner.example.com/apply" or
+ * "https://agrishodh.com/exams", "https://partner.example.com/apply" or
  * "mailto:hello@…". The site has to decide between next/link — which prefetches
  * and navigates client-side — and a plain anchor, and only the latter is valid
  * for an origin we do not control.

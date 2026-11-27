@@ -1,5 +1,25 @@
-import { AgricoPublicationIndex } from '@/components/agrico/publication-index';
+import { PostListing } from '@/components/blog/post-listing';
 import type { SearchParams } from '@/components/ui/pagination';
+import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
-export const metadata = buildMetadata({title:'Agriculture News', description:'Programme, admission and decision guidance for agriculture students.', path:'/news'});
-export default async function Page({searchParams}:{searchParams:Promise<SearchParams>}) { return <AgricoPublicationIndex kind="news" searchParams={await searchParams}/>; }
+
+export const metadata = buildMetadata({
+  title: `Agriculture News & Official Updates — ${SITE_NAME}`,
+  description: `Dated, sourced updates on agricultural education, entrance exams and counselling from ${SITE_NAME}.`,
+  path: '/news',
+});
+
+export default async function NewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <PostListing
+      section="news"
+      title="Agriculture News & Updates"
+      description="Dated, sourced updates. Historical notices are identified by their event dates; confirm the current position with the official authority."
+      searchParams={await searchParams}
+    />
+  );
+}
