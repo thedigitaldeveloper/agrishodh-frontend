@@ -1,4 +1,4 @@
-# Agrico frontend
+# Agrishodh frontend
 
 Independent local copy of RS Education, created 29 October 2026.
 
@@ -18,7 +18,7 @@ Run `node scripts/verify-agrico-home.cjs` for interaction checks and `node scrip
 
 No Git remote is configured; this folder is an independent working copy.
 
-Start both local servers after building the backend: powershell -ExecutionPolicy Bypass -File D:/agrico-backend/scripts/start-client.ps1. Logs and process IDs are in the backend/frontend logs folders. Run it once per session.
+Start both local servers after building the backend: powershell -ExecutionPolicy Bypass -File D:/agrishodh-backend/scripts/start-client.ps1. Logs and process IDs are in the backend/frontend logs folders. Run it once per session.
 
 Programme and university detail pages share the approved green theme with distinct layouts: curriculum plus fees/enquiry sidebar for programmes; campus profile, full-width course directory, admission journey and counselling band for universities. Six editorial programme guides and four university profiles link from the homepage while the CMS catalogue is empty. Published CMS records take precedence, with existing sections, fees and enquiry context preserved. No sample fees, ratings or accreditation badges are invented.
 
