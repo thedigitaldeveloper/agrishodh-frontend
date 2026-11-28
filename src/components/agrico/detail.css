@@ -4,7 +4,7 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
   --color-brand-50: #f1f6ec; --color-brand-100: #e5eeda; --color-brand-200: #d1e0c9;
   --color-brand-700: #22614a; --color-brand-800: #124b3b; --color-brand-900: #103f32;
   --color-ink-50: #f7faf6; --color-ink-100: #edf3ee; --color-ink-200: #dce5df;
-  --color-ink-400: #8a9b91; --color-ink-500: #718177; --color-ink-600: #586c60;
+  --color-ink-400: #8a9b91; --color-ink-500: #4e6659; --color-ink-600: #586c60;
   --color-ink-700: #40584b; --color-ink-800: #294a3b; --color-ink-900: #183a31; --color-ink-950: #12372c;
   background: #fff; color: var(--ag-ink); font-family: var(--font-dm-sans), Arial, sans-serif;
   font-size: 14px; line-height: 1.65; overflow-x: clip;
@@ -20,10 +20,11 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
 .ag-detail button, .ag-detail input, .ag-detail select { font-family: inherit; }
 .ag-detail button { cursor: pointer; }
 .ag-detail :focus-visible { outline: 2px solid #3f8567; outline-offset: 4px; }
+.ag-detail-closing :focus-visible, .ag-detail-fee-card :focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; }
 .ag-detail section[id], .ag-detail #detail-enquiry { scroll-margin-top: 132px; }
 .ag-detail .ag-button { min-height: 42px; }
 .ag-detail .ag-text-link { color: var(--ag-green); }
-.ag-detail-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 10px 0 12px; color: #718277; font-size: 11px; line-height: 1.5; }
+.ag-detail-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 10px 0 12px; color: #4e6659; font-size: 11px; line-height: 1.5; }
 .ag-detail-crumbs a { color: #58715f; }
 .ag-detail-crumbs > span { max-width: 100%; overflow-wrap: anywhere; }
 .ag-detail-crumbs svg { flex-shrink: 0; }
@@ -42,7 +43,7 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
 .ag-detail-fact-strip > div > div { display: flex; align-items: center; gap: 14px; min-width: 0; padding-inline: 20px; border-left: 1px solid var(--ag-line); }
 .ag-detail-fact-strip > div > div:first-child { padding-left: 0; border-left: 0; }
 .ag-detail-fact-strip svg { flex-shrink: 0; color: var(--ag-green); }
-.ag-detail-fact-strip small { display: block; margin-bottom: 2px; color: #728075; font-size: 10px; }
+.ag-detail-fact-strip small { display: block; margin-bottom: 2px; color: #4e6659; font-size: 10px; }
 .ag-detail-fact-strip strong { display: block; font-size: 13px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
 .ag-detail-nav { position: sticky; z-index: 30; top: 55px; max-width: 100%; overflow-x: clip; background: #fffffff7; border-bottom: 1px solid var(--ag-line); backdrop-filter: blur(10px); }
 .ag-detail-nav > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
@@ -122,6 +123,7 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
 .ag-detail-filter-tabs button { padding: 8px 13px; min-height: 36px; border: 1px solid #dde6d9; border-radius: 4px; color: #58705f; background: #f5f8f2; font-size: 11px; }
 .ag-detail-filter-tabs button[aria-pressed=true] { background: var(--ag-green); border-color: var(--ag-green); color: #fff; }
 .ag-detail-search { display: flex; align-items: center; gap: 8px; width: 230px; max-width: 100%; padding: 8px 11px; border: 1px solid var(--ag-line); border-radius: 4px; color: #64816b; background: #fff; }
+.ag-detail-search:focus-within { outline: 2px solid var(--ag-green); outline-offset: 2px; border-color: var(--ag-green); }
 .ag-detail-search input { width: 100%; min-width: 0; border: 0; outline: none; color: var(--ag-ink); font-size: 12px; background: transparent; }
 .ag-detail-result-count { margin: 11px 0 8px !important; font-size: 11px; }
 .ag-detail-directory { border: 1px solid var(--ag-line); border-radius: 6px; overflow: hidden; }
@@ -132,7 +134,7 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
 .ag-detail-directory__identity h3 { font-size: 14px; overflow-wrap: anywhere; }
 .ag-detail-directory__identity h3 a { color: inherit; }
 .ag-detail-directory__identity p { margin-top: 5px; font-size: 11px; }
-.ag-detail-directory__identity > div { display: flex; flex-wrap: wrap; margin-top: 5px; gap: 6px 12px; color: #768678; font-size: 10px; }
+.ag-detail-directory__identity > div { display: flex; flex-wrap: wrap; margin-top: 5px; gap: 6px 12px; color: #4e6659; font-size: 10px; }
 .ag-detail-directory__fee { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--ag-text); }
 .ag-detail-directory__fee small, .ag-detail-directory__fee span { font-size: 10px; }
 .ag-detail-directory__fee strong { color: var(--ag-green); font-size: 12px; }
@@ -227,7 +229,7 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
 .ag-detail-university-summary h3 { font-size: 17px; margin-bottom: 10px; }
 .ag-detail-university-summary dl { margin: 0; }
 .ag-detail-university-summary dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-block: 7px; border-bottom: 1px solid #dce5d4; font-size: 12px; }
-.ag-detail-university-summary dt { color: #6d7e6b; }
+.ag-detail-university-summary dt { color: #4e6659; }
 .ag-detail-university-summary dd { margin: 0; max-width: 65%; text-align: right; font-weight: 600; }
 .ag-detail-university-summary a { display: flex; align-items: center; gap: 9px; margin-top: 10px; color: var(--ag-green); font-size: 12px; font-weight: 600; }
 .ag-detail-university-main > #programmes { padding-block: 18px; }
@@ -238,7 +240,7 @@ html:has(.ag-detail) { scroll-padding-top: 0; }
 .ag-detail-university-main .ag-detail-directory__row:not(:has(.ag-detail-directory__fee)) .ag-detail-directory__identity { grid-column: 2 / 4; }
 .ag-detail-university-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; margin: 14px 0 0; }
 .ag-detail-university-facts > div { padding: 8px 0; border-bottom: 1px solid var(--ag-line); }
-.ag-detail-university-facts dt { margin-bottom: 3px; font-size: 11px; color: #72806f; }
+.ag-detail-university-facts dt { margin-bottom: 3px; font-size: 11px; color: #4e6659; }
 .ag-detail-university-facts dd { margin: 0; color: var(--ag-ink); font-weight: 650; }
 .ag-detail-university-admissions { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .ag-detail-university-admissions .ag-detail-journey { gap: 16px; margin-top: 14px; }

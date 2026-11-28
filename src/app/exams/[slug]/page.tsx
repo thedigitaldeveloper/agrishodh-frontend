@@ -13,7 +13,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<'/exams/[slug]'>) {
   const { slug } = await params;
   const exam = await getExamBySlug(slug);
-  if (!exam) return buildMetadata({ title: 'Not found', path: `/exams/${slug}` });
+  if (!exam) return buildMetadata({ title: 'Not found', path: `/exams/${slug}`, noindex: true });
 
   return buildMetadata({
     seo: exam.seo,

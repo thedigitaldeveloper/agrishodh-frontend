@@ -38,7 +38,7 @@ async function resolvePublicationTab(university: UniversityDetail, sectionSlug: 
     return null;
   }
   if (sectionSlug === 'overview') {
-    permanentRedirect('/university/' + university.slug);
+    return null;
   }
   const imported = university.agriculture_content.tab_pages?.find(
     (doc) => doc.tab_slug === sectionSlug
@@ -61,6 +61,7 @@ type ResolvedSegment =
       program: ProgramDetail;
       section: ContentSection | null;
       activeSlug: string | null;
+      redirectTo?: string;
     };
 
 /**
@@ -91,7 +92,7 @@ async function resolveUniversitySegment(
       kind: 'offering',
       program: directProgram,
       section: firstSection,
-      activeSlug: 'overview',
+      activeSlug: firstSection?.secondary_slug || firstSection?.slug || null,
     };
   }
 
@@ -110,7 +111,8 @@ async function resolveUniversitySegment(
           kind: 'offering',
           program,
           section: firstSection,
-          activeSlug: 'overview',
+          activeSlug: firstSection?.secondary_slug || firstSection?.slug || null,
+          redirectTo: offeringHref(university, program.slug),
         };
       }
       const progSection = await getContentSection(
@@ -139,6 +141,16 @@ export async function generateMetadata({
   const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
   if (!university) {
     return buildMetadata({ title: 'Not found', path: `/university/${slug}/${sectionSlug}` });
+  }
+
+  if (sectionSlug === 'overview' && isPublicationDocument(university.agriculture_content, university.slug)) {
+    const overviewSection = await cmsFetchOptional(
+      () => getContentSection('university', university.slug, 'overview'),
+      null
+    );
+    return publicationMetadata(
+      publicationHtmlState(university.agriculture_content, overviewSection, university.university_contents).doc
+    );
   }
 
   const authored = await resolvePublicationTab(university, sectionSlug);
@@ -193,6 +205,10 @@ export default async function UniversitySectionPage({
   const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
   if (!university) cmsNotFound();
 
+  if (sectionSlug === 'overview' && isPublicationDocument(university.agriculture_content, university.slug)) {
+    permanentRedirect('/university/' + encodeURIComponent(university.slug));
+  }
+
   const authored = await resolvePublicationTab(university, sectionSlug);
   if (authored) {
     return (
@@ -208,6 +224,9 @@ export default async function UniversitySectionPage({
   if (!resolved) cmsNotFound();
 
   if (resolved.kind === 'offering') {
+    if (resolved.redirectTo) {
+      permanentRedirect(resolved.redirectTo);
+    }
     const { program, section, activeSlug } = resolved;
     const fee = university.program_fees?.find((item) => item.program?.slug === program.slug);
     return (
@@ -230,7 +249,7 @@ export default async function UniversitySectionPage({
     <UniversityDetailView
       university={university}
       section={resolved.section}
-      activeSlug={sectionSlug}
+      activeSlug={resolved.section.secondary_slug || resolved.section.slug || sectionSlug}
       related={related}
       programs={programs}
     />

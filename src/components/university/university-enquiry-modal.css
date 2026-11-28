@@ -7,7 +7,7 @@ dialog:not([open]) {
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(530px, calc(100vw - 24px));
+  width: min(530px, calc(100% - 24px));
   max-width: 530px;
   max-height: calc(100dvh - 24px);
   padding: 0;
@@ -243,10 +243,15 @@ dialog:not([open]) {
   outline-offset: 2px;
 }
 
+.ag-popup-dialog .ag-popup-canopy :is(button, a, input, textarea):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 /* --- Mobile & Small Tablet Responsive Rules --- */
 @media (max-width: 640px) {
   .ag-popup-dialog {
-    width: calc(100vw - 16px);
+    width: calc(100% - 16px);
     max-width: 440px;
     max-height: calc(100dvh - 16px);
     border-radius: 16px;
@@ -266,8 +271,8 @@ dialog:not([open]) {
   }
 
   .ag-popup-close {
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
   }
 
   .ag-popup-title {
@@ -317,8 +322,8 @@ dialog:not([open]) {
   }
 
   .ag-popup-close {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
   .ag-popup-chip span {

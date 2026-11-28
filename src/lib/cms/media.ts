@@ -14,12 +14,23 @@ import type { Media } from './types';
  */
 
 export function mediaUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  if (url.startsWith('/images/') || url.startsWith('/icons/') || url.startsWith('/fonts/')) {
-    return url;
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+  if (
+    trimmed.startsWith('/images/') ||
+    trimmed.startsWith('/icons/') ||
+    trimmed.startsWith('/fonts/') ||
+    trimmed.startsWith('/branding/')
+  ) {
+    return trimmed;
   }
-  return `${CMS_PUBLIC_URL}${url.startsWith('/') ? url : `/${url}`}`;
+  return `${CMS_PUBLIC_URL}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
+}
+
+/** True for vector/icon assets that should bypass Next's raster image optimizer. */
+export function isUnoptimizableAsset(src: string | null | undefined): boolean {
+  return Boolean(src && /\.(?:svg|ico)(?:[?#]|$)/i.test(src.trim()));
 }
 
 export interface ResolvedImage {
@@ -34,11 +45,15 @@ function versionedImageUrl(media: Media, url: string): string | null {
   const src = mediaUrl(url);
   const version = media.updatedAt || media.hash;
   if (!src || !version || src.startsWith('/')) return src;
-  const parsed = new URL(src);
-  // Leave external (potentially signed) provider URLs untouched.
-  if (parsed.origin !== CMS_PUBLIC_URL || !parsed.pathname.startsWith('/uploads/')) return src;
-  parsed.searchParams.set('v', version);
-  return parsed.toString();
+  try {
+    const parsed = new URL(src);
+    // Leave external (potentially signed) provider URLs untouched.
+    if (parsed.origin !== CMS_PUBLIC_URL || !parsed.pathname.startsWith('/uploads/')) return src;
+    parsed.searchParams.set('v', version);
+    return parsed.toString();
+  } catch {
+    return src;
+  }
 }
 
 /**

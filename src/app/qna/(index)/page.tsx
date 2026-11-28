@@ -99,7 +99,7 @@ export default async function QnaPage({
 
           {/* Stream Filter Pills */}
           {streams.length > 0 ? (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-2 border-t border-ink-150 no-scrollbar">
+            <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto border-t border-ink-200 pb-1 pt-2">
               <Link
                 href={buildListHref(BASE, params, { stream: null, page: null })}
                 className={cn(
@@ -195,7 +195,7 @@ export default async function QnaPage({
                             ) : null}
                           </div>
 
-                          <div className="flex items-center gap-3 text-3xs text-ink-500">
+                          <div className="flex items-center gap-3 text-2xs text-ink-500">
                             <span className="flex items-center gap-1">
                               <Eye className="size-3" />
                               {question.views} views
@@ -222,12 +222,12 @@ export default async function QnaPage({
                         {/* Expert Answer Teaser (If Present) */}
                         {firstAns ? (
                           <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/50 p-3.5 text-xs text-ink-700">
-                            <div className="flex items-center justify-between gap-2 mb-1.5">
-                              <span className="flex items-center gap-1.5 font-bold text-brand-950 text-3xs uppercase tracking-wider">
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-brand-950">
                                 <UserCheck className="size-3.5 text-brand-700" />
                                 {firstAns.is_expert ? 'Advisor Answer' : 'Community Response'}
                               </span>
-                              <span className="text-3xs text-brand-800/80 font-medium">
+                              <span className="text-2xs font-medium text-brand-800/80">
                                 {firstAns.author_name || 'Community member'}
                               </span>
                             </div>
@@ -241,7 +241,7 @@ export default async function QnaPage({
                       {/* Card Footer */}
                       <div className="mt-5 flex items-center justify-between border-t border-ink-100 pt-3.5 text-xs">
                         <div className="flex items-center gap-2">
-                          <div className="flex size-6 items-center justify-center rounded-full bg-brand-100 text-brand-800 font-bold text-3xs">
+                          <div className="flex size-6 items-center justify-center rounded-full bg-brand-100 text-2xs font-bold text-brand-800">
                             {(question.author_name || 'S')[0].toUpperCase()}
                           </div>
                           <span className="text-xs font-semibold text-ink-700">
@@ -251,9 +251,13 @@ export default async function QnaPage({
 
                         <Link
                           href={`/qna/${question.slug}`}
-                          className="inline-flex items-center gap-1 font-bold text-brand-800 hover:text-brand-900 transition-colors"
+                          className="inline-flex items-center gap-1 font-bold text-brand-800 transition-colors hover:text-brand-900"
                         >
-                          <span>{answersCount > 0 ? `Read ${answersCount} Answers` : 'Answer Question'}</span>
+                          <span>
+                            {answersCount > 0
+                              ? `Read ${answersCount} ${answersCount === 1 ? 'Answer' : 'Answers'}`
+                              : 'Answer Question'}
+                          </span>
                           <ArrowRight className="size-3.5" />
                         </Link>
                       </div>
@@ -284,7 +288,7 @@ export default async function QnaPage({
                   <h3 className="font-display text-base font-bold text-ink-900">
                     Ask a Question
                   </h3>
-                  <p className="text-3xs text-ink-500">Share your programme or admission question</p>
+                  <p className="text-2xs text-ink-500">Share your programme or admission question</p>
                 </div>
               </div>
 

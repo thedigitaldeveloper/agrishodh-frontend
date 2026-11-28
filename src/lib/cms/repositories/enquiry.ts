@@ -26,6 +26,28 @@ export interface LeadsResult {
   pageCount: number;
 }
 
+const DEGREE_ACRONYMS = new Set([
+  'mba',
+  'mca',
+  'bba',
+  'bca',
+  'bcom',
+  'mcom',
+  'ma',
+  'msc',
+  'ba',
+  'bsc',
+  'emba',
+  'btech',
+  'mtech',
+  'bvsc',
+  'mvsc',
+  'bfsc',
+  'mfsc',
+  'icar',
+  'phd',
+]);
+
 /**
  * Intelligent helper to extract Program and University from lead messages and raw payloads.
  */
@@ -78,10 +100,10 @@ export function extractLeadDetails(message: string | null, rawItem?: RawLead): {
     }
   }
 
-  // Clean up program slug formats like "online-mba" to "Online MBA"
+  // Clean up program slug formats like "bsc-agriculture" to "BSC Agriculture"
   if (program && program.includes('-') && !program.includes(' ')) {
     const slugParts = program.split('-').map((p) => {
-      if (['mba', 'mca', 'bba', 'bca', 'bcom', 'mcom', 'ma', 'msc', 'ba', 'bsc', 'emba'].includes(p.toLowerCase())) {
+      if (DEGREE_ACRONYMS.has(p.toLowerCase())) {
         return p.toUpperCase();
       }
       return p.charAt(0).toUpperCase() + p.slice(1);
@@ -95,16 +117,9 @@ export function extractLeadDetails(message: string | null, rawItem?: RawLead): {
   };
 }
 
-export async function getAdminLeads(params: Partial<LeadsQuery> & { status?: 'new'; until?: string } = {}): Promise<LeadsResult> {
+async function fetchEnquiries(query: Record<string, unknown>) {
   if (!CMS_API_TOKEN) throw new Error('Lead access needs a CMS API token configured on the website server.');
-  const query = parseLeadsQuery(Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])));
-  const sort = { 'date-desc': 'createdAt:desc', 'date-asc': 'createdAt:asc', 'name-asc': 'name:asc', 'name-desc': 'name:desc' }[query.sort];
-  const search = qs.stringify({
-    sort: [sort, 'id:desc'],
-    filters: { ...leadFilters(query, params.until ? new Date(params.until) : new Date(), params.until), ...(params.status ? { status: { $eq: params.status } } : {}) },
-    populate: { program: { fields: ['name'] }, university: { fields: ['name'] } },
-    pagination: { page: query.page, pageSize: query.pageSize, withCount: true },
-  }, { encodeValuesOnly: true });
+  const search = qs.stringify(query, { encodeValuesOnly: true });
   let res: Response;
   try {
     res = await fetch(`${CMS_INTERNAL_URL}/api/enquiries?${search}`, {
@@ -116,7 +131,18 @@ export async function getAdminLeads(params: Partial<LeadsQuery> & { status?: 'ne
   if (!res.ok) throw new Error(res.status === 401 || res.status === 403
     ? 'The CMS token does not have access to enquiries. Check its read permissions.'
     : 'The lead list could not be loaded. Please try again.');
-  const json = await res.json();
+  return res.json();
+}
+
+export async function getAdminLeads(params: Partial<LeadsQuery> & { status?: 'new'; until?: string } = {}): Promise<LeadsResult> {
+  const query = parseLeadsQuery(Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])));
+  const sort = { 'date-desc': 'createdAt:desc', 'date-asc': 'createdAt:asc', 'name-asc': 'name:asc', 'name-desc': 'name:desc' }[query.sort];
+  const json = await fetchEnquiries({
+    sort: [sort, 'id:desc'],
+    filters: { ...leadFilters(query, params.until ? new Date(params.until) : new Date(), params.until), ...(params.status ? { status: { $eq: params.status } } : {}) },
+    populate: { program: { fields: ['name'] }, university: { fields: ['name'] } },
+    pagination: { page: query.page, pageSize: query.pageSize, withCount: true },
+  });
   const data: RawLead[] = Array.isArray(json.data) ? json.data : [];
   const meta = json.meta?.pagination;
   const formatted = data.map((item): LeadEnquiry => {
@@ -134,14 +160,24 @@ export async function getAdminLeads(params: Partial<LeadsQuery> & { status?: 'ne
   };
 }
 
-/** Counts cover the full collection, independently of the table's current page/filter. */
-export async function getAdminLeadSummary() {
-  const [all, applications, registration, fresh] = await Promise.all([
-    getAdminLeads({ pageSize: 10 }),
-    getAdminLeads({ pageSize: 10, source: 'application-form' }),
-    getAdminLeads({ pageSize: 10, source: 'registration' }),
-    getAdminLeads({ pageSize: 10, status: 'new' }),
-  ]);
-  return { total: all.total, applications: applications.total, registration: registration.total, new: fresh.total };
+async function getAdminLeadCount(params: Partial<LeadsQuery> & { status?: 'new' } = {}): Promise<number> {
+  const query = parseLeadsQuery(Object.fromEntries(Object.entries(params).map(([key, value]) => [key, String(value)])));
+  const json = await fetchEnquiries({
+    fields: ['id'],
+    filters: { ...leadFilters(query), ...(params.status ? { status: { $eq: params.status } } : {}) },
+    pagination: { page: 1, pageSize: 1, withCount: true },
+  });
+  const meta = json.meta?.pagination;
+  return meta?.total ?? (Array.isArray(json.data) ? json.data.length : 0);
 }
 
+/** Counts cover the full collection, independently of the table's current page/filter. */
+export async function getAdminLeadSummary() {
+  const [total, applications, registration, fresh] = await Promise.all([
+    getAdminLeadCount(),
+    getAdminLeadCount({ source: 'application-form' }),
+    getAdminLeadCount({ source: 'registration' }),
+    getAdminLeadCount({ status: 'new' }),
+  ]);
+  return { total, applications, registration, new: fresh };
+}

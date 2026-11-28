@@ -11,7 +11,7 @@ function universityRef(university: UniversityCard): OfferingUniversityRef {
   return {
     name: university.name,
     slug: university.slug,
-    naacGrade: university.approvals.find((approval) => /naac/i.test(approval.name))?.name,
+    naacGrade: university.approvals.find((approval) => /icar|naac/i.test(approval.name))?.name,
   };
 }
 

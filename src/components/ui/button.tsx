@@ -16,12 +16,12 @@ type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-brand-800 text-white hover:bg-brand-900 active:bg-brand-950',
-  accent: 'bg-brand-800 text-white hover:bg-brand-900 active:bg-brand-950',
+  accent: 'bg-[#DCE9BB] text-[#124B3B] hover:bg-[#cde0a3] active:bg-[#c0d68e]',
   secondary: 'bg-ink-900 text-white hover:bg-ink-800 active:bg-ink-950',
   outline:
     'border border-ink-300 bg-white text-ink-900 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800',
   ghost: 'text-ink-700 hover:bg-ink-100 hover:text-ink-900',
-  // The secondary action on a maroon hero or CTA panel. `outline` is white on
+  // The secondary action on a dark forest-green hero or CTA panel. `outline` is white on
   // white there, which is why call sites were reaching past `variant` and
   // writing these four classes out by hand.
   inverse: 'border border-white/25 bg-white/10 text-white hover:bg-white/20',

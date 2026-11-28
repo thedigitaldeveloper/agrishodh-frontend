@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, Search, Sprout, X } from 'lucide-react';
 import { EnquiryForm } from '@/components/forms/enquiry-form';
@@ -8,13 +9,7 @@ import { useSiteSettings } from '@/components/providers/site-settings-provider';
 import { AdmissionPanel } from '@/components/university/admission-panel';
 import { useOptionalEnquiryModal } from '@/components/university/university-enquiry-modal';
 import { BRAND } from '@/lib/brand';
-import type { DetailContext, DetailListing } from './detail-models';
-
-function feeText(value?: number | null) {
-  return value !== null && value !== undefined && Number.isFinite(Number(value)) && Number(value) >= 0
-    ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value))
-    : 'Request current fees';
-}
+import { feeText, type DetailContext, type DetailListing } from './detail-models';
 
 const EnquiryContext = createContext<{ open: () => void; context: DetailContext } | null>(null);
 
@@ -44,6 +39,7 @@ export function DetailProvider({ children, context, kind }: { children: ReactNod
     setOpen(true);
   };
   useEffect(() => {
+    if (globalModal) return;
     const dialog = dialogRef.current;
     if (open && dialog && !dialog.open) dialog.showModal();
     if (!open && dialog?.open) dialog.close();
@@ -51,14 +47,59 @@ export function DetailProvider({ children, context, kind }: { children: ReactNod
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previous; };
-  }, [open]);
-  return <div className="ag-detail" data-detail-kind={kind}><EnquiryContext.Provider value={{ open: triggerOpen, context }}>
-    {children}
-    <dialog className="ag-detail-dialog" ref={dialogRef} aria-labelledby="ag-detail-dialog-title" onCancel={() => setOpen(false)} onClose={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <div className="ag-detail-dialog__intro"><span className="ag-eyebrow">Admission guidance</span><button className="ag-icon-button" type="button" aria-label="Close enquiry" onClick={() => setOpen(false)}><X size={22} /></button><h2 id="ag-detail-dialog-title">Let’s plan your next step.</h2><p>{[context.programName, context.universityName].filter(Boolean).join(' · ')}</p></div>
-      <DetailLeadForm />
-    </dialog>
-  </EnquiryContext.Provider></div>;
+  }, [open, globalModal]);
+  return (
+    <div className="ag-detail" data-detail-kind={kind}>
+      <EnquiryContext.Provider value={{ open: triggerOpen, context }}>
+        {children}
+        {!globalModal && (
+          <dialog
+            className="ag-detail-dialog"
+            ref={dialogRef}
+            aria-labelledby="ag-detail-dialog-title"
+            onCancel={() => setOpen(false)}
+            onClose={() => setOpen(false)}
+            onClick={event => {
+              if (event.target === event.currentTarget) setOpen(false);
+            }}
+          >
+            <div className="ag-detail-dialog__intro">
+              <span className="ag-eyebrow">Admission guidance</span>
+              <button className="ag-icon-button" type="button" aria-label="Close enquiry" onClick={() => setOpen(false)}>
+                <X size={22} />
+              </button>
+              <h2 id="ag-detail-dialog-title">Let’s plan your next step.</h2>
+              <p>{[context.programName, context.universityName].filter(Boolean).join(' · ')}</p>
+            </div>
+            <DetailLeadForm />
+          </dialog>
+        )}
+      </EnquiryContext.Provider>
+    </div>
+  );
+}
+
+export function DetailProgrammeHeroImage({
+  heroImage,
+  fallbackAlt,
+}: {
+  heroImage?: { src: string; alt: string } | null;
+  fallbackAlt: string;
+}) {
+  const siteSettings = useSiteSettings() as { defaultProgrammeHeroImageUrl?: string | null };
+  const src =
+    heroImage?.src ||
+    siteSettings.defaultProgrammeHeroImageUrl ||
+    '/images/agrishodh/agritech-workshop.png';
+  return (
+    <Image
+      src={src}
+      alt={heroImage?.alt || fallbackAlt}
+      fill
+      preload
+      sizes="(max-width: 760px) 100vw, 43vw"
+    />
+  );
 }
 
 export function DetailAdmissionPanel({
@@ -101,22 +142,73 @@ export function DetailExplorer({ items, kind }: { items: DetailListing[]; kind: 
   const [level, setLevel] = useState('All');
   const levels = [...new Set(items.map(item => item.level).filter(Boolean))] as string[];
   const visible = items.filter(item => (level === 'All' || item.level === level) && (item.name + ' ' + item.description).toLowerCase().includes(query.toLowerCase()));
-  return <div className="ag-detail-explorer min-w-0 max-w-full">
-    <div className="ag-detail-explorer__tools"><div className="ag-detail-filter-tabs" aria-label="Filter by study level">{['All', ...levels].map(item => <button type="button" key={item} aria-pressed={level === item} onClick={() => setLevel(item)}>{item === 'All' ? 'All ' + kind : item}</button>)}</div><label className="ag-detail-search"><Search size={17} /><input aria-label={'Search ' + kind} placeholder={'Search ' + kind + '…'} value={query} onChange={e => setQuery(e.target.value)} /></label></div>
-    <p className="ag-detail-result-count" role="status">{visible.length} {visible.length === 1 ? kind === 'programmes' ? 'programme' : 'university' : kind}</p>
-    <div className="ag-detail-directory">{visible.map(item => <article className="ag-detail-directory__row" key={item.href}>
-      <span className={'ag-detail-directory__mark' + (item.logo ? ' has-logo' : '')} aria-hidden="true">{item.logo ? <img src={item.logo} alt="" loading="lazy" /> : item.mark || <Sprout size={25} strokeWidth={1.5} />}</span>
-      <div className="ag-detail-directory__identity"><h3><Link href={item.href}>{item.name}</Link></h3><p>{item.description}</p><div>{[item.level, item.duration].filter(Boolean).map(text => <span key={text}>{text}</span>)}</div></div>
-      {item.fee !== undefined && <div className="ag-detail-directory__fee"><small>Programme fees</small><strong>{feeText(item.fee)}</strong>{item.feeNote && <span>{item.feeNote}</span>}</div>}
-      <Link className="ag-detail-row-link" href={item.href}>View {kind === 'programmes' ? 'programme' : 'university'}<ChevronRight size={17} /></Link>
-    </article>)}</div>
-    {!visible.length && <div className="ag-detail-no-results"><Search size={24} /><h3>No matching {kind}.</h3><p>Try another name or clear your filters.</p><button type="button" className="ag-text-link" onClick={() => { setQuery(''); setLevel('All'); }}>Clear filters<X size={15} /></button></div>}
-  </div>;
+  return (
+    <div className="ag-detail-explorer min-w-0 max-w-full">
+      <div className="ag-detail-explorer__tools">
+        {levels.length > 0 && (
+          <div className="ag-detail-filter-tabs" aria-label="Filter by study level">
+            {['All', ...levels].map(item => (
+              <button type="button" key={item} aria-pressed={level === item} onClick={() => setLevel(item)}>
+                {item === 'All' ? 'All ' + kind : item}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="ag-detail-search">
+          <Search size={17} />
+          <input aria-label={'Search ' + kind} placeholder={'Search ' + kind + '…'} value={query} onChange={e => setQuery(e.target.value)} />
+        </label>
+      </div>
+      <p className="ag-detail-result-count" role="status">{visible.length} {visible.length === 1 ? kind === 'programmes' ? 'programme' : 'university' : kind}</p>
+      <div className="ag-detail-directory">
+        {visible.map(item => (
+          <article className="ag-detail-directory__row" key={item.href}>
+            <span className={'ag-detail-directory__mark' + (item.logo ? ' has-logo' : '')} aria-hidden="true">
+              {item.logo ? <Image src={item.logo} alt="" width={48} height={48} /> : item.mark || <Sprout size={25} strokeWidth={1.5} />}
+            </span>
+            <div className="ag-detail-directory__identity">
+              <h3><Link href={item.href}>{item.name}</Link></h3>
+              <p>{item.description}</p>
+              <div>{[item.level, item.duration].filter(Boolean).map(text => <span key={text}>{text}</span>)}</div>
+            </div>
+            {item.fee !== undefined && (
+              <div className="ag-detail-directory__fee">
+                <small>Programme fees</small>
+                <strong>{feeText(item.fee)}</strong>
+                {item.feeNote && <span>{item.feeNote}</span>}
+              </div>
+            )}
+            <Link className="ag-detail-row-link" href={item.href}>
+              View {kind === 'programmes' ? 'programme' : 'university'}
+              <ChevronRight size={17} />
+            </Link>
+          </article>
+        ))}
+      </div>
+      {!visible.length && (
+        <div className="ag-detail-no-results">
+          <Search size={24} />
+          <h3>No matching {kind}.</h3>
+          <p>Try another name or clear your filters.</p>
+          <button type="button" className="ag-text-link" onClick={() => { setQuery(''); setLevel('All'); }}>
+            Clear filters<X size={15} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function DetailNavigation({ links, current, label }: { links: { id: string; label: string; href: string }[]; current?: string | null; label: string }) {
-  const [active, setActive] = useState(current || links[0]?.id);
-  useEffect(() => { setActive(current || links[0]?.id); }, [current, links]);
+  const [scrollActive, setScrollActive] = useState<string | null>(null);
+  const hasAnchors = links.some(link => link.href.startsWith('#'));
+  const active =
+    hasAnchors && scrollActive && links.some(link => link.id === scrollActive)
+      ? scrollActive
+      : current && links.some(link => link.id === current)
+        ? current
+        : links[0]?.id;
+
   useEffect(() => {
     const anchors = links.filter(link => link.href.startsWith('#'));
     if (!anchors.length) return;
@@ -129,10 +221,10 @@ export function DetailNavigation({ links, current, label }: { links: { id: strin
         const node = document.getElementById(link.id);
         return node && node.getBoundingClientRect().top <= threshold;
       });
-      setActive(passed.at(-1)?.id || anchors[0].id);
+      setScrollActive(passed.at(-1)?.id || anchors[0].id);
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
+    schedule();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     return () => {
@@ -141,5 +233,26 @@ export function DetailNavigation({ links, current, label }: { links: { id: strin
       window.removeEventListener('resize', schedule);
     };
   }, [links]);
-  return <nav className="ag-detail-nav w-full max-w-full" aria-label={label}><div className="ag-container min-w-0"><div className="min-w-0 max-w-full overflow-x-auto">{links.map(link => <Link key={link.id} href={link.href} aria-current={active === link.id ? link.href.startsWith('#') ? 'location' : 'page' : undefined} onClick={() => setActive(link.id)}>{link.label}</Link>)}</div><DetailAskButton className="shrink-0">Get guidance</DetailAskButton></div></nav>;
+
+  return (
+    <nav className="ag-detail-nav w-full max-w-full" aria-label={label}>
+      <div className="ag-container min-w-0">
+        <div className="min-w-0 max-w-full overflow-x-auto">
+          {links.map(link => (
+            <Link
+              key={link.id}
+              href={link.href}
+              aria-current={active === link.id ? (link.href.startsWith('#') ? 'location' : 'page') : undefined}
+              onClick={() => {
+                if (link.href.startsWith('#')) setScrollActive(link.id);
+              }}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
+        <DetailAskButton className="shrink-0">Get guidance</DetailAskButton>
+      </div>
+    </nav>
+  );
 }

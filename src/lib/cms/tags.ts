@@ -102,10 +102,25 @@ export function revalidationTags(model: Model, slug?: string): string[] {
       tags.push(collectionTag(owner));
     }
   }
+  if (model === 'answer') {
+    tags.push(collectionTag('question'));
+  }
+  if (
+    ['university', 'program', 'course', 'blog', 'mentor-profile', 'testimonial', 'examination', 'scheme'].includes(
+      model
+    )
+  ) {
+    tags.push(collectionTag('home'));
+  }
   if (['university', 'program', 'course', 'stream', 'exam', 'approval', 'affiliation', 'ranking', 'institute-tier', 'tag', 'faculty', 'recruiter', 'eligibility', 'course-mode', 'course-type', 'level', 'duration-type', 'ownership-type'].includes(model)) {
     // These records are also embedded in catalogue cards, menus and fee rows.
     for (const owner of ['university', 'program', 'course', 'examination'] as const) tags.push(collectionTag(owner));
     tags.push(GLOBAL_TAG);
+  }
+  if (model === 'stream' || model === 'tag') {
+    for (const owner of ['mentor-profile', 'question', 'blog', 'scheme'] as const) {
+      tags.push(collectionTag(owner));
+    }
   }
   if (['stream', 'course', 'social', 'tag', 'site-setting'].includes(model)) {
     tags.push(GLOBAL_TAG);

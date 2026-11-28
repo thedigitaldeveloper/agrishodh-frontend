@@ -23,7 +23,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/university/[slug]'>) {
   const { slug } = await params;
-  const university = await getUniversityBySlug(slug);
+  const university = await cmsFetchOptional(() => getUniversityBySlug(slug), null);
 
   if (!university) {
     return buildMetadata({ title: 'Not found', path: `/university/${slug}` });

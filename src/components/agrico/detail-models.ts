@@ -1,6 +1,6 @@
 import { blocksToText, type BlocksContent } from '@/lib/cms/blocks';
 import { mediaUrl, resolveImage } from '@/lib/cms/media';
-import { offeringHref } from '@/lib/cms/paths';
+import { offeringHref, toCleanSectionSuffix } from '@/lib/cms/paths';
 import type { ContentSection } from '@/lib/cms/repositories/content';
 import type { ProgramCard, ProgramDetail } from '@/lib/cms/repositories/program';
 import type { ContentSectionRef, UniversityCard, UniversityDetail } from '@/lib/cms/repositories/university';
@@ -114,10 +114,13 @@ export interface ProgrammeModel {
   path: string;
   description: string;
   richDescription?: BlocksContent | null;
+  heroImage?: { src: string; alt: string } | null;
   level: string;
   duration: string;
+  durationNote?: string | null;
   mode: string;
   focus: string;
+  regulator?: string | null;
   subjects: string;
   practical?: string;
   careers: string;
@@ -153,6 +156,7 @@ export interface UniversityModel {
   ownership: string;
   description: string;
   image?: { src: string; alt: string } | null;
+  banners?: Array<{ id: number; heading?: string | null; image: { src: string; alt: string } }>;
   logo?: string | null;
   established?: string | null;
   address?: string | null;
@@ -193,7 +197,7 @@ const initials = (name: string) =>
 export const programmeListing = (p: ProgramCard): DetailListing => ({
   name: p.full_name || p.name,
   href: '/' + p.slug,
-  description: p.course?.name || p.stream?.name || 'Explore programme details and admission requirements.',
+  description: blocksToText(p.short_description) || p.course?.name || p.stream?.name || '',
   level: p.course?.level?.name,
   duration: durationLabel(p),
   fee: p.fee,
@@ -209,6 +213,34 @@ export const universityListing = (u: UniversityCard): DetailListing => ({
 
 const ART_CYCLE = [6, 1, 3, 4, 2, 0, 7, 8];
 
+export function stripOwnerPrefix(rawSlug: string, ownerSlug: string): string {
+  const trimmed = rawSlug.trim();
+  const lower = trimmed.toLowerCase();
+  const prefix = `${ownerSlug.toLowerCase()}-`;
+  return lower.startsWith(prefix) ? trimmed.slice(prefix.length) : trimmed;
+}
+
+export function cleanSectionSuffixFor(rawSlug: string, ownerSlug: string): string {
+  return toCleanSectionSuffix(stripOwnerPrefix(rawSlug, ownerSlug));
+}
+
+function isOverviewSectionRef(section: ContentSectionRef, ownerSlug: string): boolean {
+  const raw = section.secondary_slug || section.slug;
+  if (raw && cleanSectionSuffixFor(raw, ownerSlug) === 'overview') return true;
+  return Boolean(section.name?.toLowerCase().includes('overview'));
+}
+
+function sortOverviewFirst(sections: ContentSectionRef[], ownerSlug: string): ContentSectionRef[] {
+  if (sections.length <= 1) return sections;
+  const overview: ContentSectionRef[] = [];
+  const rest: ContentSectionRef[] = [];
+  for (const section of sections) {
+    if (isOverviewSectionRef(section, ownerSlug)) overview.push(section);
+    else rest.push(section);
+  }
+  return [...overview, ...rest];
+}
+
 const firstSentence = (text?: string) => {
   if (!text) return '';
   const sentences = text.split(/(?<=\.)\s+/);
@@ -222,8 +254,7 @@ export function cmsProgrammeModel(
   program: CmsProgramDetail,
   section: ContentSection | null,
   related: ProgramCard[],
-  activeSlug?: string | null,
-  _legacyContent?: ProgrammeContent | null
+  activeSlug?: string | null
 ): ProgrammeModel {
   const content =
     program.programme_content && typeof program.programme_content === 'object'
@@ -267,23 +298,7 @@ export function cmsProgrammeModel(
           description: stage.focus || (stage.courses || []).slice(0, 4).join(', '),
           art: ART_CYCLE[index % ART_CYCLE.length],
         }))
-      : [
-          {
-            title: 'Your curriculum',
-            description: 'Explore the subjects and areas covered by the programme.',
-            art: 3,
-          },
-          {
-            title: 'Practical learning',
-            description: 'Ask about laboratories, projects and field learning.',
-            art: 4,
-          },
-          {
-            title: 'Your next step',
-            description: 'Connect your study interests with future opportunities.',
-            art: 8,
-          },
-        ];
+      : [];
 
   const cmsHighlights = (program.highlights || []).filter(
     (h): h is typeof h & { key: string; value: string } => !!h.key && !!h.value
@@ -301,7 +316,7 @@ export function cmsProgrammeModel(
     blocksToText(program.short_description) ||
     content?.hero?.summary ||
     content?.overview?.paragraphs?.[0] ||
-    'Explore the curriculum, entry requirements, university options and practical learning behind this programme.';
+    '';
 
   const feeLabel =
     spread?.label ||
@@ -325,15 +340,18 @@ export function cmsProgrammeModel(
     path: '/' + program.slug,
     description,
     richDescription: program.short_description,
+    heroImage: resolveImage(program.hero_image || program.thumbnail, name),
     level: program.course?.level?.name || content?.level || '',
     duration: durationLabel(program) || content?.duration || '',
-    mode: program.course_mode?.name || content?.mode || 'Full-time, campus-based',
+    durationNote: content?.duration_note || null,
+    mode: program.course_mode?.name || content?.mode || '',
     focus: program.focus || content?.discipline || program.stream?.name || '',
+    regulator: program.regulator || content?.regulator || null,
     subjects:
       program.subjects_summary ||
       (content?.curriculum?.specialisations || []).slice(0, 3).join(', ') ||
       firstSentence(content?.curriculum?.intro) ||
-      'University-specific curriculum',
+      '',
     practical:
       program.practical_training ||
       (content?.curriculum?.practical_learning || [])
@@ -344,7 +362,7 @@ export function cmsProgrammeModel(
     careers:
       program.career_outcomes ||
       (content?.careers?.sectors || []).slice(0, 3).join(', ') ||
-      'Programme-specific career pathways',
+      '',
     topics,
     fee: program.fee,
     feeLabel,
@@ -355,17 +373,20 @@ export function cmsProgrammeModel(
     exams: (program.exams || []).map((e) => ({ name: e.name, href: '/exams/' + e.slug })),
     resources: cmsResources,
     source: officialSourceUrl,
-    universities: (program.universities || []).map((u) => ({
-      ...universityListing(u),
-      fee:
-        offeringFee(fees.get(u.slug)) ??
-        u.program_fees?.find((f) => f.program?.slug === program.slug)?.fee ??
-        null,
-    })),
+    universities: (program.universities || []).map((u) => {
+      const matchedFee = fees.get(u.slug);
+      const fallbackFeeRow = u.program_fees?.find((f) => f.program?.slug === program.slug);
+      return {
+        ...universityListing(u),
+        href: offeringHref(u, program.slug),
+        fee: offeringFee(matchedFee) ?? fallbackFeeRow?.fee ?? null,
+        feeNote: matchedFee?.note ?? fallbackFeeRow?.note ?? null,
+      };
+    }),
     related: related.map(programmeListing),
     context: { programName: name, programSlug: program.slug },
     section,
-    sections: program.university_contents || [],
+    sections: sortOverviewFirst(program.university_contents || [], program.slug),
     activeSlug: activeSlug ?? section?.secondary_slug ?? section?.slug ?? (content ? 'overview' : null),
     content,
   };
@@ -383,14 +404,29 @@ export function cmsUniversityModel(
       .filter((row) => row.program)
       .map((row) => [row.program!.slug, row])
   );
+  const brochureUrl = mediaUrl(university.brochure?.url);
   const resources = [
-    ...(university.brochure?.url
-      ? [{ name: 'University brochure', href: mediaUrl(university.brochure.url)! }]
+    ...(brochureUrl
+      ? [{ name: 'University brochure', href: brochureUrl }]
       : []),
     ...(university.official_website
       ? [{ name: 'Official university website', href: university.official_website }]
       : []),
   ];
+  const banners = (university.banners || []).flatMap((banner) => {
+    const resolved = resolveImage(
+      banner.desktop_image || banner.mobile_image,
+      banner.heading || university.name + ' campus'
+    );
+    return resolved
+      ? [{ id: banner.id, heading: banner.heading, image: { src: resolved.src, alt: resolved.alt } }]
+      : [];
+  });
+  const heroMedia =
+    university.image ||
+    university.banners?.find((b) => b.desktop_image?.url || b.mobile_image?.url)?.desktop_image ||
+    university.banners?.find((b) => b.mobile_image?.url)?.mobile_image;
+
   return {
     name: university.name,
     slug: university.slug,
@@ -398,12 +434,9 @@ export function cmsUniversityModel(
     city: university.city || '',
     state: university.state || '',
     ownership: university.ownership_type?.name || '',
-    description:
-      university.short_description ||
-      'Explore programmes, practical learning and admission information at ' +
-        university.name +
-        '. Build a shortlist around what you want to study and how you want to learn.',
-    image: resolveImage(university.image, university.name + ' campus'),
+    description: university.short_description || '',
+    image: resolveImage(heroMedia, university.name + ' campus'),
+    banners,
     logo: mediaUrl((university.card_logo || university.logo)?.url),
     established:
       university.establish ||
@@ -431,7 +464,7 @@ export function cmsUniversityModel(
     admissions: university.admissions_url || undefined,
     context: { universityName: university.name, universitySlug: university.slug },
     section,
-    sections: university.university_contents || [],
+    sections: sortOverviewFirst(university.university_contents || [], university.slug),
     activeSlug,
   };
 }

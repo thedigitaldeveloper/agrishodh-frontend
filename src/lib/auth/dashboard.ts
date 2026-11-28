@@ -62,14 +62,30 @@ export interface MentorOwnProfile {
   }[];
 }
 
+function assertCmsOk<T>(
+  result: { ok: boolean; status: number; data: T | null },
+  resource: string
+): T | null {
+  if (!result.ok) {
+    throw new Error(`Could not load ${resource} (status ${result.status}).`);
+  }
+  return result.data;
+}
+
 export async function getMyBookings(): Promise<Booking[]> {
-  const result = await cmsFetchAsUser<{ data: Booking[] }>('/session-bookings');
-  return result.ok ? (result.data?.data ?? []) : [];
+  const payload = assertCmsOk(
+    await cmsFetchAsUser<{ data: Booking[] }>('/session-bookings'),
+    'your sessions'
+  );
+  return payload?.data ?? [];
 }
 
 export async function getMyStudentProfile(): Promise<StudentProfile | null> {
-  const result = await cmsFetchAsUser<{ data: StudentProfile | null }>('/student-profiles/me');
-  return result.ok ? (result.data?.data ?? null) : null;
+  const payload = assertCmsOk(
+    await cmsFetchAsUser<{ data: StudentProfile | null }>('/student-profiles/me'),
+    'your student profile'
+  );
+  return payload?.data ?? null;
 }
 
 /**
@@ -79,8 +95,11 @@ export async function getMyStudentProfile(): Promise<StudentProfile | null> {
  * no separate role flag to fall out of sync with it.
  */
 export async function getMyMentorProfile(): Promise<MentorOwnProfile | null> {
-  const result = await cmsFetchAsUser<{ data: MentorOwnProfile | null }>('/mentor-profiles/me');
-  return result.ok ? (result.data?.data ?? null) : null;
+  const payload = assertCmsOk(
+    await cmsFetchAsUser<{ data: MentorOwnProfile | null }>('/mentor-profiles/me'),
+    'your mentor profile'
+  );
+  return payload?.data ?? null;
 }
 
 /** Splits bookings into what still needs attention and what is history. */

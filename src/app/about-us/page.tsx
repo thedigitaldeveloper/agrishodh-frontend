@@ -1,57 +1,42 @@
 import type { Metadata } from 'next';
 
 import { DynamicZone } from '@/components/cms/dynamic-zone';
-import { RichText } from '@/components/cms/rich-text';
 import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
-import type { BlocksContent } from '@/lib/cms/blocks';
-import type { HighlightListBlock, RichTextBlock } from '@/lib/cms/repositories/content';
-import { getAboutPage, type SingleTypePage } from '@/lib/cms/repositories/page';
-import type { DynamicZoneComponent } from '@/lib/cms/types';
+import { getAboutPage, type AboutPageContent, type SingleTypePage } from '@/lib/cms/repositories/page';
+import { getSiteSettings } from '@/lib/cms/repositories/settings';
 import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
-import { breadcrumbSchema } from '@/lib/seo/schemas';
+import { breadcrumbSchema, customSchema } from '@/lib/seo/schemas';
 
 const TRAIL = [
   { name: 'Home', path: '/' },
   { name: 'About us', path: '/about-us' },
 ];
 
-interface AboutPageContent {
-  eyebrow?: string;
-  heading?: string;
-  intro?: string;
-  metrics?: Array<{ value: string; label: string; detail?: string }>;
-  cta?: { heading?: string; description?: string };
-}
-
-type AboutPageData = SingleTypePage & { page_content?: AboutPageContent | null };
-
-function isRichTextBlock(block: DynamicZoneComponent): block is RichTextBlock {
-  return block.__component === 'common.rich-text';
-}
-
-function isHighlightListBlock(block: DynamicZoneComponent): block is HighlightListBlock {
-  return block.__component === 'common.highlight-list';
-}
+type AboutPageData = SingleTypePage<AboutPageContent>;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = (await getAboutPage()) as AboutPageData | null;
+  const [rawPage, siteSettings] = await Promise.all([getAboutPage(), getSiteSettings()]);
+  const page = rawPage as AboutPageData | null;
+  const brandName = siteSettings.brandName?.trim() || SITE_NAME;
   return buildMetadata({
     seo: page?.seo,
-    title: page?.name ?? `About ${SITE_NAME}`,
+    title: page?.name ?? `About ${brandName}`,
     description:
       page?.seo?.metaDescription ??
       page?.page_content?.intro ??
-      `Learn more about ${SITE_NAME} and our source-verified higher education discovery platform.`,
+      `Learn more about ${brandName} and our source-verified higher education discovery platform.`,
     path: '/about-us',
   });
 }
 
 export default async function AboutPage() {
-  const page = (await getAboutPage()) as AboutPageData | null;
+  const [rawPage, siteSettings] = await Promise.all([getAboutPage(), getSiteSettings()]);
+  const page = rawPage as AboutPageData | null;
+  const brandName = siteSettings.brandName?.trim() || SITE_NAME;
   const pageContent = page?.page_content ?? null;
   const blocks = page?.content ?? [];
   const metrics = pageContent?.metrics ?? [];
@@ -59,19 +44,19 @@ export default async function AboutPage() {
 
   return (
     <div className="container-page py-6 lg:py-10">
-      <JsonLdGraph items={[breadcrumbSchema(TRAIL)]} />
+      <JsonLdGraph items={[breadcrumbSchema(TRAIL), customSchema(page?.seo)]} />
 
       <PageHeader
         eyebrow={pageContent?.eyebrow}
-        title={page?.name ?? `About ${SITE_NAME}`}
-        description={pageContent?.intro}
+        title={page?.name ?? `About ${brandName}`}
+        description={pageContent?.heading ? undefined : pageContent?.intro}
         crumbs={TRAIL}
       />
 
       <div className="mt-8 space-y-10">
         {!hasContent ? (
           <EmptyState
-            title={`About ${SITE_NAME} is being updated`}
+            title={`About ${brandName} is being updated`}
             description="Details for this page are managed in the CMS and will appear here once published."
             action={
               <ButtonLink href="/" variant="outline">
@@ -94,57 +79,16 @@ export default async function AboutPage() {
               </section>
             ) : null}
 
-            {blocks.map((block) => {
-              const key = `${block.__component}-${block.id}`;
-              if (isRichTextBlock(block)) {
-                return (
-                  <section key={key} className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
-                    {block.heading ? (
-                      <h2 className="mb-4 font-display text-xl font-bold text-ink-950 sm:text-2xl">
-                        {block.heading}
-                      </h2>
-                    ) : null}
-                    <RichText content={block.body as BlocksContent | null} />
-                  </section>
-                );
-              }
-              if (isHighlightListBlock(block) && block.items?.length) {
-                return (
-                  <section key={key} className="space-y-4">
-                    {block.name ? (
-                      <h2 className="font-display text-xl font-bold text-ink-950 sm:text-2xl">
-                        {block.name}
-                      </h2>
-                    ) : null}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      {block.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card"
-                        >
-                          {item.key ? (
-                            <p className="font-display text-base font-bold text-[#10281E]">{item.key}</p>
-                          ) : null}
-                          {item.value ? (
-                            <p className="mt-2 text-xs leading-relaxed text-ink-600">{item.value}</p>
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                );
-              }
-              return <DynamicZone key={key} blocks={[block]} />;
-            })}
+            <DynamicZone blocks={blocks} />
 
             {metrics.length > 0 ? (
-              <section aria-label={`${SITE_NAME} metrics`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <section aria-label={`${brandName} metrics`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {metrics.map((metric) => (
                   <div
                     key={metric.label}
                     className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card"
                   >
-                    <p className="font-display text-3xl font-extrabold text-[#10281E]">
+                    <p className="font-display text-3xl font-extrabold text-brand-900">
                       {metric.value}
                     </p>
                     <p className="mt-1 text-sm font-bold text-ink-900">{metric.label}</p>
@@ -160,7 +104,7 @@ export default async function AboutPage() {
       </div>
 
       {pageContent?.cta?.heading || pageContent?.cta?.description ? (
-        <section className="surface-inverse mt-10 rounded-card bg-[#10281E] px-6 py-8 text-center text-white lg:px-12">
+        <section className="surface-inverse mt-10 rounded-card bg-brand-900 px-6 py-8 text-center text-white lg:px-12">
           {pageContent.cta.heading ? (
             <h2 className="font-display text-2xl font-extrabold text-balance text-white lg:text-3xl">
               {pageContent.cta.heading}

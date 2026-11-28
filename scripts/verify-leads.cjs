@@ -48,8 +48,17 @@ async function main() {
   const deniedRepo = load('src/lib/cms/repositories/enquiry.ts', { 'server-only': {}, '@/lib/env': { CMS_INTERNAL_URL: 'http://fixture.test', CMS_API_TOKEN: '' }, '@/lib/leads-query': helper }, { fetch: () => { throw Error('Must not fetch'); } });
   await assert.rejects(deniedRepo.getAdminLeads(), /CMS API token/);
   calls = [];
+  let signedIn = true;
   let authorized = true;
-  const route = load('src/app/dashboard/leads/export/route.ts', { '@/lib/auth/admin': { requireAdmin: async () => { if (!authorized) throw Error('denied'); } }, '@/lib/cms/repositories/enquiry': repository, '@/lib/leads-query': helper });
+  const route = load('src/app/dashboard/leads/export/route.ts', {
+    '@/lib/auth/session': { getCurrentUser: async () => (signedIn ? { id: 1, email: 'admin@fixture.test' } : null) },
+    '@/lib/auth/admin': {
+      isAdminUser: () => authorized,
+      requireAdmin: async () => { if (!signedIn || !authorized) throw Error('denied'); },
+    },
+    '@/lib/cms/repositories/enquiry': repository,
+    '@/lib/leads-query': helper,
+  });
   const response = await route.GET(new Request('http://fixture.test/dashboard/leads/export?source=contact&date=week'));
   const csv = await response.text();
   assert.equal(csv.trim().split('\r\n').length, 276, 'all 275 records exported');
@@ -57,8 +66,15 @@ async function main() {
   assert.equal(calls.length, 3); assert.equal(calls[2].pagination.page, '3');
   assert.equal(JSON.stringify(calls[0].filters), JSON.stringify(calls[2].filters), 'stable cutoff and filters on every export page');
   assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
-  const beforeDenied = calls.length; authorized = false;
-  await assert.rejects(route.GET(new Request('http://fixture.test/dashboard/leads/export')), /denied/);
+  const beforeDenied = calls.length;
+  authorized = false;
+  const forbidden = await route.GET(new Request('http://fixture.test/dashboard/leads/export'));
+  assert.equal(forbidden.status, 403);
+  assert.equal(forbidden.headers.get('Cache-Control'), 'private, no-store');
+  await assert.rejects(route.GET(new Request('http://fixture.test/dashboard/leads/export', { headers: { accept: 'text/html' } })), /denied/);
+  signedIn = false;
+  const unauth = await route.GET(new Request('http://fixture.test/dashboard/leads/export'));
+  assert.equal(unauth.status, 401);
   assert.equal(calls.length, beforeDenied, 'authorization checked before any lead read');
   console.log('PASS leads: pagination beyond 100, collection totals, registration marker, filters, complete CSV, formula safety, authorization and WhatsApp country codes. No CMS data modified.');
 }

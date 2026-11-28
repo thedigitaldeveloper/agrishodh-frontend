@@ -1,9 +1,9 @@
 import { AgricoProgrammeDetail } from '@/components/agrico/detail-pages';
 import { cmsProgrammeModel, universityListing } from '@/components/agrico/detail-models';
-import { blocksToText } from '@/lib/cms/blocks';
 import { mediaUrl } from '@/lib/cms/media';
 import { offeringHref, toCleanSectionSuffix, universityHref } from '@/lib/cms/paths';
-import { sectionFaqs, type ContentSection } from '@/lib/cms/repositories/content';
+import { type ContentSection } from '@/lib/cms/repositories/content';
+import { getHomePageData } from '@/lib/cms/repositories/home';
 import type { ProgramDetail } from '@/lib/cms/repositories/program';
 import type { UniversityDetail } from '@/lib/cms/repositories/university';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
@@ -11,7 +11,7 @@ import { breadcrumbSchema, customSchema, faqSchema, programSchema } from '@/lib/
 
 type FeeRow = NonNullable<UniversityDetail['program_fees']>[number];
 
-export function OfferingDetailView({
+export async function OfferingDetailView({
   program,
   university,
   fee,
@@ -24,6 +24,9 @@ export function OfferingDetailView({
   section: ContentSection | null;
   activeSlug?: string | null;
 }) {
+  const home = await getHomePageData();
+  const defaults = home.detailDefaults ?? undefined;
+
   const effectiveActiveSlug = activeSlug ?? (section?.secondary_slug || section?.slug || null);
   const model = cmsProgrammeModel(program, section, [], effectiveActiveSlug);
   const basePath = offeringHref(university, program.slug);
@@ -43,8 +46,9 @@ export function OfferingDetailView({
     universitySlug: university.slug,
   };
   model.universities = [universityListing(university)];
-  if (university.brochure?.url) {
-    model.resources.push({ name: 'University brochure', href: mediaUrl(university.brochure.url)! });
+  const uniBrochureUrl = mediaUrl(university.brochure?.url);
+  if (uniBrochureUrl) {
+    model.resources.push({ name: 'University brochure', href: uniBrochureUrl });
   }
 
   const isSubTab = Boolean(
@@ -54,7 +58,7 @@ export function OfferingDetailView({
   );
   const trail = [
     { name: 'Home', path: '/' },
-    { name: 'Universities', path: '/#universities' },
+    { name: 'Universities', path: '/agriculture-colleges' },
     { name: university.name, path: uniPath },
     { name: model.name, path: basePath },
     ...(isSubTab
@@ -67,22 +71,31 @@ export function OfferingDetailView({
       : []),
   ];
 
-  const faqs = sectionFaqs(section).map((faq) => ({
-    question: faq.title,
-    answer: blocksToText(faq.description),
-  }));
+  const hasAuthored = Boolean(section?.content?.length);
+  const renderedFaqs = hasAuthored
+    ? []
+    : (model.content
+        ? model.content.faqs ?? []
+        : defaults?.programmeFaqs ?? []
+      ).filter((faq) => faq.question?.trim() && faq.answer?.trim());
+
+  const offeringProgram: ProgramDetail = {
+    ...program,
+    universities: [university],
+    fee: fee?.fee ?? null,
+  };
 
   return (
     <>
       <JsonLdGraph
         items={[
-          programSchema(program),
+          programSchema(offeringProgram),
           breadcrumbSchema(trail),
-          faqSchema(faqs),
+          faqSchema(renderedFaqs),
           customSchema(section?.seo ?? program.seo),
         ]}
       />
-      <AgricoProgrammeDetail model={model} />
+      <AgricoProgrammeDetail model={model} defaults={defaults} />
     </>
   );
 }

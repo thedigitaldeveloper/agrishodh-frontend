@@ -1,13 +1,23 @@
+import type { Metadata } from 'next';
+
 import { PostListing } from '@/components/blog/post-listing';
-import type { SearchParams } from '@/components/ui/pagination';
+import { one, type SearchParams } from '@/components/ui/pagination';
 import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 
-export const metadata = buildMetadata({
-  title: `Agriculture Guides — ${SITE_NAME}`,
-  description: `Understand eligibility, ICAR accreditation, fee categories, practical learning and admission routes with ${SITE_NAME}.`,
-  path: '/articles',
-});
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  return buildMetadata({
+    title: 'Agriculture Guides',
+    description: `Understand eligibility, ICAR accreditation, fee categories, practical learning and admission routes with ${SITE_NAME}.`,
+    path: '/articles',
+    noindex: Boolean(one(params.q)?.trim()),
+  });
+}
 
 export default async function ArticlesPage({
   searchParams,

@@ -44,6 +44,7 @@ export async function submitToCms(
       },
       body: JSON.stringify({ data }),
       cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
     return { ok: false, status: 502, message: 'The service is unavailable right now.' };
@@ -51,6 +52,14 @@ export async function submitToCms(
 
   if (response.ok) {
     return { ok: true, status: 201, message: 'Submitted' };
+  }
+
+  if (response.status === 404) {
+    return {
+      ok: false,
+      status: 404,
+      message: 'The referenced item could not be found. Please refresh and try again.',
+    };
   }
 
   if (response.status === 429) {
@@ -83,13 +92,22 @@ export async function submitToCms(
  * its first entry is whatever they chose, and rotating it dodged the limit.
  * It is trusted only when nginx's X-Real-IP shows the connection came from a
  * Cloudflare edge, so without Cloudflare in front a forged header changes
- * nothing.
+ * nothing. When X-Real-IP is present from a non-Cloudflare proxy, trust it over
+ * X-Forwarded-For; only fall back to the rightmost X-Forwarded-For hop when
+ * X-Real-IP is absent.
  */
 export function clientIp(headers: Headers): string | null {
-  const cloudflare = headers.get('cf-connecting-ip');
-  const edge = headers.get('x-real-ip');
-  if (cloudflare && edge && isCloudflareIp(edge)) return cloudflare.trim();
+  const edge = headers.get('x-real-ip')?.trim();
+  const cloudflare = headers.get('cf-connecting-ip')?.trim();
+  if (cloudflare && edge && isCloudflareIp(edge)) return cloudflare;
+  if (edge && !isCloudflareIp(edge)) return edge;
   const forwarded = headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]?.trim() ?? null;
-  return headers.get('x-real-ip');
+  if (forwarded) {
+    const hops = forwarded
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    return hops.at(-1) ?? null;
+  }
+  return edge || null;
 }

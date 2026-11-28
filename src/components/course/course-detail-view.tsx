@@ -16,17 +16,13 @@ import { ButtonLink } from '@/components/ui/button';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { resolveThumbnail } from '@/lib/cms/media';
 import type { CourseDetail } from '@/lib/cms/repositories/course';
+import { formatFee } from '@/lib/format';
 import { CourseSpecialisationsExplorer } from './course-specialisations-explorer';
-
-/** Rupees, in Indian digit grouping, with no trailing decimals. */
-function formatFee(value: number | null): string | null {
-  if (value === null || !Number.isFinite(value)) return null;
-  return `₹${Math.round(value).toLocaleString('en-IN')}`;
-}
 
 export function CourseDetailView({ course }: { course: CourseDetail }) {
   const icon = resolveThumbnail(course.icon, 96, course.name);
   const lede = blocksToText(course.short_description).trim();
+  const applyHref = `/common-application-form?course=${encodeURIComponent(course.slug)}`;
 
   const fees = course.programs
     .map((program) => program.fee)
@@ -36,10 +32,9 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
   const high = fees.length ? formatFee(fees[fees.length - 1]) : null;
   const band = low && high ? (low === high ? low : `${low} – ${high}`) : null;
 
-
   return (
     <div className="min-h-screen bg-ink-50/50 pb-16">
-      {/* 1. HERO SECTION: High-Impact Visual Branding */}
+      {/* 1. HERO SECTION: Agrishodh AgriTech Campus Visual Branding */}
       <section className="relative isolate overflow-hidden surface-inverse bg-brand-800 text-white pb-12 pt-6 sm:pb-16 sm:pt-8 lg:pb-20 lg:pt-10">
         {/* Subtle Ambient Radial Lighting */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -64,7 +59,7 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">
               {/* Trust Badge */}
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-500/10 px-3.5 py-1 text-xs font-bold text-white backdrop-blur-md">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-300/30 bg-brand-700/40 px-3.5 py-1 text-xs font-bold text-white backdrop-blur-md">
                 <ShieldCheck className="size-4 text-white" />
                 <span>Explore programmes. Compare your options.</span>
               </div>
@@ -105,7 +100,7 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
                       </span>
                     ) : null}
                     {course.stream ? (
-                      <span className="inline-flex items-center rounded-full bg-gold-500/20 px-3 py-0.5 text-xs font-bold text-white backdrop-blur-xs ring-1 ring-gold-400/30">
+                      <span className="inline-flex items-center rounded-full bg-brand-600/40 px-3 py-0.5 text-xs font-bold text-white backdrop-blur-xs ring-1 ring-brand-300/40">
                         {course.stream.name}
                       </span>
                     ) : null}
@@ -123,9 +118,9 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
               {/* CTAs */}
               <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
                 <ButtonLink
-                  href="/common-application-form"
+                  href={applyHref}
                   variant="outline"
-                  className="max-w-full whitespace-normal rounded-xl px-5 py-3 text-sm font-medium shadow-lg shadow-gold-500/20 hover:scale-[1.02] sm:text-sm"
+                  className="max-w-full whitespace-normal rounded-xl px-5 py-3 text-sm font-medium shadow-lg shadow-brand-950/20 hover:scale-[1.02] sm:text-sm"
                 >
                   <Sparkles className="size-4" />
                   Get admission guidance
@@ -231,7 +226,7 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
       </section>
 
       {/* 3. MAIN INTERACTIVE SPECIALISATIONS EXPLORER */}
-      <main id="specialisations-grid" className="container-page py-12 sm:py-16">
+      <section id="specialisations-grid" className="container-page py-12 sm:py-16">
         <div className="mb-6">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-3xs font-medium uppercase tracking-wider text-brand-800">
@@ -254,14 +249,14 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
           courseSlug={course.slug}
           programs={course.programs}
         />
-      </main>
+      </section>
 
       {/* 4. ADMISSION STEPS BANNER */}
       <section className="container-page pb-10">
         <div className="rounded-3xl border border-brand-200/80 bg-brand-800 p-6 text-white shadow-xl sm:p-8 lg:p-10">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <span className="rounded-full bg-gold-500/20 px-3 py-1 text-3xs font-medium uppercase tracking-wider text-white border border-gold-400/30">
+              <span className="rounded-full bg-white/15 px-3 py-1 text-3xs font-medium uppercase tracking-wider text-white border border-white/25">
                 Simple 3-Step Process
               </span>
               <h3 className="mt-3 font-display text-xl font-medium sm:text-2xl lg:text-3xl">
@@ -274,9 +269,9 @@ export function CourseDetailView({ course }: { course: CourseDetail }) {
 
             <div className="flex shrink-0 items-center gap-3">
               <ButtonLink
-                href="/common-application-form"
+                href={applyHref}
                 variant="inverse"
-                className="max-w-full whitespace-normal rounded-xl px-5 py-3 text-sm font-medium shadow-lg shadow-gold-400/20 hover:scale-105 sm:text-sm"
+                className="max-w-full whitespace-normal rounded-xl px-5 py-3 text-sm font-medium shadow-lg shadow-brand-950/20 hover:scale-105 sm:text-sm"
               >
                 Start an enquiry →
               </ButtonLink>

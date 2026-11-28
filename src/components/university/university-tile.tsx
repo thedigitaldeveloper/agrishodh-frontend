@@ -1,17 +1,22 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { MapPin, CheckCircle2, Award, Star, ArrowRight, Building2 } from 'lucide-react';
+import { MapPin, CheckCircle2, Award, Star, ArrowRight } from 'lucide-react';
 
 import { resolveThumbnail } from '@/lib/cms/media';
 import type { UniversityCard as University } from '@/lib/cms/repositories/university';
 
 export function UniversityTile({ university }: { university: University }) {
   const href = `/university/${university.slug}`;
-  const logo = resolveThumbnail(university.logo, 96, university.name);
+  const logo = resolveThumbnail(university.card_logo || university.logo, 96, university.name);
   const location = [university.city, university.state].filter(Boolean).join(', ');
-  const established = university.establish?.slice(0, 4);
+  const established = university.established_year
+    ? String(university.established_year)
+    : university.establish?.slice(0, 4);
+  const topApproval = university.approvals?.[0]?.name;
   const ranking = university.rankings?.[0]?.name;
   const approvals = university.approvals?.slice(0, 2) ?? [];
+  const rating = university.rating == null ? null : Number(university.rating);
+  const validRating = rating !== null && Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : null;
 
   return (
     <article className="group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-ink-200/90 bg-white p-4 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-400 hover:shadow-card-hover sm:p-5">
@@ -22,9 +27,10 @@ export function UniversityTile({ university }: { university: University }) {
             {logo ? (
               <Image
                 src={logo.src}
-                alt={logo.alt}
+                alt=""
                 width={logo.width ?? 56}
                 height={logo.height ?? 56}
+                unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(logo.src)}
                 className="size-full object-contain"
               />
             ) : (
@@ -38,10 +44,12 @@ export function UniversityTile({ university }: { university: University }) {
           </div>
 
           <div className="flex flex-col items-end gap-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] sm:text-2xs font-semibold text-emerald-700 ring-1 ring-emerald-200/60 ring-inset">
-              <CheckCircle2 className="size-2.5 sm:size-3 text-emerald-600" />
-              <span>ICAR / SAU</span>
-            </span>
+            {topApproval ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] sm:text-2xs font-semibold text-emerald-700 ring-1 ring-emerald-200/60 ring-inset">
+                <CheckCircle2 className="size-2.5 sm:size-3 text-emerald-600" />
+                <span className="max-w-[90px] sm:max-w-[110px] truncate">{topApproval}</span>
+              </span>
+            ) : null}
 
             {ranking ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-gold-50 px-2 py-0.5 text-[10px] sm:text-2xs font-semibold text-gold-800 ring-1 ring-gold-200/60 ring-inset">
@@ -89,10 +97,10 @@ export function UniversityTile({ university }: { university: University }) {
               {appr.name}
             </span>
           ))}
-          {university.rating ? (
+          {validRating !== null ? (
             <span className="ml-auto shrink-0 inline-flex items-center gap-0.5 text-[10px] sm:text-2xs font-bold text-amber-600">
               <Star className="size-2.5 sm:size-3 fill-amber-400 text-amber-400" />
-              {university.rating.toFixed(1)}
+              {validRating.toFixed(1)}
             </span>
           ) : null}
         </div>

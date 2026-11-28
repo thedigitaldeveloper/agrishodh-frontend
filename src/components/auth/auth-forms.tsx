@@ -91,6 +91,8 @@ export function LoginForm({ next }: { next?: string }) {
 export function RegisterForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(register, IDLE);
   const invalid = (field: string) => state.invalid?.includes(field);
+  const [consent, setConsent] = useState(false);
+  const [counsellingConsent, setCounsellingConsent] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({
     username: '',
     email: '',
@@ -204,6 +206,8 @@ export function RegisterForm({ next }: { next?: string }) {
         <input
           type="checkbox"
           name="consent"
+          checked={consent}
+          onChange={(event) => setConsent(event.target.checked)}
           required
           aria-invalid={invalid('consent')}
         />
@@ -213,7 +217,12 @@ export function RegisterForm({ next }: { next?: string }) {
         </span>
       </label>
       <label className="rs-consent">
-        <input type="checkbox" name="counselling_consent" />
+        <input
+          type="checkbox"
+          name="counselling_consent"
+          checked={counsellingConsent}
+          onChange={(event) => setCounsellingConsent(event.target.checked)}
+        />
         <span>
           I would also like {BRAND.name} to contact me for admission guidance.
           (Optional)

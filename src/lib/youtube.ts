@@ -15,15 +15,19 @@ export function youtubeId(raw: string | null | undefined): string | null {
 
   let url: URL;
   try {
-    url = new URL(value.startsWith('http') ? value : `https://${value}`);
+    url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
   } catch {
     return null;
   }
 
-  const host = url.hostname.replace(/^www\./, '');
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
   if (host === 'youtu.be') {
-    const id = url.pathname.slice(1);
-    return ID.test(id) ? id : null;
+    const parts = url.pathname.split('/').filter(Boolean);
+    return parts.length === 1 && ID.test(parts[0]) ? parts[0] : null;
   }
   if (host !== 'youtube.com' && host !== 'youtube-nocookie.com' && host !== 'm.youtube.com') {
     return null;
@@ -32,9 +36,12 @@ export function youtubeId(raw: string | null | undefined): string | null {
   const param = url.searchParams.get('v');
   if (param && ID.test(param)) return param;
 
-  // /embed/ID, /shorts/ID, /live/ID
-  const segment = url.pathname.split('/').filter(Boolean).at(-1) ?? '';
-  return ID.test(segment) ? segment : null;
+  // /embed/ID, /shorts/ID, /live/ID, /v/ID
+  const [kind, segment] = url.pathname.split('/').filter(Boolean);
+  if (kind && ['embed', 'shorts', 'live', 'v'].includes(kind.toLowerCase()) && segment && ID.test(segment)) {
+    return segment;
+  }
+  return null;
 }
 
 /** Embed URL for a click-to-play player: the user has already asked for it. */

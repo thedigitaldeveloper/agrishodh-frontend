@@ -108,7 +108,7 @@ export const isTableNode = (node: { type: string }): node is TableNode => node.t
  * transcript of it.
  */
 export function blocksToText(content: BlocksContent | null | undefined): string {
-  if (!content?.length) return '';
+  if (!Array.isArray(content) || !content.length) return '';
 
   return content
     .map(blockText)
@@ -119,19 +119,22 @@ export function blocksToText(content: BlocksContent | null | undefined): string 
 }
 
 function blockText(node: BlockNode): string {
+  if (!node || typeof node !== 'object') return '';
   switch (node.type) {
     case 'paragraph':
     case 'heading':
     case 'quote':
-      return inlineText(node.children);
+      return inlineText(node.children ?? []);
     case 'code':
-      return node.children.map((child) => child.text).join('');
+      return (node.children ?? []).map((child) => child?.text ?? '').join('');
     case 'list':
       return listText(node);
     case 'table':
       return [
-        ...(node.headers ? node.headers.map((h) => inlineText(h.children)) : []),
-        ...node.rows.flatMap((r) => r.map((c) => inlineText(c.children))),
+        ...(Array.isArray(node.headers) ? node.headers.map((h) => inlineText(h?.children ?? [])) : []),
+        ...(Array.isArray(node.rows)
+          ? node.rows.flatMap((r) => (Array.isArray(r) ? r.map((c) => inlineText(c?.children ?? [])) : []))
+          : []),
       ].join(' ');
     default:
       // An image is the only node carrying no words of its own — its alt text
@@ -142,19 +145,23 @@ function blockText(node: BlockNode): string {
 
 /** Items joined on a space: a list read aloud is a sequence, not one word. */
 function listText(node: ListNode): string {
-  return node.children
+  return (node.children ?? [])
     .map((child) => (isListNode(child) ? listText(child) : itemText(child)))
     .join(' ');
 }
 
 function itemText(node: ListItemNode): string {
-  return node.children
+  return (node.children ?? [])
     .map((child) => (isListNode(child) ? listText(child) : inlineText([child])))
     .join('');
 }
 
 function inlineText(nodes: InlineNode[]): string {
+  if (!Array.isArray(nodes)) return '';
   return nodes
-    .map((node) => (isTextNode(node) ? node.text : inlineText(node.children)))
+    .map((node) => {
+      if (!node) return '';
+      return isTextNode(node) ? (node.text ?? '') : inlineText(node.children ?? []);
+    })
     .join('');
 }

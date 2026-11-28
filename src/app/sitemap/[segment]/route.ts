@@ -9,6 +9,7 @@ import { urlSetXml, xmlResponse } from '@/lib/seo/sitemap-xml';
  * underlying read is tagged.
  */
 export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return SITEMAP_SEGMENTS.map((segment) => ({ segment: `${segment}.xml` }));

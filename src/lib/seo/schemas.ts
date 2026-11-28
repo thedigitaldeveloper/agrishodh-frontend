@@ -6,6 +6,7 @@ import type { ExamDetail } from '@/lib/cms/repositories/exam';
 import type { ProgramDetail } from '@/lib/cms/repositories/program';
 import type { QuestionDetail } from '@/lib/cms/repositories/qna';
 import type { ScholarshipDetail } from '@/lib/cms/repositories/scholarship';
+import type { SiteSettings } from '@/lib/cms/repositories/settings';
 import type { UniversityDetail } from '@/lib/cms/repositories/university';
 import { SITE_NAME, SITE_URL } from '@/lib/env';
 
@@ -22,6 +23,13 @@ type Schema = Record<string, unknown>;
 
 const abs = (path: string) => `${SITE_URL}${path}`;
 
+function absMedia(url: string | null | undefined): string | undefined {
+  const resolved = mediaUrl(url);
+  if (!resolved) return undefined;
+  if (resolved.startsWith('http://') || resolved.startsWith('https://')) return resolved;
+  return abs(resolved.startsWith('/') ? resolved : `/${resolved}`);
+}
+
 /** Drops undefined/null/empty members so no empty properties are emitted. */
 function compact(schema: Schema): Schema {
   const out: Schema = {};
@@ -35,24 +43,39 @@ function compact(schema: Schema): Schema {
 
 // --- site-wide -------------------------------------------------------------
 
-export function organizationSchema(): Schema {
+export function organizationSchema(siteSettings?: SiteSettings): Schema {
+  const name = siteSettings?.brandName?.trim() || SITE_NAME;
+  const logo = absMedia(siteSettings?.logoUrl) ?? abs(BRAND.logoPng);
+  const description =
+    siteSettings?.defaultSeo?.metaDescription?.trim() ||
+    siteSettings?.footerTagline?.trim() ||
+    'An agriculture education and admissions platform for comparing programmes, institutions and source-specific admission information in India.';
+  const contactPoint = compact({
+    '@type': 'ContactPoint',
+    email: siteSettings?.contactEmail || undefined,
+    telephone: siteSettings?.contactPhone || undefined,
+    contactType: 'customer support',
+  });
+
   return compact({
     '@type': 'Organization',
     '@id': abs('/#organization'),
-    name: SITE_NAME,
+    name,
     url: SITE_URL,
-    logo: { '@type': 'ImageObject', url: abs(BRAND.logoPng) },
-    description:
-      'An agriculture education and admissions platform for comparing programmes, institutions and source-specific admission information in India.',
+    logo: { '@type': 'ImageObject', url: logo },
+    description,
+    contactPoint: Object.keys(contactPoint).length > 2 ? contactPoint : undefined,
   });
 }
 
-export function websiteSchema(): Schema {
+export function websiteSchema(siteSettings?: SiteSettings): Schema {
+  const name = siteSettings?.brandName?.trim() || SITE_NAME;
+
   return compact({
     '@type': 'WebSite',
     '@id': abs('/#website'),
     url: SITE_URL,
-    name: SITE_NAME,
+    name,
     publisher: { '@id': abs('/#organization') },
     potentialAction: {
       '@type': 'SearchAction',
@@ -104,8 +127,8 @@ export function universitySchema(university: UniversityDetail): Schema {
     name: university.name,
     alternateName: university.full_name,
     url: abs(`/university/${university.slug}`),
-    logo: mediaUrl(university.logo?.url),
-    image: mediaUrl(university.image?.url ?? university.logo?.url),
+    logo: absMedia(university.logo?.url),
+    image: absMedia(university.image?.url ?? university.logo?.url),
     foundingDate: university.establish,
     // Only the fields that are actually populated; an address with nothing but
     // a country is not worth emitting.
@@ -120,15 +143,30 @@ export function universitySchema(university: UniversityDetail): Schema {
   });
 }
 
-export function programSchema(program: ProgramDetail): Schema {
-  const provider = program.universities[0];
+export interface ProgramOfferingSchemaInput {
+  university: Pick<UniversityDetail, 'name' | 'slug'>;
+  fee?: number | null;
+  path?: string;
+}
+
+export function programSchema(
+  program: ProgramDetail,
+  offering?: ProgramOfferingSchemaInput
+): Schema {
+  const provider = offering?.university ?? program.universities[0];
+  const pagePath =
+    offering?.path ??
+    (offering?.university
+      ? `/university/${offering.university.slug}/${program.slug}`
+      : `/${program.slug}`);
+  const resolvedFee = offering ? offering.fee : program.fee;
 
   return compact({
     '@type': 'Course',
-    '@id': abs(`/${program.slug}#course`),
+    '@id': abs(`${pagePath}#course`),
     name: program.name,
     alternateName: program.full_name,
-    url: abs(`/${program.slug}`),
+    url: abs(pagePath),
     description: `${program.name}${program.stream ? ` in ${program.stream.name}` : ''} — fees, duration, eligibility and the universities that offer it.`,
     provider: provider
       ? { '@type': 'CollegeOrUniversity', name: provider.name, url: abs(`/university/${provider.slug}`) }
@@ -146,18 +184,20 @@ export function programSchema(program: ProgramDetail): Schema {
           }),
         ]
       : undefined,
-    offers: program.fee
-      ? {
-          '@type': 'Offer',
-          category: 'Tuition',
-          price: program.fee,
-          priceCurrency: 'INR',
-        }
-      : undefined,
+    offers:
+      resolvedFee !== null && resolvedFee !== undefined
+        ? {
+            '@type': 'Offer',
+            category: 'Tuition',
+            price: resolvedFee,
+            priceCurrency: 'INR',
+          }
+        : undefined,
   });
 }
 
 export function examSchema(exam: ExamDetail): Schema {
+  const body = exam.conducting_body?.trim();
   return compact({
     '@type': 'EducationalOccupationalProgram',
     '@id': abs(`/exams/${exam.slug}#exam`),
@@ -165,7 +205,13 @@ export function examSchema(exam: ExamDetail): Schema {
     alternateName: exam.full_name,
     url: abs(`/exams/${exam.slug}`),
     description: exam.description,
-    provider: { '@id': abs('/#organization') },
+    provider: body
+      ? compact({
+          '@type': 'Organization',
+          name: body,
+          url: exam.official_website?.trim() || undefined,
+        })
+      : undefined,
     applicationStartDate: exam.form_start_date,
     applicationDeadline: exam.form_closing_date,
     educationalProgramMode: exam.exam_mode,
@@ -174,13 +220,20 @@ export function examSchema(exam: ExamDetail): Schema {
 }
 
 export function scholarshipSchema(scholarship: ScholarshipDetail): Schema {
+  const providerName = scholarship.provider?.trim();
   return compact({
     '@type': 'EducationalOccupationalProgram',
     '@id': abs(`/scholarship/${scholarship.slug}#scholarship`),
     name: scholarship.name,
     alternateName: scholarship.full_name,
     url: abs(`/scholarship/${scholarship.slug}`),
-    provider: { '@id': abs('/#organization') },
+    provider: providerName
+      ? compact({
+          '@type': 'Organization',
+          name: providerName,
+          url: scholarship.official_portal?.trim() || undefined,
+        })
+      : undefined,
     offers: { '@type': 'Offer', category: 'Scholarship' },
   });
 }
@@ -192,7 +245,8 @@ const ARTICLE_TYPE: Record<BlogSection, string> = {
 };
 
 export function articleSchema(post: BlogDetail, section: BlogSection): Schema {
-  const image = mediaUrl(post.image?.url ?? post.thumbnail?.url);
+  const image = absMedia(post.image?.url ?? post.thumbnail?.url);
+  const authorName = post.author_name?.trim();
 
   return compact({
     '@type': ARTICLE_TYPE[section],
@@ -202,8 +256,10 @@ export function articleSchema(post: BlogDetail, section: BlogSection): Schema {
     url: abs(`/${section}/${post.slug}`),
     image: image ? [image] : undefined,
     datePublished: post.dateTime ?? post.createdAt,
-    dateModified: post.updatedAt,
-    author: { '@id': abs('/#organization') },
+    dateModified: post.reviewed_at ?? post.updatedAt,
+    author: authorName
+      ? { '@type': 'Person', name: authorName }
+      : { '@id': abs('/#organization') },
     publisher: { '@id': abs('/#organization') },
     mainEntityOfPage: { '@type': 'WebPage', '@id': abs(`/${section}/${post.slug}`) },
   });

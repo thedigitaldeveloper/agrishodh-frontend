@@ -4,6 +4,7 @@ import { ActiveFilters } from '@/components/ui/active-filters';
 import { ButtonLink } from '@/components/ui/button';
 import { CardGrid } from '@/components/ui/card-grid';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 import { FilterPanel } from '@/components/ui/filter-panel';
 import { ListSearch } from '@/components/ui/list-search';
 import { PageHeader } from '@/components/ui/page-header';
@@ -23,6 +24,8 @@ import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema } from '@/lib/seo/schemas';
 
 const BASE = '/universities';
+
+const ALLOWED_SORTS = new Set(['position:asc', 'name:asc', 'rating:desc']);
 
 const CRUMBS = [
   { name: 'Home', path: '/' },
@@ -47,12 +50,13 @@ export default async function UniversitiesPage({
   const stream = one(params.stream);
   const ownership = one(params.ownership);
   const approval = one(params.approval);
-  const sort = one(params.sort) ?? 'position:asc';
+  const requestedSort = one(params.sort);
+  const sort = requestedSort && ALLOWED_SORTS.has(requestedSort) ? requestedSort : 'position:asc';
 
   const typed = one(params.q)?.trim() ?? '';
   const query = typed.length >= 2 ? typed : undefined;
 
-  const [{ universities, pagination }, streams, ownershipTypes, approvals] = await Promise.all([
+  const [{ universities, pagination, error: cmsError }, streams, ownershipTypes, approvals] = await Promise.all([
     listUniversities({
       page,
       stream,
@@ -106,10 +110,11 @@ export default async function UniversitiesPage({
   const focus =
     facets.length === 1 && facets[0].param === 'stream' ? ` in ${facets[0].display}` : '';
 
-  const description =
-    `${pagination.total} verified ${pagination.total === 1 ? 'university' : 'universities'}` +
-    `${focus}${query ? ` matching “${query}”` : ''}` +
-    ', compared on fees, approvals, rankings and outcomes.';
+  const description = cmsError
+    ? 'The university directory is temporarily unavailable. Please try again in a moment.'
+    : `${pagination.total} verified ${pagination.total === 1 ? 'university' : 'universities'}` +
+      `${focus}${query ? ` matching “${query}”` : ''}` +
+      ', compared on fees, approvals, rankings and outcomes.';
 
   return (
     <div className="container-page rs-listing rs-university-listing">
@@ -119,12 +124,16 @@ export default async function UniversitiesPage({
         title="Universities in India"
         description={description}
         crumbs={CRUMBS}
-        count={{
-          total: pagination.total,
-          page: pagination.page,
-          pageSize: pagination.pageSize,
-          noun: ['university', 'universities'],
-        }}
+        count={
+          cmsError
+            ? undefined
+            : {
+                total: pagination.total,
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                noun: ['university', 'universities'],
+              }
+        }
       >
         <ActiveFilters basePath={BASE} current={params} applied={applied} />
       </PageHeader>
@@ -168,7 +177,13 @@ export default async function UniversitiesPage({
             className="mt-0 mb-6"
           />
 
-          {universities.length > 0 ? (
+          {cmsError ? (
+            <ErrorState
+              headingLevel={2}
+              title="Unable to load universities"
+              description="The university directory could not be loaded right now. Please try again shortly."
+            />
+          ) : universities.length > 0 ? (
             <CardGrid
               items={universities}
               getKey={(university) => university.documentId}
@@ -229,12 +244,14 @@ export default async function UniversitiesPage({
             />
           )}
 
-          <Pagination
-            basePath={BASE}
-            page={pagination.page}
-            pageCount={pagination.pageCount}
-            current={params}
-          />
+          {!cmsError && (
+            <Pagination
+              basePath={BASE}
+              page={pagination.page}
+              pageCount={pagination.pageCount}
+              current={params}
+            />
+          )}
         </div>
       </div>
     </div>

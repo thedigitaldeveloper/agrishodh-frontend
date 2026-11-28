@@ -27,7 +27,7 @@ export function ForgotPasswordForm() {
       </button>
     </> : null}
     <Result state={state} />
-    <p className="rs-auth-alternative"><Link href="/login">Back to sign in</Link></p>
+    <p className="rs-auth-alternative"><Link href="/login" className="inline-flex min-h-11 items-center">Back to sign in</Link></p>
   </form>;
 }
 
@@ -60,7 +60,7 @@ export function ResetPasswordForm({ action }: { action: (previous: FormState, fo
       </button>
     </> : null}
     <Result state={state} />
-    {state.status === 'success' ? <p className="rs-auth-alternative"><Link href="/login">Sign in</Link></p>
-      : <p className="rs-auth-alternative"><Link href="/forgot-password">Request a new reset link</Link></p>}
+    {state.status === 'success' ? <p className="rs-auth-alternative"><Link href="/login" className="inline-flex min-h-11 items-center">Sign in</Link></p>
+      : <p className="rs-auth-alternative"><Link href="/forgot-password" className="inline-flex min-h-11 items-center">Request a new reset link</Link></p>}
   </form>;
 }

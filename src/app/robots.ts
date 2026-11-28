@@ -8,7 +8,8 @@ import { SITE_URL } from '@/lib/env';
  * all. Indexing is therefore allowed only when the canonical origin is the one
  * this build is serving.
  */
-const isIndexingAllowed = process.env.SITE_INDEXING_ENABLED !== 'false';
+const isIndexingAllowed =
+  process.env.SITE_INDEXING_ENABLED?.trim().toLowerCase() === 'true';
 
 export default function robots(): MetadataRoute.Robots {
   if (!isIndexingAllowed) {
@@ -28,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
           // Comparison URLs are combinatorial; the underlying pages are indexed.
           '/compare',
           // Nothing user-facing lives under the API.
-          '/api/', '/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/design-preview',
+          '/api/', '/login', '/register', '/forgot-password', '/reset-password', '/dashboard', '/static-listing/',
         ],
       },
     ],

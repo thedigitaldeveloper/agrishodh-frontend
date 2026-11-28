@@ -1,4 +1,5 @@
-import { cmsCollection, cmsFetch, cmsFetchOptional, searchTerm, type CmsQuery } from '../client';
+import { CmsError, cmsCollection, cmsFetch, cmsFetchOptional, searchTerm, type CmsQuery } from '../client';
+import { markCmsFailure } from '../health';
 import { collectionTag, entryTag } from '../tags';
 import type { Media, Pagination, Seo, StrapiEntry } from '../types';
 export { offeringHref, universityHref } from '../paths';
@@ -129,20 +130,49 @@ const DEFAULT_PAGE_SIZE = 24;
 
 function buildFilters(params: UniversityListParams): CmsQuery['filters'] {
   const filters: Record<string, unknown> = {};
+  const andClauses: Record<string, unknown>[] = [];
 
   if (params.stream) filters.streams = { slug: { $eq: params.stream } };
   if (params.ownership) filters.ownership_type = { slug: { $eq: params.ownership } };
   if (params.approval) filters.approvals = { slug: { $eq: params.approval } };
-  if (params.state) filters.state = { $eqi: params.state };
+  if (params.state) {
+    const rawState = params.state.trim();
+    const stateVariants = [
+      ...new Set(
+        [
+          rawState,
+          rawState.replace(/\band\b/gi, '&'),
+          rawState.replace(/\s*&\s*/g, ' and '),
+        ]
+          .map((value) => value.replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+      ),
+    ];
+    if (stateVariants.length > 1) {
+      andClauses.push({
+        $or: stateVariants.map((variant) => ({ state: { $eqi: variant } })),
+      });
+    } else if (stateVariants.length === 1) {
+      filters.state = { $eqi: stateVariants[0] };
+    }
+  }
   if (params.city) filters.city = { $eqi: params.city };
 
   const term = searchTerm(params.search);
   if (term) {
-    filters.$or = [
-      { name: { $containsi: term } },
-      { full_name: { $containsi: term } },
-      { short_mark: { $containsi: term } },
-    ];
+    andClauses.push({
+      $or: [
+        { name: { $containsi: term } },
+        { full_name: { $containsi: term } },
+        { short_mark: { $containsi: term } },
+      ],
+    });
+  }
+
+  if (andClauses.length === 1) {
+    Object.assign(filters, andClauses[0]);
+  } else if (andClauses.length > 1) {
+    filters.$and = andClauses;
   }
 
   return filters;
@@ -151,6 +181,7 @@ function buildFilters(params: UniversityListParams): CmsQuery['filters'] {
 export async function listUniversities(params: UniversityListParams = {}): Promise<{
   universities: UniversityCard[];
   pagination: Pagination;
+  error?: boolean;
 }> {
   const term = searchTerm(params.search);
   const page = Math.max(1, params.page ?? 1);
@@ -184,12 +215,14 @@ export async function listUniversities(params: UniversityListParams = {}): Promi
       },
     };
   } catch (err) {
+    markCmsFailure();
     if (!(err && typeof err === 'object' && 'status' in err && err.status === 503)) {
       console.warn('[cms] listUniversities failed:', (err as Error).message);
     }
     return {
       universities: [],
       pagination: { page, pageSize, pageCount: 1, total: 0 },
+      error: true,
     };
   }
 }
@@ -208,10 +241,22 @@ export async function getUniversityBySlug(slug: string): Promise<UniversityDetai
     );
     return json.data ?? null;
   } catch (error) {
-    if (!(error instanceof Error && 'status' in error && (error.status === 404 || error.status === 503))) {
+    const status =
+      error instanceof CmsError
+        ? error.status
+        : error && typeof error === 'object' && 'status' in error
+          ? Number((error as { status: unknown }).status)
+          : undefined;
+
+    if (status === 404) {
+      return null;
+    }
+
+    markCmsFailure();
+    if (status !== 503) {
       console.warn('[cms] getUniversityBySlug failed:', (error as Error).message);
     }
-    return null;
+    throw error;
   }
 }
 

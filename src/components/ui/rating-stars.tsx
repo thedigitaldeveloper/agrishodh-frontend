@@ -22,7 +22,8 @@ export function RatingStars({
   showValue?: boolean;
   className?: string;
 }) {
-  const clamped = Math.max(0, Math.min(5, value));
+  const numeric = Number.isFinite(value) ? value : 0;
+  const clamped = Math.max(0, Math.min(5, numeric));
   const inverse = tone === 'inverse';
 
   return (

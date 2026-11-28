@@ -12,10 +12,19 @@ interface LeadsDataTableProps {
   query: LeadsQuery;
   pageCount: number;
 }
-const fieldClass = 'min-h-11 rounded-lg border border-ink-250 bg-white px-3 text-sm text-ink-800 focus-visible:outline-2 focus-visible:outline-brand-800';
+const fieldClass = 'min-h-11 rounded-lg border border-ink-300 bg-white px-3 text-sm text-ink-800 focus-visible:outline-2 focus-visible:outline-brand-800';
 function dateLabel(value: string) {
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Not recorded';
+  return Number.isFinite(date.getTime())
+    ? date.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Kolkata',
+      })
+    : 'Not recorded';
 }
 function sourceLabel(lead: LeadEnquiry) {
   if (lead.source === 'counselling' && lead.message?.includes('[STUDENT REGISTRATION]')) return 'Registration enquiry';
@@ -24,20 +33,37 @@ function sourceLabel(lead: LeadEnquiry) {
 export function LeadsDataTable({ initialLeads, totalCount, query, pageCount }: LeadsDataTableProps) {
   const [selectedLead, setSelectedLead] = useState<LeadEnquiry | null>(null);
   const [notice, setNotice] = useState('');
+  const [dialogNotice, setDialogNotice] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (selectedLead && !dialog.current?.open) dialog.current?.showModal();
     if (!selectedLead && dialog.current?.open) dialog.current.close();
   }, [selectedLead]);
-  async function copyLead(lead: LeadEnquiry) {
+  async function copyLead(lead: LeadEnquiry, fromDialog = false) {
     const text = `Name: ${lead.name}\nPhone: ${lead.phone}\nEmail: ${lead.email}\nProgramme: ${lead.program || 'Not specified'}\nUniversity: ${lead.university || 'Not specified'}\nDetails: ${lead.message || ''}`;
-    try { await navigator.clipboard.writeText(text); setNotice('Lead details copied.'); }
-    catch { setNotice('Could not copy. You can select the details in the lead dialog.'); }
+    try {
+      await navigator.clipboard.writeText(text);
+      const message = 'Lead details copied.';
+      setNotice(message);
+      if (fromDialog) setDialogNotice(message);
+    } catch {
+      const message = 'Could not copy. You can select the details in the lead dialog.';
+      setNotice(message);
+      if (fromDialog) setDialogNotice(message);
+    }
+  }
+  function openLead(lead: LeadEnquiry) {
+    setDialogNotice('');
+    setSelectedLead(lead);
+  }
+  function closeDialog() {
+    setDialogNotice('');
+    setSelectedLead(null);
   }
   function pageLink(label: string, page: number, disabled: boolean) {
     return disabled
       ? <span aria-disabled="true" className="inline-flex min-h-11 items-center rounded-lg border border-ink-200 px-3 text-ink-400">{label}</span>
-      : <Link href={leadsHref(query, { page })} prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-ink-250 bg-white px-3 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-800">{label}</Link>;
+      : <Link href={leadsHref(query, { page })} prefetch={false} className="inline-flex min-h-11 items-center rounded-lg border border-ink-300 bg-white px-3 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-800">{label}</Link>;
   }
   return <div className="space-y-4">
     <form action="/dashboard/leads" method="get" className="grid grid-cols-1 gap-3 rounded-xl border border-ink-200 bg-white p-4 sm:flex sm:flex-wrap sm:items-end">
@@ -69,9 +95,9 @@ export function LeadsDataTable({ initialLeads, totalCount, query, pageCount }: L
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">Lead enquiries, page {query.page} of {pageCount}. Search and export include every matching record.</caption>
           <thead className="border-b border-ink-200 bg-ink-50 text-ink-700"><tr>{['Student', 'Phone', 'Programme / university', 'Email', 'Source', 'Submitted', 'Actions'].map(label => <th scope="col" key={label} className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead>
-          <tbody className="divide-y divide-ink-150 text-ink-800">
+          <tbody className="divide-y divide-ink-200 text-ink-800">
             {initialLeads.map(lead => <tr key={lead.id} className="hover:bg-brand-50/30">
-              <td className="px-4 py-2"><button type="button" className="min-h-11 text-left font-semibold text-brand-800 hover:underline" onClick={() => setSelectedLead(lead)} aria-label={`View enquiry from ${lead.name}`}>{lead.name}</button><small className="block text-ink-600">{[lead.city, lead.state].filter(Boolean).join(', ')}</small></td>
+              <td className="px-4 py-2"><button type="button" className="min-h-11 text-left font-semibold text-brand-800 hover:underline" onClick={() => openLead(lead)} aria-label={`View enquiry from ${lead.name}`}>{lead.name}</button><small className="block text-ink-600">{[lead.city, lead.state].filter(Boolean).join(', ')}</small></td>
               <td className="px-4 py-2 whitespace-nowrap">{lead.phone ? <a href={`tel:${lead.phone}`} className="inline-flex min-h-11 items-center hover:underline">{lead.phone}</a> : '—'}</td>
               <td className="min-w-48 px-4 py-3">{lead.program || 'Not specified'}{lead.university ? <small className="mt-1 block text-ink-600">{lead.university}</small> : null}</td>
               <td className="px-4 py-2">{lead.email ? <a href={`mailto:${lead.email}`} className="inline-flex min-h-11 items-center break-all hover:underline">{lead.email}</a> : '—'}</td>
@@ -79,7 +105,7 @@ export function LeadsDataTable({ initialLeads, totalCount, query, pageCount }: L
               <td className="px-4 py-2"><div className="flex items-center gap-1">
                 {leadWhatsApp(lead.phone) ? <a href={leadWhatsApp(lead.phone)} target="_blank" rel="noopener noreferrer" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-brand-800 hover:bg-brand-50" aria-label={`WhatsApp ${lead.name}`}><Phone size={17} aria-hidden="true" /></a> : null}
                 <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-brand-50" aria-label={`Copy enquiry from ${lead.name}`} onClick={() => copyLead(lead)}><Copy size={17} aria-hidden="true" /></button>
-                <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-brand-50" aria-label={`View details for ${lead.name}`} onClick={() => setSelectedLead(lead)}><Eye size={17} aria-hidden="true" /></button>
+                <button type="button" className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-brand-50" aria-label={`View details for ${lead.name}`} onClick={() => openLead(lead)}><Eye size={17} aria-hidden="true" /></button>
               </div></td>
             </tr>)}
             {!initialLeads.length ? <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-600">No matching leads. Try changing your filters.</td></tr> : null}
@@ -91,14 +117,25 @@ export function LeadsDataTable({ initialLeads, totalCount, query, pageCount }: L
         <nav aria-label="Lead pages" className="flex flex-wrap items-center gap-2">{pageLink('First', 1, query.page <= 1)}{pageLink('Previous', query.page - 1, query.page <= 1)}<span>Page {query.page} of {pageCount}</span>{pageLink('Next', query.page + 1, query.page >= pageCount)}{pageLink('Last', pageCount, query.page >= pageCount)}</nav>
       </div>
     </div>
-    <dialog ref={dialog} onClose={() => setSelectedLead(null)} aria-labelledby="lead-dialog-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-2xl border border-ink-200 bg-white p-6 text-ink-800 shadow-xl backdrop:bg-ink-950/50">
-      {selectedLead ? <>
+    <dialog
+      ref={dialog}
+      onClose={closeDialog}
+      onClick={(event) => {
+        if (event.target === dialog.current) dialog.current?.close();
+      }}
+      aria-labelledby="lead-dialog-title"
+      className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-2xl border border-ink-200 bg-white p-0 text-ink-800 shadow-xl backdrop:bg-ink-950/50"
+    >
+      {selectedLead ? <div className="p-6">
         <div className="flex items-center justify-between gap-3"><h2 id="lead-dialog-title" className="text-xl font-semibold">{selectedLead.name}</h2><button type="button" aria-label="Close enquiry details" className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-ink-100" onClick={() => dialog.current?.close()}><X size={20} /></button></div>
         <p className="mt-1 text-sm text-ink-600">{sourceLabel(selectedLead)} · {dateLabel(selectedLead.created_at)}</p>
         <dl className="mt-5 grid gap-4 text-sm">{([['Phone', selectedLead.phone], ['Email', selectedLead.email], ['Programme', selectedLead.program], ['University', selectedLead.university], ['Location', [selectedLead.city, selectedLead.state].filter(Boolean).join(', ')], ['Status', selectedLead.status]] as const).map(([label, value]) => <div key={label}><dt className="font-semibold text-ink-600">{label}</dt><dd className="mt-1 break-words">{value || 'Not specified'}</dd></div>)}</dl>
         <h3 className="mt-5 font-semibold">Enquiry details</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">{selectedLead.message || 'No additional details.'}</p>
-        <button type="button" className="rs-button mt-5" onClick={() => copyLead(selectedLead)}><Copy size={16} aria-hidden="true" /> Copy details</button>
-      </> : null}
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <button type="button" className="rs-button" onClick={() => copyLead(selectedLead, true)}><Copy size={16} aria-hidden="true" /> Copy details</button>
+          {dialogNotice ? <p role="status" className="text-sm font-medium text-brand-800">{dialogNotice}</p> : null}
+        </div>
+      </div> : null}
     </dialog>
   </div>;
 }

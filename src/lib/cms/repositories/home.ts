@@ -3,13 +3,13 @@ import type {
   HeroMedia,
   HeroPicture,
   HeroSlide,
-} from '@/components/home/hero-carousel';
+} from '@/components/agrico/home-data';
 import { isCustomSection, type CustomSectionBlock } from '@/components/cms/custom-section';
 import { isHtmlSection, type HtmlSectionBlock } from '@/components/cms/html-section';
 import { resolveLink } from '@/lib/links';
 import { youtubeId, youtubeThumbnail } from '@/lib/youtube';
 import { cmsFetchOptional, cmsSingle } from '../client';
-import { mediaUrl, resolveImage } from '../media';
+import { mediaUrl, resolveImage, type ResolvedImage } from '../media';
 import { collectionTag } from '../tags';
 import type { Media, Seo } from '../types';
 import type { ProgramCard } from './program';
@@ -210,6 +210,7 @@ export interface PathwaySectionConfig {
   eyebrow?: string;
   heading?: string;
   note?: string;
+  columns?: string[];
   programmeSlugs?: string[];
 }
 
@@ -244,6 +245,10 @@ export interface DetailDefaultsConfig {
   admissionSteps?: Array<{ title: string; description: string }>;
   programmeFaqs?: Array<{ question: string; answer: string }>;
   universityFaqs?: Array<{ question: string; answer: string }>;
+  programmeChecklistHeading?: string;
+  programmeChecklistDescription?: string;
+  universityChecklistItems?: string[];
+  comparisonNote?: string;
 }
 
 /** The component as Strapi returns it — snake_case, every field nullable. */
@@ -393,6 +398,9 @@ interface HomeEntry {
     eyebrow?: string | null; heading?: string | null; description?: string | null; image?: Media | null;
   }) | null;
   service_links?: Array<{ title?: string | null; description?: string | null; href?: string | null; icon_name?: string | null }> | null;
+  services_eyebrow?: string | null;
+  learning_photo?: Media | null;
+  guidance_illustration?: Media | null;
   programs_header?: SectionHeaderEntry | null;
   news_header?: SectionHeaderEntry | null;
   section_visibility?: Record<string, unknown> | null;
@@ -450,6 +458,9 @@ export interface HomePageData {
   comparisonUniversities: Array<{ documentId: string; name: string; slug: string }>;
   spotlightOffering: HomeSpotlightSelection | null;
   serviceLinks: HomeServiceLink[];
+  servicesEyebrow?: string;
+  learningPhoto?: ResolvedImage | null;
+  guidanceIllustration?: ResolvedImage | null;
   programsHeader: SectionHeaderConfig | null;
   newsHeader: SectionHeaderConfig | null;
   sectionVisibility: Record<string, boolean>;
@@ -565,7 +576,8 @@ function parseLearningSection(val: unknown): LearningSectionConfig | null {
       })
     : undefined;
   const ctaLabel = asStr(rec.ctaLabel) ?? asStr(rec.cta_label);
-  const photoUrl = mediaUrl(asStr(rec.photoUrl) ?? asStr(rec.photo_url)) ?? undefined;
+  const rawPhotoUrl = mediaUrl(asStr(rec.photoUrl) ?? asStr(rec.photo_url)) ?? undefined;
+  const photoUrl = rawPhotoUrl?.replace(/^\/images\/agrico\//, '/images/agrishodh/');
   const photoAlt = asStr(rec.photoAlt) ?? asStr(rec.photo_alt);
   return {
     eyebrow: asStr(rec.eyebrow),
@@ -640,6 +652,17 @@ function parseAdmissionsSection(val: unknown): AdmissionsSectionConfig | null {
 function parsePathwaySection(val: unknown): PathwaySectionConfig | null {
   const rec = asRecord(val);
   if (!rec) return null;
+  const columns = Array.isArray(rec.columns)
+    ? rec.columns.flatMap((col) => {
+        if (typeof col === 'string') {
+          const trimmed = col.trim();
+          return trimmed ? [trimmed] : [];
+        }
+        const cRec = asRecord(col);
+        const label = asStr(cRec?.label) ?? asStr(cRec?.title);
+        return label ? [label] : [];
+      })
+    : undefined;
   const programmeSlugs = Array.isArray(rec.programmeSlugs)
     ? rec.programmeSlugs.filter((s): s is string => typeof s === 'string' && Boolean(s.trim())).map((s) => s.trim())
     : undefined;
@@ -647,6 +670,7 @@ function parsePathwaySection(val: unknown): PathwaySectionConfig | null {
     eyebrow: asStr(rec.eyebrow),
     heading: asStr(rec.heading),
     note: asStr(rec.note),
+    columns: columns && columns.length > 0 ? columns : undefined,
     programmeSlugs,
   };
 }
@@ -719,10 +743,28 @@ function parseDetailDefaults(val: unknown): DetailDefaultsConfig | null {
         return title && description ? [{ title, description }] : [];
       })
     : undefined;
+  const rawChecklist =
+    rec.universityChecklistItems ??
+    rec.university_checklist_items ??
+    rec.universityShortlistChecklist;
+  const universityChecklistItems = Array.isArray(rawChecklist)
+    ? rawChecklist
+        .filter((item): item is string => typeof item === 'string' && Boolean(item.trim()))
+        .map((item) => item.trim())
+    : undefined;
   return {
     admissionSteps,
     programmeFaqs: parseFaqArr(rec.programmeFaqs),
     universityFaqs: parseFaqArr(rec.universityFaqs),
+    programmeChecklistHeading:
+      asStr(rec.programmeChecklistHeading) ?? asStr(rec.programme_checklist_heading),
+    programmeChecklistDescription:
+      asStr(rec.programmeChecklistDescription) ?? asStr(rec.programme_checklist_description),
+    universityChecklistItems:
+      universityChecklistItems && universityChecklistItems.length > 0
+        ? universityChecklistItems
+        : undefined,
+    comparisonNote: asStr(rec.comparisonNote) ?? asStr(rec.comparison_note),
   };
 }
 
@@ -801,40 +843,15 @@ export async function getHomePageData(): Promise<HomePageData> {
             comparison_universities: { populate: { university: { fields: ['name', 'slug'] } } },
             spotlight_offering: { populate: { program: { fields: ['slug'] }, university: { fields: ['slug'] }, image: true } },
             service_links: { populate: '*' },
+            learning_photo: true,
+            guidance_illustration: true,
             programs_header: { populate: '*' },
             news_header: { populate: '*' },
-            trending_programs: { populate: '*' },
-            stats_strip: { populate: '*' },
-            course_finder: {
-              populate: {
-                tabs: { populate: '*' },
-              },
-            },
-            why_gedu: {
-              populate: {
-                cards: { populate: '*' },
-                comparison_matrix: { populate: '*' },
-              },
-            },
-            why_gedu_cards: { populate: '*' },
-            comparison_matrix: { populate: '*' },
-            how_it_works: {
-              populate: {
-                steps: { populate: '*' },
-              },
-            },
-            how_it_works_steps: { populate: '*' },
             universities_header: { populate: '*' },
             compare_header: { populate: '*' },
-            testimonials_header: { populate: '*' },
-            mentors_header: { populate: '*' },
-            scholarships_header: { populate: '*' },
-            exams_header: { populate: '*' },
-            qna_header: { populate: '*' },
             faqs_header: { populate: '*' },
             articles_header: { populate: '*' },
             faqs: { populate: '*' },
-            bottom_banner: { populate: '*' },
           },
         },
         { tags: [collectionTag('home')] }
@@ -1001,6 +1018,9 @@ export async function getHomePageData(): Promise<HomePageData> {
     }),
     programsHeader: parseSectionHeader(home?.programs_header),
     newsHeader: parseSectionHeader(home?.news_header),
+    servicesEyebrow: asStr(home?.services_eyebrow),
+    learningPhoto: resolveImage(home?.learning_photo),
+    guidanceIllustration: resolveImage(home?.guidance_illustration),
     sectionVisibility: Object.fromEntries(Object.entries(home?.section_visibility ?? {}).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean')),
     seo: home?.seo ?? null,
     heroEyebrow: asStr(home?.hero_eyebrow),

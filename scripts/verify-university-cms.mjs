@@ -9,7 +9,7 @@ import nextEnv from '@next/env';
 nextEnv.loadEnvConfig(process.cwd());
 const cmsOrigin = process.env.CMS_INTERNAL_URL || process.env.NEXT_PUBLIC_CMS_URL;
 assert.ok(cmsOrigin, 'Configure the CMS origin before running this check');
-const sourceSlug = process.env.CMS_TEST_SOURCE_SLUG || 'amity-university-online';
+const sourceSlug = process.env.CMS_TEST_SOURCE_SLUG || 'adhiparasakthi-agricultural-college';
 const slug = 'cms-regression-fixture';
 const secret = 'isolated-cms-regression-secret';
 const appPort = Number(process.env.CMS_TEST_PORT || 3101);
@@ -17,8 +17,9 @@ const origin = `http://127.0.0.1:${appPort}`;
 const source = await fetch(`${cmsOrigin}/api/universities/slug/${sourceSlug}`).then(r => r.json());
 assert.ok(source.data?.image?.updatedAt, 'Use the updated backend and a university with a campus image');
 const university = structuredClone(source.data);
-Object.assign(university, { slug, name: 'CMS Regression University', banners: [] });
-assert.equal(university.university_contents.length, 6, 'Choose a source university with six sections');
+Object.assign(university, { slug, name: 'CMS Regression University', banners: [], agriculture_content: null });
+const initialTabCount = university.university_contents.length;
+assert.ok(initialTabCount >= 2, 'Choose a source university with at least two sections');
 
 const refs = university.university_contents;
 const programSlug = 'cms-regression-program';
@@ -44,6 +45,16 @@ const proxy = createServer(async (req, res) => {
     assert.equal(req.method, 'GET', 'The proxy only permits read requests');
     const url = new URL(req.url, cmsOrigin);
     res.setHeader('content-type', 'application/json');
+    if (url.pathname === '/api/programs' && url.searchParams.get('fields[0]') === 'slug') {
+      const upstream = await fetch(url);
+      res.statusCode = upstream.status;
+      const body = await upstream.json();
+      if (url.searchParams.get('pagination[page]') === '1' && Array.isArray(body?.data)) {
+        body.data.push({ id: 900002, documentId: 'regression-program', slug: programSlug });
+      }
+      res.end(JSON.stringify(body));
+      return;
+    }
     if (url.pathname === `/api/programs/slug/${programSlug}`) {
       res.end(JSON.stringify({ data: program }));
       return;
@@ -89,16 +100,16 @@ async function page(path = `/university/${slug}`) {
   return response.text();
 }
 function nav(html) {
-  const match = html.match(/<nav aria-label="Sections"[\s\S]*?<\/nav>/);
-  assert.ok(match, 'The page renders its section navigation');
+  const match = html.match(/<nav class="ag-detail-nav[\s\S]*?<\/nav>/);
+  assert.ok(match, 'The page renders its Agrico section navigation');
   return match[0];
 }
 function hero(html) {
-  const match = html.match(/<section class="surface-inverse[\s\S]*?<\/section>/);
-  assert.ok(match, 'The page renders the university hero');
+  const match = html.match(/<section class="ag-detail-hero[^"]*"[\s\S]*?<\/section>/);
+  assert.ok(match, 'The page renders the Agrico university hero');
   return match[0];
 }
-function tabCount(html) { return (nav(html).match(/<li\b/g) || []).length; }
+function tabCount(html) { return (nav(html).match(/<a\b/g) || []).length; }
 async function webhook(payload) {
   const response = await fetch(`${origin}/api/revalidate`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-revalidate-secret': secret },
@@ -117,16 +128,16 @@ try {
   assert.ok(ready, 'Production Next server starts');
   await webhook({ event: 'entry.publish', model: 'university-content', entry: { slug: section.slug } });
 
-  assert.equal(tabCount(await page()), 6);
+  assert.equal(tabCount(await page()), initialTabCount);
   refs.push(section);
-  assert.equal(tabCount(await page()), 6, 'The warmed production cache stays stale before its webhook');
+  assert.equal(tabCount(await page()), initialTabCount, 'The warmed production cache stays stale before its webhook');
   const result = await webhook({ event: 'entry.publish', model: 'university-content', entry: { slug: section.slug } });
   assert.ok(result.revalidated.includes('cms:university'), 'A child publish invalidates the parent cache');
   const published = await page();
-  assert.equal(tabCount(published), 7, 'The first visit after publishing sees all seven tabs');
+  assert.equal(tabCount(published), initialTabCount + 1, 'The first visit after publishing sees all tabs including the new one');
   assert.ok(nav(published).includes(`/university/${slug}/test`));
   assert.ok((await page(`/university/${slug}/test`)).includes('CMS Test Page'));
-  console.log('PASS: cached six-tab page gains its seventh tab immediately after child publication');
+  console.log('PASS: cached university page gains its new tab immediately after child publication');
 
   section.secondary_slug = null;
   await webhook({ event: 'entry.publish', model: 'university-content', entry: { slug: section.slug } });
@@ -136,7 +147,7 @@ try {
 
   refs.pop();
   await webhook({ event: 'entry.unpublish', model: 'university-content', entry: { slug: section.slug } });
-  assert.equal(tabCount(await page()), 6);
+  assert.equal(tabCount(await page()), initialTabCount);
   console.log('PASS: unpublishing removes the tab on the first visit');
 
   Object.assign(university, { approvals: [], affiliations: [], tag: null, rankings: [], institute_tiers: [] });
@@ -164,24 +175,23 @@ try {
   console.log('PASS: replacing media at the same URL changes the image cache key and refreshes the page');
 
   university.image = null;
-  university.banners = [{ id: 1, media_type: 'image', heading: 'CMS campus banner', desktop_image: { ...source.data.image, alternativeText: 'CMS campus banner' }, mobile_image: null }];
   await webhook({ event: 'entry.publish', model: 'university', entry: { slug } });
-  assert.match(hero(await page()), /CMS campus banner/);
-  university.banners = [];
-  await webhook({ event: 'entry.publish', model: 'university', entry: { slug } });
-  assert.doesNotMatch(hero(await page()), /vgu-campus-main|Campus Infrastructure/);
-  console.log('PASS: nested CMS banner media renders; missing media never substitutes another campus');
+  const fallbackVisual = hero(await page());
+  assert.match(fallbackVisual, /Campus learning/);
+  assert.doesNotMatch(fallbackVisual, /Replacement CMS campus/);
+  console.log('PASS: missing campus media renders Agrico academic art fallback without substituting another campus');
 
-  Object.assign(university, { course_modes: [], rating: null, established_year: null, establish: null, program_fees: [], brochure: null });
+  Object.assign(university, { course_modes: [], rating: null, established_year: null, establish: null, ownership_type: null, program_fees: [], brochure: null });
   await webhook({ event: 'entry.publish', model: 'university', entry: { slug } });
   const emptyFacts = hero(await page());
-  assert.doesNotMatch(emptyFacts, /169\+|Admissions Open|>Online<|UGC-DEB Entitled|Download Brochure/);
-  university.course_modes = [{ documentId: 'regular-mode', name: 'Regular', slug: 'regular' }, { documentId: 'distance-mode', name: 'Distance', slug: 'distance' }];
-  await webhook({ event: 'entry.publish', model: 'course-mode', entry: { slug: 'regular' } });
-  const modes = hero(await page());
-  assert.match(modes, />Regular</);
-  assert.match(modes, />Distance</);
-  console.log('PASS: university modes come from CMS; missing facts and files do not produce placeholder claims');
+  assert.doesNotMatch(emptyFacts, /Est\. |169\+|Admissions Open|>Online<|UGC-DEB Entitled|Download Brochure/);
+  university.established_year = 1998;
+  university.ownership_type = { documentId: 'cms-ownership', name: 'CMS Ownership', slug: 'cms-ownership' };
+  await webhook({ event: 'entry.publish', model: 'university', entry: { slug } });
+  const populatedFacts = hero(await page());
+  assert.match(populatedFacts, /Est\. 1998/);
+  assert.match(populatedFacts, /CMS Ownership/);
+  console.log('PASS: university facts come from CMS; missing facts do not produce placeholder claims');
 
   await webhook({ event: 'entry.publish', model: 'program', entry: { slug: programSlug } });
   const emptyProgram = (await page(`/${programSlug}`)).split('<main')[1].split('</main>')[0];

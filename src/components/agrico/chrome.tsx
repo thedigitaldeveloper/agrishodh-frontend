@@ -3,18 +3,69 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, ChevronDown, Globe, Menu, Search, X } from 'lucide-react';
 import { useSiteSettings } from '@/components/providers/site-settings-provider';
 import { useOptionalEnquiryModal } from '@/components/university/university-enquiry-modal';
 import { BRAND } from '@/lib/brand';
+import { isUnoptimizableAsset } from '@/lib/cms/media';
+import { resolveLink } from '@/lib/links';
 import './agrico.css';
+
+function NavAnchor({
+  rawHref,
+  className,
+  ariaLabel,
+  onClick,
+  onMouseEnter,
+  onFocus,
+  children,
+}: {
+  rawHref: string;
+  className?: string;
+  ariaLabel?: string;
+  onClick?: () => void;
+  onMouseEnter?: () => void;
+  onFocus?: () => void;
+  children: ReactNode;
+}) {
+  const resolved = resolveLink(rawHref);
+  if (!resolved) return null;
+  if (resolved.external) {
+    return (
+      <a
+        href={resolved.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        aria-label={ariaLabel}
+        onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        onFocus={onFocus}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link
+      href={resolved.href}
+      className={className}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onFocus={onFocus}
+    >
+      {children}
+    </Link>
+  );
+}
 
 export function AgrishodhBrand({ inverse = false }: { inverse?: boolean }) {
   const settings = useSiteSettings();
   const brandName = settings.brandName || BRAND.name;
   const brandTagline = settings.brandTagline;
-  const logoSrc = inverse ? settings.logoInverseUrl || settings.logoUrl : settings.logoUrl;
+  const logoSrc = inverse ? settings.logoInverseUrl || BRAND.logoInverse : settings.logoUrl;
 
   if (logoSrc) {
     return (
@@ -25,7 +76,7 @@ export function AgrishodhBrand({ inverse = false }: { inverse?: boolean }) {
           width={180}
           height={38}
           className="h-9 w-auto max-w-[180px] object-contain"
-          unoptimized
+          unoptimized={isUnoptimizableAsset(logoSrc) || !logoSrc.startsWith('/')}
         />
       </span>
     );
@@ -41,7 +92,7 @@ export function AgrishodhBrand({ inverse = false }: { inverse?: boolean }) {
           width={37}
           height={38}
           className="h-[38px] w-[37px] shrink-0 object-contain"
-          unoptimized
+          unoptimized={isUnoptimizableAsset(settings.brandMarkUrl) || !settings.brandMarkUrl.startsWith('/')}
         />
       ) : (
         <svg viewBox="0 0 42 42" fill="none" aria-hidden="true">
@@ -63,21 +114,25 @@ export function AgrishodhBrand({ inverse = false }: { inverse?: boolean }) {
   );
 }
 
-export { AgrishodhBrand as AgricoBrand };
-
 function AgricoHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const settings = useSiteSettings();
   const enquiryModal = useOptionalEnquiryModal();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openNav, setOpenNav] = useState<string | null>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const desktopNavRef = useRef<HTMLElement>(null);
 
   const brandName = settings.brandName || BRAND.name;
   const navItems = settings.headerNav ?? [];
   const searchPlaceholder = settings.searchPlaceholder || 'Search programmes, universities…';
   const ctaLabel = settings.headerCtaLabel || 'Talk to a counsellor';
+  const isDashboard = pathname.startsWith('/dashboard');
+  const accountHref = isDashboard ? '/dashboard' : '/login';
+  const accountLabel = isDashboard ? 'Dashboard' : settings.headerSignInLabel || 'Sign in';
+  const mobileAccountLabel = isDashboard ? 'Dashboard' : settings.headerSignInLabel || 'Student sign in';
 
   useEffect(() => {
     const dialog = menuRef.current;
@@ -91,6 +146,17 @@ function AgricoHeader() {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!openNav) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (desktopNavRef.current && !desktopNavRef.current.contains(event.target as Node)) {
+        setOpenNav(null);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [openNav]);
+
   const closeMenu = () => {
     setMenuOpen(false);
     triggerRef.current?.focus();
@@ -100,22 +166,22 @@ function AgricoHeader() {
     if (enquiryModal) {
       enquiryModal.openModal({
         universitySlug: '',
-        universityName: settings.counsellingDeskName,
-        programName: 'Agriculture & AgriTech Degree Guidance',
+        universityName: settings.counsellingDeskName || `${brandName} Admission Desk`,
+        programName: settings.defaultEnquiryProgramLabel || 'Agriculture & AgriTech Degree Guidance',
         source: 'counselling',
         title: settings.counsellingModalTitle,
         subtitle: settings.counsellingModalSubtitle,
       });
     } else if (pathname === '/') {
-      window.dispatchEvent(new CustomEvent('agrico:open-enquiry', { detail: { sourceTitle } }));
+      window.dispatchEvent(new CustomEvent('agrishodh:open-enquiry', { detail: { sourceTitle } }));
     } else {
-      window.location.href = '/#guidance';
+      router.push('/#guidance');
     }
   };
 
   return (
     <header
-      className="ag-header overflow-x-clip"
+      className="ag-header"
       onKeyDown={event => {
         if (event.key === 'Escape') setOpenNav(null);
       }}
@@ -125,19 +191,32 @@ function AgricoHeader() {
           <AgrishodhBrand />
         </Link>
 
-        <nav className="ag-desktop-nav" aria-label="Main navigation" onMouseLeave={() => setOpenNav(null)}>
+        <nav
+          ref={desktopNavRef}
+          className="ag-desktop-nav"
+          aria-label="Main navigation"
+          onMouseLeave={() => setOpenNav(null)}
+          onBlurCapture={event => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setOpenNav(null);
+            }
+          }}
+        >
           {navItems.map(item => {
-            const hasItems = Boolean(item.items && item.items.length > 0);
+            const resolvedTop = resolveLink(item.href);
+            if (!resolvedTop) return null;
+            const validSubs = (item.items ?? []).filter(sub => Boolean(resolveLink(sub.href)));
+            const hasItems = validSubs.length > 0;
             return (
               <div className="ag-nav-item" key={`${item.label}:${item.href}`}>
-                <Link
-                  href={item.href}
+                <NavAnchor
+                  rawHref={item.href}
                   onMouseEnter={() => setOpenNav(hasItems ? item.label : null)}
                   onFocus={() => setOpenNav(hasItems ? item.label : null)}
                   onClick={() => setOpenNav(null)}
                 >
                   {item.label}
-                </Link>
+                </NavAnchor>
                 {hasItems && (
                   <button
                     type="button"
@@ -156,11 +235,15 @@ function AgricoHeader() {
                       if (event.key === 'Escape') setOpenNav(null);
                     }}
                   >
-                    {item.items!.map(sub => (
-                      <Link key={`${sub.label}:${sub.href}`} href={sub.href} onClick={() => setOpenNav(null)}>
+                    {validSubs.map(sub => (
+                      <NavAnchor
+                        key={`${sub.label}:${sub.href}`}
+                        rawHref={sub.href}
+                        onClick={() => setOpenNav(null)}
+                      >
                         {sub.label}
                         <ArrowRight size={14} />
-                      </Link>
+                      </NavAnchor>
                     ))}
                   </div>
                 )}
@@ -174,8 +257,8 @@ function AgricoHeader() {
           <input name="q" aria-label="Search programmes and universities" placeholder={searchPlaceholder} />
         </form>
 
-        <Link href="/login" className="ag-sign-in">
-          Sign in
+        <Link href={accountHref} className="ag-sign-in">
+          {accountLabel}
         </Link>
 
         <button
@@ -227,23 +310,27 @@ function AgricoHeader() {
         </form>
 
         <nav aria-label="Mobile navigation">
-          {navItems.map(item => (
-            <div key={`${item.label}:${item.href}`}>
-              <Link href={item.href} onClick={closeMenu}>
-                {item.label}
-                <ArrowRight size={17} />
-              </Link>
-              {item.items && item.items.length > 0 && (
-                <div className="ag-mobile-sublinks">
-                  {item.items.map(sub => (
-                    <Link key={`${sub.label}:${sub.href}`} href={sub.href} onClick={closeMenu}>
-                      {sub.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+          {navItems.map(item => {
+            if (!resolveLink(item.href)) return null;
+            const validSubs = (item.items ?? []).filter(sub => Boolean(resolveLink(sub.href)));
+            return (
+              <div key={`${item.label}:${item.href}`}>
+                <NavAnchor rawHref={item.href} onClick={closeMenu}>
+                  {item.label}
+                  <ArrowRight size={17} />
+                </NavAnchor>
+                {validSubs.length > 0 && (
+                  <div className="ag-mobile-sublinks">
+                    {validSubs.map(sub => (
+                      <NavAnchor key={`${sub.label}:${sub.href}`} rawHref={sub.href} onClick={closeMenu}>
+                        {sub.label}
+                      </NavAnchor>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="mt-4 flex flex-col gap-2.5">
@@ -258,8 +345,8 @@ function AgricoHeader() {
             <span>{ctaLabel}</span>
             <ArrowRight size={16} />
           </button>
-          <Link className="ag-button ag-button--outline w-full justify-center" href="/login" onClick={closeMenu}>
-            <span>Student sign in</span>
+          <Link className="ag-button ag-button--outline w-full justify-center" href={accountHref} onClick={closeMenu}>
+            <span>{mobileAccountLabel}</span>
             <ArrowRight size={16} />
           </Link>
         </div>
@@ -274,48 +361,77 @@ function AgricoFooter() {
   const footerColumns = settings.footerColumns ?? [];
   const legalLinks = settings.footerLegalLinks ?? [];
   const resourceLink = settings.footerResourceLink;
+  const resolvedResource = resolveLink(resourceLink?.href);
+  const copyrightText = settings.copyrightText;
 
   return (
     <footer className="ag-footer overflow-x-clip">
       <div className="ag-container ag-footer__grid">
-        <Link href="/" aria-label={`${brandName} home`}>
-          <AgrishodhBrand inverse />
-        </Link>
+        <div className="col-span-full flex flex-col gap-2 min-[961px]:col-span-1">
+          <Link href="/" aria-label={`${brandName} home`}>
+            <AgrishodhBrand inverse />
+          </Link>
+          {settings.footerTagline ? (
+            <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[#d5e4da]">
+              {settings.footerTagline}
+            </p>
+          ) : null}
+          {settings.contactEmail || settings.contactPhone || settings.officeAddress ? (
+            <address className="mt-1 flex flex-col gap-1 text-[11px] leading-snug text-[#d5e4da] not-italic">
+              {settings.contactEmail ? (
+                <a href={`mailto:${settings.contactEmail}`} className="text-[#d5e4da] hover:text-white">
+                  {settings.contactEmail}
+                </a>
+              ) : null}
+              {settings.contactPhone ? (
+                <a
+                  href={`tel:${settings.contactPhone.replace(/[^\d+]/g, '') || settings.contactPhone}`}
+                  className="text-[#d5e4da] hover:text-white"
+                >
+                  {settings.contactPhone}
+                </a>
+              ) : null}
+              {settings.officeAddress ? <span>{settings.officeAddress}</span> : null}
+            </address>
+          ) : null}
+        </div>
 
         {footerColumns.map(column => (
           <div key={column.title}>
             <h2>{column.title}</h2>
             {(column.links ?? []).map(link => (
-              <Link key={`${link.label}:${link.href}`} href={link.href}>
+              <NavAnchor key={`${link.label}:${link.href}`} rawHref={link.href}>
                 {link.label}
-              </Link>
+              </NavAnchor>
             ))}
           </div>
         ))}
 
         <div className="ag-footer__end">
-          {resourceLink?.href ? (
-            <a
-              href={resourceLink.href}
-              target="_blank"
-              rel="noopener noreferrer"
+          {resolvedResource ? (
+            <NavAnchor
+              rawHref={resolvedResource.href}
               className="ag-footer-resource"
-              aria-label={resourceLink.label || 'Official education resources'}
+              ariaLabel={resourceLink?.label || 'Official education resources'}
             >
               <Globe size={20} />
-            </a>
+            </NavAnchor>
           ) : null}
-          <p>
+          <p suppressHydrationWarning>
             © {new Date().getFullYear()} {brandName}.
-            <br />
-            {settings.copyrightText}
+            {copyrightText ? (
+              <>
+                <br />
+                {copyrightText}
+              </>
+            ) : null}
           </p>
           {legalLinks.length > 0 ? (
             <div className="ag-footer__legal">
               {legalLinks.map(link => (
-                <Link key={`${link.label}:${link.href}`} href={link.href}>
+                <NavAnchor key={`${link.label}:${link.href}`} rawHref={link.href}>
                   {link.label}
-                </Link>
+                </NavAnchor>
               ))}
             </div>
           ) : null}
@@ -325,24 +441,14 @@ function AgricoFooter() {
   );
 }
 
-export function AgricoSiteChrome({
-  children,
-  legacyHeader,
-  legacyFooter,
-}: {
-  children: ReactNode;
-  legacyHeader: ReactNode;
-  legacyFooter: ReactNode;
-}) {
-  const pathname = usePathname();
-  const accountPage = /^\/(?:dashboard|login|register|forgot-password|reset-password)(?:\/|$)/.test(pathname);
+export function AgricoSiteChrome({ children }: { children: ReactNode }) {
   return (
     <>
-      {accountPage ? legacyHeader : <AgricoHeader />}
+      <AgricoHeader />
       <main id="main" className="flex-1">
         {children}
       </main>
-      {accountPage ? legacyFooter : <AgricoFooter />}
+      <AgricoFooter />
     </>
   );
 }

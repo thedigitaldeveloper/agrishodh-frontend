@@ -5,7 +5,7 @@ import { resolveImage, mediaUrl } from '../media';
 import { offeringHref } from '../paths';
 import { collectionTag } from '../tags';
 import type { Media, Pagination } from '../types';
-import { intentsFor } from '@/components/home/course-finder-intents';
+import type { ProgrammeContent } from '@/lib/agrico/programme-content';
 import type { Offering } from '@/components/rs/home-types';
 
 interface Term { documentId: string; name: string; slug: string }
@@ -19,12 +19,17 @@ export interface CatalogueProgram extends Term {
   duration_text: string | null;
   fee: number | null;
   average_package: string | null;
+  show_apply_button?: boolean | null;
+  apply_button_text?: string | null;
+  view_button_text?: string | null;
   focus: string | null;
   subjects_summary: string | null;
   practical_training: string | null;
   career_outcomes: string | null;
   official_source_url: string | null;
+  regulator?: string | null;
   topics: Array<{ title: string; description: string; art?: number }> | null;
+  programme_content?: ProgrammeContent | null;
   duration_type: Term | null;
   course: (Term & { level: Term | null }) | null;
   course_mode: Term | null;
@@ -118,7 +123,8 @@ export async function getRsCatalogue(params: CatalogueFilters = {}) {
         'name', 'slug', 'full_name', 'short_name', 'nav_name',
         'duration', 'duration_text', 'fee', 'average_package', 'short_description',
         'focus', 'subjects_summary', 'practical_training', 'career_outcomes',
-        'official_source_url', 'topics',
+        'official_source_url', 'topics', 'programme_content', 'regulator',
+        'apply_button_text', 'view_button_text', 'show_apply_button',
       ],
       populate: {
         course: { populate: { level: true } },
@@ -165,8 +171,8 @@ export async function getRsCatalogue(params: CatalogueFilters = {}) {
       const rawDuration = program.duration == null ? NaN : Number(program.duration);
       const duration = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : null;
       const image = resolveImage(program.thumbnail || university.image);
-      const inferredMode = program.course_mode?.name || university.course_modes?.[0]?.name || 'On-Campus';
-      const inferredModeSlug = program.course_mode?.slug || university.course_modes?.[0]?.slug || 'on-campus';
+      const inferredMode = program.course_mode?.name || university.course_modes?.[0]?.name || '';
+      const inferredModeSlug = program.course_mode?.slug || university.course_modes?.[0]?.slug || '';
       const cleanFullName = (program.full_name || program.name).replace(/\s*\((?:Regular|On-Campus)\)/gi, '').trim();
       offerings.push({
         id, university: university.name, universitySlug: university.slug,
@@ -175,17 +181,13 @@ export async function getRsCatalogue(params: CatalogueFilters = {}) {
         fullName: cleanFullName, level: program.course?.level?.name || '',
         mode: inferredMode, modeSlug: inferredModeSlug,
         duration: program.duration_text?.trim() || (duration && program.duration_type?.name
-          ? duration + ' ' + program.duration_type.name : 'Duration to be confirmed'),
+          ? duration + ' ' + program.duration_type.name : ''),
         durationValue: duration, durationUnit: program.duration_type?.name || '',
         fee: publishedFee(fee?.fee), feeNote: fee?.note || '',
         eligibility: (program.eligibilities ?? []).flatMap(item => item?.name?.trim() ? [item.name.trim()] : []),
         syllabus: mediaUrl(program.syllabus?.url), logo: resolveImage(university.logo)?.src || null,
         cardLogo: resolveImage(university.card_logo)?.src || null,
         image: image?.src || null, imageAlt: image?.alt || '', summary: blocksToText(program.short_description).trim(),
-        intentKeys: intentsFor({
-          name: program.name, courseName: degree, levelName: program.course?.level?.name || '',
-          streamName: program.stream?.name || '', modeName: program.course_mode?.name || '', typeName: program.course_type?.name || '',
-        }),
         href: offeringHref(university, program.slug),
       });
     }

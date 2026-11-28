@@ -7,6 +7,8 @@ import type { Media } from '@/lib/cms/types';
 import { mediaUrl } from '@/lib/cms/media';
 import './admission-panel.css';
 
+export type AdmissionCourseOption = string | { name: string; slug?: string };
+
 /** Admission actions stay visible; published facts belong to the page content. */
 export function AdmissionPanel({
   name,
@@ -32,10 +34,9 @@ export function AdmissionPanel({
   programTitle?: string;
   feeLabel?: string | null;
   feeSubtext?: string | null;
-  courses?: string[];
+  courses?: AdmissionCourseOption[];
   showApply: boolean;
   applyLabel?: string | null;
-  fees?: Array<{ name: string; fee: number | null; note?: string | null }>;
   eligibility?: string[];
   brochure?: Media | null;
   syllabus?: Media | null;
@@ -45,16 +46,28 @@ export function AdmissionPanel({
   const id = useId();
   const { openModal } = useEnquiryModal();
   const [selection, setSelection] = useState('');
-  const choices = [...new Set(courses.filter(Boolean))];
-  const selected = choices.includes(selection) ? selection : choices[0] || '';
+
+  const choices: Array<{ name: string; slug?: string }> = [];
+  const seenCourseNames = new Set<string>();
+  for (const item of courses) {
+    const entry = typeof item === 'string' ? { name: item } : item;
+    const courseName = entry?.name?.trim();
+    if (!courseName || seenCourseNames.has(courseName)) continue;
+    seenCourseNames.add(courseName);
+    choices.push({ name: courseName, slug: entry.slug?.trim() || undefined });
+  }
+
+  const selectedChoice = choices.find((choice) => choice.name === selection) ?? choices[0];
+  const selected = selectedChoice?.name || '';
   const activeProgramName = selected || programTitle || (programSlug ? name : undefined);
+  const activeProgramSlug = selectedChoice?.slug || programSlug;
   const whatsappNumber = whatsapp?.replace(/\D/g, '');
   const phoneNumber = phone?.replace(/[^\d+]/g, '');
   const open = (source: 'application-form' | 'counselling') =>
     openModal({
       universitySlug,
       universityName,
-      programSlug,
+      programSlug: activeProgramSlug,
       programName: activeProgramName,
       source,
       title: source === 'counselling' ? 'Talk about your options' : `Apply for ${activeProgramName || name}`,
@@ -64,9 +77,9 @@ export function AdmissionPanel({
     `I would like agriculture admission guidance for ${activeProgramName || name}${activeProgramName && universityName ? ' at ' + universityName : ''}.`
   );
   const documents = [
-    { label: 'Brochure', media: brochure },
-    { label: 'Syllabus', media: syllabus },
-  ].filter(item => item.media?.url);
+    { label: 'Brochure', href: mediaUrl(brochure?.url) },
+    { label: 'Syllabus', href: mediaUrl(syllabus?.url) },
+  ].filter((item): item is { label: string; href: string } => Boolean(item.href));
 
   return (
     <aside className="sm-admission-card" aria-labelledby={`${id}-title`}>
@@ -114,7 +127,7 @@ export function AdmissionPanel({
             <div>
               <select id={`${id}-course`} value={selected} onChange={event => setSelection(event.target.value)}>
                 {choices.map(course => (
-                  <option key={course}>{course}</option>
+                  <option key={course.name} value={course.name}>{course.name}</option>
                 ))}
               </select>
               <ChevronDown size={17} aria-hidden="true" />
@@ -156,7 +169,7 @@ export function AdmissionPanel({
         {documents.length || phoneNumber ? (
           <div className="sm-admission-resources">
             {documents.map(item => (
-              <a key={item.label} href={mediaUrl(item.media!.url)!} target="_blank" rel="noopener noreferrer">
+              <a key={item.label} href={item.href} target="_blank" rel="noopener noreferrer">
                 <Download size={16} aria-hidden="true" />
                 {item.label}
                 <span className="sr-only"> (opens in a new tab)</span>

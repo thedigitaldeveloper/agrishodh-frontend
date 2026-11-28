@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
 
 import { getCardTheme } from '@/components/cms/card-theme';
+import sourcePolicy from '@/config/source-link-policy.json';
 import {
   isListNode,
   isTextNode,
@@ -19,15 +20,20 @@ import { cn } from '@/lib/cn';
 import { mediaUrl } from '@/lib/cms/media';
 import { SITE_URL } from '@/lib/env';
 
+export type RichTextVariant = 'editorial' | 'prose';
+
 /**
- * Renders Strapi's native blocks field with premium visual UI templates.
+ * Renders Strapi's native blocks field with premium visual UI templates,
+ * or a restrained prose variant for legal and policy documents.
  */
 export function RichText({
   content,
   idPrefix,
+  variant = 'editorial',
 }: {
   content: BlocksContent | null | undefined;
   idPrefix?: string;
+  variant?: RichTextVariant;
 }) {
   if (!content?.length) return null;
 
@@ -37,7 +43,7 @@ export function RichText({
   return (
     <div className="w-full space-y-4">
       {normalizedBlocks.map((node, index) => (
-        <Block key={index} node={node} id={anchors[index]} />
+        <Block key={index} node={node} id={anchors[index]} variant={variant} />
       ))}
     </div>
   );
@@ -107,7 +113,6 @@ function preprocessBlocks(nodes: BlocksContent): BlocksContent {
 
   const flushTable = () => {
     if (tableBuffer.length >= 2) {
-      const p0Text = plainText(tableBuffer[0].children).trim();
       const p1Text = plainText(tableBuffer[1].children).trim();
 
       let headers: TableCellNode[] = [];
@@ -164,8 +169,10 @@ const slugify = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const plainText = (nodes: InlineNode[]) =>
-  nodes.map((node) => (isTextNode(node) ? node.text : '')).join('');
+const plainText = (nodes: InlineNode[]): string =>
+  nodes
+    .map((node) => (isTextNode(node) ? node.text : plainText(node.children)))
+    .join('');
 
 function headingAnchors(
   content: BlocksContent,
@@ -185,7 +192,15 @@ function headingAnchors(
   });
 }
 
-function Block({ node, id }: { node: BlockNode; id?: string }) {
+function Block({
+  node,
+  id,
+  variant,
+}: {
+  node: BlockNode;
+  id?: string;
+  variant: RichTextVariant;
+}) {
   switch (node.type) {
     case 'paragraph': {
       const isBlank = node.children.every(
@@ -202,6 +217,20 @@ function Block({ node, id }: { node: BlockNode; id?: string }) {
     case 'heading': {
       const level = Math.min(6, Math.max(2, node.level)) as 2 | 3 | 4 | 5 | 6;
       const Tag = `h${level}` as 'h2';
+
+      if (variant === 'prose') {
+        const proseHeadingClass =
+          level === 2
+            ? 'mt-8 mb-3 scroll-mt-32 font-display text-xl sm:text-2xl font-bold text-ink-950 tracking-tight first:mt-0'
+            : level === 3
+              ? 'mt-6 mb-2 scroll-mt-32 font-display text-base sm:text-lg font-bold text-ink-900 first:mt-0'
+              : 'mt-5 mb-2 scroll-mt-32 font-display text-sm sm:text-base font-semibold text-ink-900 first:mt-0';
+        return (
+          <Tag id={id} className={proseHeadingClass}>
+            <Inlines nodes={node.children} />
+          </Tag>
+        );
+      }
 
       if (level === 2) {
         return (
@@ -244,9 +273,16 @@ function Block({ node, id }: { node: BlockNode; id?: string }) {
     }
 
     case 'list':
-      return <List node={node} />;
+      return <List node={node} variant={variant} />;
 
     case 'quote':
+      if (variant === 'prose') {
+        return (
+          <blockquote className="my-5 rounded-r-xl border-l-4 border-brand-700 bg-brand-50/50 px-4 py-3 text-base leading-relaxed text-ink-800 italic">
+            <Inlines nodes={node.children} />
+          </blockquote>
+        );
+      }
       return (
         <div className="relative my-6 overflow-hidden rounded-2xl border border-brand-200/90 bg-gradient-to-r from-brand-50/90 via-white to-brand-50/40 p-5 sm:p-6 shadow-xs">
           <div className="absolute top-0 left-0 h-full w-1.5 bg-brand-700" />
@@ -345,29 +381,80 @@ function Table({ node }: { node: TableNode }) {
   );
 }
 
-/** Check if list item has a "Key: Value" or "Key - Value" pattern */
-function parseKeyValue(text: string): { key: string; value: string } | null {
+/** Check if list item has a "Key: Value" pattern, preserving inline link/format nodes in the value. */
+function splitKeyValue(nodes: InlineNode[]): { key: string; valueNodes: InlineNode[] } | null {
+  const text = plainText(nodes);
   const colonIdx = text.indexOf(':');
-  if (colonIdx > 2 && colonIdx < 60) {
-    const key = text.slice(0, colonIdx).trim();
-    const value = text.slice(colonIdx + 1).trim();
-    if (key.length > 0 && value.length > 0) {
-      return { key, value };
+  if (colonIdx <= 2 || colonIdx >= 60) return null;
+
+  const key = text.slice(0, colonIdx).trim();
+  const valueText = text.slice(colonIdx + 1).trim();
+  if (!key.length || !valueText.length) return null;
+
+  const valueNodes: InlineNode[] = [];
+  let foundColon = false;
+  let trimLeading = true;
+
+  for (const node of nodes) {
+    if (!foundColon) {
+      if (isTextNode(node)) {
+        const idx = node.text.indexOf(':');
+        if (idx !== -1) {
+          foundColon = true;
+          const rest = node.text.slice(idx + 1).replace(/^\s+/, '');
+          if (rest.length > 0) {
+            valueNodes.push({ ...node, text: rest });
+            trimLeading = false;
+          }
+        }
+      } else if (plainText(node.children).includes(':')) {
+        foundColon = true;
+        valueNodes.push(node);
+        trimLeading = false;
+      }
+      continue;
+    }
+
+    if (trimLeading && isTextNode(node)) {
+      const trimmed = node.text.replace(/^\s+/, '');
+      if (!trimmed.length) continue;
+      valueNodes.push({ ...node, text: trimmed });
+      trimLeading = false;
+    } else {
+      valueNodes.push(node);
+      trimLeading = false;
     }
   }
-  return null;
+
+  return {
+    key,
+    valueNodes: valueNodes.length > 0 ? valueNodes : [{ type: 'text', text: valueText }],
+  };
 }
 
-function List({ node, nested = false }: { node: ListNode; nested?: boolean }) {
-  if (nested) {
+function List({
+  node,
+  nested = false,
+  variant = 'editorial',
+}: {
+  node: ListNode;
+  nested?: boolean;
+  variant?: RichTextVariant;
+}) {
+  if (nested || variant === 'prose') {
     const Tag = node.format === 'ordered' ? 'ol' : 'ul';
+    const listClass = nested
+      ? 'mt-2 ml-5 space-y-1.5 list-disc text-ink-700'
+      : node.format === 'ordered'
+        ? 'my-4 list-decimal space-y-2 pl-6 text-base leading-relaxed text-ink-800'
+        : 'my-4 list-disc space-y-2 pl-6 text-base leading-relaxed text-ink-800';
     return (
-      <Tag className="mt-2 ml-5 space-y-1.5 list-disc text-ink-700">
+      <Tag className={listClass}>
         {node.children.map((child, index) =>
           isListNode(child) ? (
-            <List key={index} node={child} nested />
+            <List key={index} node={child} nested variant={variant} />
           ) : (
-            <li key={index} className="leading-relaxed text-sm font-normal">
+            <li key={index} className={nested ? 'leading-relaxed text-sm font-normal' : 'leading-relaxed'}>
               <Inlines nodes={child.children as InlineNode[]} />
             </li>
           )
@@ -381,9 +468,8 @@ function List({ node, nested = false }: { node: ListNode; nested?: boolean }) {
     return (
       <div className="my-6 space-y-3.5">
         {node.children.map((child, index) => {
-          if (isListNode(child)) return <List key={index} node={child} nested />;
-          const fullText = plainText(child.children as InlineNode[]);
-          const kv = parseKeyValue(fullText);
+          if (isListNode(child)) return <List key={index} node={child} nested variant={variant} />;
+          const kv = splitKeyValue(child.children as InlineNode[]);
           const stepNum = String(index + 1).padStart(2, '0');
 
           return (
@@ -404,7 +490,7 @@ function List({ node, nested = false }: { node: ListNode; nested?: boolean }) {
                       {kv.key}
                     </h3>
                     <p className="text-sm sm:text-base leading-relaxed text-ink-700 font-normal">
-                      {kv.value}
+                      <Inlines nodes={kv.valueNodes} />
                     </p>
                   </div>
                 ) : (
@@ -421,20 +507,16 @@ function List({ node, nested = false }: { node: ListNode; nested?: boolean }) {
   }
 
   // --- 2. Unordered List: Check if mostly Key-Value items -> Premium Feature Cards Grid ---
-  const itemTexts = node.children
-    .filter((c) => !isListNode(c))
-    .map((c) => plainText((c as ListItemNode).children as InlineNode[]));
-  
-  const kvCount = itemTexts.filter((t) => parseKeyValue(t) !== null).length;
-  const isKeyValueGrid = itemTexts.length >= 2 && kvCount >= Math.ceil(itemTexts.length * 0.6);
+  const itemItems = node.children.filter((c): c is ListItemNode => !isListNode(c));
+  const kvCount = itemItems.filter((c) => splitKeyValue(c.children as InlineNode[]) !== null).length;
+  const isKeyValueGrid = itemItems.length >= 2 && kvCount >= Math.ceil(itemItems.length * 0.6);
 
   if (isKeyValueGrid) {
     return (
       <div className="my-6 grid gap-4 sm:grid-cols-2">
         {node.children.map((child, index) => {
-          if (isListNode(child)) return <List key={index} node={child} nested />;
-          const text = plainText(child.children as InlineNode[]);
-          const kv = parseKeyValue(text);
+          if (isListNode(child)) return <List key={index} node={child} nested variant={variant} />;
+          const kv = splitKeyValue(child.children as InlineNode[]);
 
           if (kv) {
             const theme = getCardTheme(kv.key);
@@ -460,7 +542,7 @@ function List({ node, nested = false }: { node: ListNode; nested?: boolean }) {
                     {kv.key}
                   </h3>
                   <p className="mt-2 text-sm sm:text-[0.95rem] font-normal leading-relaxed text-ink-700">
-                    {kv.value}
+                    <Inlines nodes={kv.valueNodes} />
                   </p>
                 </div>
 
@@ -490,7 +572,7 @@ function List({ node, nested = false }: { node: ListNode; nested?: boolean }) {
   return (
     <ul className="my-5 space-y-3">
       {node.children.map((child, index) => {
-        if (isListNode(child)) return <List key={index} node={child} nested />;
+        if (isListNode(child)) return <List key={index} node={child} nested variant={variant} />;
         return (
           <li
             key={index}
@@ -530,24 +612,96 @@ function Inlines({ nodes }: { nodes: InlineNode[] }) {
   );
 }
 
-const isInternal = (url: string) => url.startsWith('/') || url.startsWith(SITE_URL);
+const SITE_ORIGIN = new URL(SITE_URL).origin;
 
 const LINK_CLASS =
   'font-bold text-brand-700 underline underline-offset-2 hover:text-brand-900 transition-colors';
 
+function isDisabledHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^www\./, '');
+  return sourcePolicy.disabled_hosts.some(
+    (entry) => host === entry.hostname || host.endsWith('.' + entry.hostname)
+  );
+}
+
+function classifySafeUrl(
+  rawUrl: string | null | undefined
+):
+  | { kind: 'internal'; href: string }
+  | { kind: 'external'; href: string; openInNewTab: boolean }
+  | { kind: 'disabled' }
+  | { kind: 'invalid' } {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return { kind: 'invalid' };
+
+  // Protocol-relative URLs ("//example.com") are external, never internal routes.
+  if (trimmed.startsWith('//')) {
+    try {
+      const parsed = new URL(`https:${trimmed}`);
+      if (isDisabledHost(parsed.hostname)) return { kind: 'disabled' };
+      return { kind: 'external', href: trimmed, openInNewTab: true };
+    } catch {
+      return { kind: 'invalid' };
+    }
+  }
+
+  if (trimmed.startsWith('/') || trimmed.startsWith('#')) {
+    return { kind: 'internal', href: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'mailto:' || parsed.protocol === 'tel:') {
+      return { kind: 'external', href: trimmed, openInNewTab: false };
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { kind: 'invalid' };
+    }
+    if (isDisabledHost(parsed.hostname)) {
+      return { kind: 'disabled' };
+    }
+    if (parsed.origin === SITE_ORIGIN) {
+      return { kind: 'internal', href: `${parsed.pathname}${parsed.search}${parsed.hash}` || '/' };
+    }
+    return { kind: 'external', href: parsed.href, openInNewTab: true };
+  } catch {
+    return { kind: 'invalid' };
+  }
+}
+
 function Inline({ node }: { node: InlineNode }) {
   if (node.type === 'link') {
-    if (isInternal(node.url)) {
+    const classified = classifySafeUrl(node.url);
+    if (classified.kind === 'internal') {
       return (
-        <Link href={node.url} className={LINK_CLASS}>
+        <Link href={classified.href} className={LINK_CLASS}>
           <Inlines nodes={node.children} />
         </Link>
       );
     }
+    if (classified.kind === 'external') {
+      return (
+        <a
+          href={classified.href}
+          target={classified.openInNewTab ? '_blank' : undefined}
+          rel={classified.openInNewTab ? 'noopener noreferrer' : undefined}
+          className={LINK_CLASS}
+        >
+          <Inlines nodes={node.children} />
+        </a>
+      );
+    }
+    if (classified.kind === 'disabled') {
+      return (
+        <span title="Historical source link disabled after a domain change" className="text-ink-600">
+          <Inlines nodes={node.children} />
+        </span>
+      );
+    }
     return (
-      <a href={node.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+      <span>
         <Inlines nodes={node.children} />
-      </a>
+      </span>
     );
   }
 

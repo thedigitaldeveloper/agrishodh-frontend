@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 
-import { SiteFooter } from '@/components/layout/site-footer';
-import { SiteHeader } from '@/components/layout/site-header';
 import { AgricoSiteChrome } from '@/components/agrico/chrome';
 import { SiteSettingsProvider } from '@/components/providers/site-settings-provider';
 import { EnquiryModalProvider } from '@/components/university/university-enquiry-modal';
-import { getSiteSettings, type SiteSettings } from '@/lib/cms/repositories/settings';
+import { BRAND } from '@/lib/brand';
+import { mediaUrl } from '@/lib/cms/media';
+import { getSiteSettings } from '@/lib/cms/repositories/settings';
 import { SITE_NAME, SITE_URL } from '@/lib/env';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { organizationSchema, websiteSchema } from '@/lib/seo/schemas';
@@ -22,16 +22,8 @@ const dmSans = localFont({
   display: 'swap',
 });
 
-type ExtendedLayoutSettings = SiteSettings & {
-  brandName?: string;
-  defaultSeo?: {
-    metaTitle?: string | null;
-    metaDescription?: string | null;
-  } | null;
-};
-
 export async function generateMetadata(): Promise<Metadata> {
-  const siteSettings = (await getSiteSettings()) as ExtendedLayoutSettings;
+  const siteSettings = await getSiteSettings();
   const brandName = siteSettings.brandName?.trim() || SITE_NAME;
   const defaultTitle =
     siteSettings.defaultSeo?.metaTitle?.trim() ||
@@ -39,6 +31,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const defaultDescription =
     siteSettings.defaultSeo?.metaDescription?.trim() ||
     'Compare ICAR-aligned agriculture degrees, State Agricultural Universities, private farm campuses, entrance exams and fees in India.';
+  const socialImage =
+    mediaUrl(siteSettings.defaultSeo?.metaImage?.url) ||
+    siteSettings.socialShareImageUrl ||
+    BRAND.social;
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -49,6 +45,19 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: defaultDescription,
     formatDetection: { telephone: false },
+    openGraph: {
+      type: 'website',
+      siteName: brandName,
+      title: defaultTitle,
+      description: defaultDescription,
+      images: [{ url: socialImage, width: 1200, height: 630, alt: brandName }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: defaultTitle,
+      description: defaultDescription,
+      images: [socialImage],
+    },
   };
 }
 
@@ -56,8 +65,8 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const siteSettings = await getSiteSettings();
 
   return (
-    <html lang="en" className={`${dmSans.variable} overflow-x-clip`}>
-      <body className="flex min-h-dvh flex-col overflow-x-clip bg-[#FCFAF5] text-ink-900 antialiased selection:bg-brand-100 selection:text-brand-900">
+    <html lang="en" data-scroll-behavior="smooth" className={`${dmSans.variable} overflow-x-clip`}>
+      <body className="flex min-h-dvh flex-col overflow-x-clip bg-white text-ink-900 antialiased selection:bg-brand-100 selection:text-brand-900">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-white"
@@ -66,13 +75,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         </a>
         <SiteSettingsProvider settings={siteSettings}>
           <EnquiryModalProvider autoOpenFirstVisit>
-            <AgricoSiteChrome legacyHeader={<SiteHeader />} legacyFooter={<SiteFooter />}>
-              {children}
-            </AgricoSiteChrome>
+            <AgricoSiteChrome>{children}</AgricoSiteChrome>
           </EnquiryModalProvider>
         </SiteSettingsProvider>
         {/* Site-wide identity and the sitelinks search box, emitted once. */}
-        <JsonLdGraph items={[organizationSchema(), websiteSchema()]} />
+        <JsonLdGraph items={[organizationSchema(siteSettings), websiteSchema(siteSettings)]} />
       </body>
     </html>
   );

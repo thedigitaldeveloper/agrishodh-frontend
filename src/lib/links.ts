@@ -29,7 +29,22 @@ export function resolveLink(raw: string | null | undefined): ResolvedLink | null
   if (!value) return null;
 
   if (NON_HTTP_SCHEME.test(value)) return { href: value, external: true };
-  if (value.startsWith('/') || value.startsWith('#')) return { href: value, external: false };
+  if ((value.startsWith('/') && !value.startsWith('//')) || value.startsWith('#')) {
+    return { href: value, external: false };
+  }
+
+  if (value.startsWith('//')) {
+    try {
+      const url = new URL(`https:${value}`);
+      if (!url.hostname.includes('.')) return null;
+      if (url.host === SITE_HOST) {
+        return { href: `${url.pathname}${url.search}${url.hash}`, external: false };
+      }
+      return { href: url.href, external: true };
+    } catch {
+      return null;
+    }
+  }
 
   if (/^https?:\/\//i.test(value)) {
     let url: URL;
@@ -45,6 +60,9 @@ export function resolveLink(raw: string | null | undefined): ResolvedLink | null
     }
     return { href: url.href, external: true };
   }
+
+  // Reject unsafe or unknown URI schemes such as javascript:, data:, vbscript:.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return null;
 
   // A bare host is an external site the editor forgot to prefix; anything else
   // is a route slug missing its leading slash.

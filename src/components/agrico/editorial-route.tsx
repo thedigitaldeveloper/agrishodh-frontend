@@ -38,14 +38,26 @@ export async function editorialMetadata(section: BlogSection, params: Promise<{ 
   const { slug } = await params;
   const { doc, cms } = await resolvePost(slug);
   if (doc) return publicationMetadata(doc);
-  if (!cms) return buildMetadata({ title: 'Not found', path: '/' + section + '/' + slug });
-  return buildMetadata({
-    seo: cms.seo ? { ...cms.seo, canonicalURL: SITE_URL + canonicalPostPath(cms) } : null,
+  if (!cms) return buildMetadata({ title: 'Not found', path: '/' + section + '/' + slug, noindex: true });
+
+  const canonical = canonicalPostPath(cms);
+  const metadata = buildMetadata({
+    seo: cms.seo ? { ...cms.seo, canonicalURL: SITE_URL + canonical } : null,
     title: cms.name,
     description: cms.description || undefined,
-    path: canonicalPostPath(cms),
+    path: canonical,
     image: cms.image?.url || cms.thumbnail?.url,
   });
+  const publishedTime = cms.dateTime ?? cms.createdAt;
+  const modifiedTime = cms.reviewed_at ?? cms.updatedAt;
+  metadata.openGraph = {
+    ...metadata.openGraph,
+    type: 'article',
+    authors: cms.author_name?.trim() ? [cms.author_name.trim()] : [SITE_URL + '/editorial-policy'],
+    ...(publishedTime ? { publishedTime } : {}),
+    ...(modifiedTime ? { modifiedTime } : {}),
+  };
+  return metadata;
 }
 
 export async function EditorialRoute({

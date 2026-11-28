@@ -4,6 +4,7 @@ import { SITE_URL } from '@/lib/env';
 import { cmsCollection, cmsFetchOptional } from '@/lib/cms/client';
 import { toCleanSectionSuffix } from '@/lib/cms/paths';
 import { listStateDirectoryPages } from '@/lib/cms/repositories/page';
+import { listAllPrograms } from '@/lib/cms/repositories/program';
 import {
   getBlogEntries,
   getContentSectionEntries,
@@ -26,6 +27,7 @@ import type { SitemapUrl } from './sitemap-xml';
 
 const abs = (path: string) => `${SITE_URL}${path}`;
 const PAGE_SIZE = 100;
+const DEDUPED_STATIC_PAGE_SLUGS = new Set(['editorial-policy', 'about-us', 'contact-us']);
 
 async function fetchAllSlugEntries(path: string, model: Model): Promise<SitemapEntry[]> {
   return cmsFetchOptional(async () => {
@@ -58,12 +60,14 @@ function entryUrls(
   priority: number,
   changeFrequency: SitemapUrl['changeFrequency']
 ): SitemapUrl[] {
-  return entries.map((entry) => ({
-    loc: abs(`${prefix}/${entry.slug}`),
-    lastModified: entry.updatedAt,
-    changeFrequency,
-    priority,
-  }));
+  return entries
+    .filter((entry) => !entry.noindex)
+    .map((entry) => ({
+      loc: abs(`${prefix}/${entry.slug}`),
+      lastModified: entry.updatedAt,
+      changeFrequency,
+      priority,
+    }));
 }
 
 async function sectionUrls(
@@ -72,11 +76,18 @@ async function sectionUrls(
 ): Promise<SitemapUrl[]> {
   const sections = await getContentSectionEntries(owner);
   return sections
-    .filter((section) => section.sectionSlug !== 'overview')
-    .map((section) => ({
+    .map((section) => {
+      const cleanSlug =
+        owner === 'program'
+          ? toCleanSectionSuffix(section.sectionSlug)
+          : section.sectionSlug.trim().toLowerCase();
+      return { section, cleanSlug };
+    })
+    .filter(({ cleanSlug }) => Boolean(cleanSlug) && cleanSlug !== 'overview')
+    .map(({ section, cleanSlug }) => ({
       loc:
         owner === 'program'
-          ? abs(`/${section.ownerSlug}-${toCleanSectionSuffix(section.sectionSlug)}`)
+          ? abs(`/${section.ownerSlug}-${cleanSlug}`)
           : abs(`${prefix}/${section.ownerSlug}/${section.sectionSlug}`),
       lastModified: section.updatedAt,
       changeFrequency: 'monthly' as const,
@@ -92,7 +103,6 @@ const STATIC_ROUTES: SitemapUrl[] = [
   { loc: abs('/exams'), changeFrequency: 'daily', priority: 0.8 },
   { loc: abs('/scholarships'), changeFrequency: 'weekly', priority: 0.8 },
   { loc: abs('/qna'), changeFrequency: 'daily', priority: 0.7 },
-  { loc: abs('/compare'), changeFrequency: 'weekly', priority: 0.8 },
   { loc: abs('/mentors'), changeFrequency: 'monthly', priority: 0.6 },
   { loc: abs('/articles'), changeFrequency: 'daily', priority: 0.7 },
   { loc: abs('/news'), changeFrequency: 'daily', priority: 0.7 },
@@ -109,24 +119,55 @@ export async function buildSegment(segment: SitemapSegment): Promise<SitemapUrl[
       return STATIC_ROUTES;
 
     case 'universities': {
-      const [entries, sections, statePages] = await Promise.all([
+      const [entries, sections, statePages, programs, masters] = await Promise.all([
         getUniversityEntries(),
         sectionUrls('university', '/university'),
         listStateDirectoryPages(),
+        listAllPrograms(),
+        getMasterEntries(),
       ]);
 
-      const stateUrls: SitemapUrl[] = statePages.map((state) => ({
-        loc: abs(state.path),
-        lastModified: state.updatedAt,
-        changeFrequency: 'monthly',
-        priority: 0.8,
-      }));
+      const indexedUniversitySlugs = new Set(
+        entries.filter((entry) => !entry.noindex).map((entry) => entry.slug)
+      );
+      const noindexMasterSlugs = new Set(
+        masters.filter((entry) => entry.noindex).map((entry) => entry.slug)
+      );
+
+      const indexedSections = sections.filter((row) => {
+        const slug = row.loc.slice(abs('/university/').length).split('/')[0];
+        return indexedUniversitySlugs.has(slug);
+      });
+
+      const offeringUrls: SitemapUrl[] = [];
+      for (const program of programs) {
+        if (!program.slug) continue;
+        for (const university of program.universities ?? []) {
+          if (!university.slug || !indexedUniversitySlugs.has(university.slug)) continue;
+          offeringUrls.push({
+            loc: abs(`/university/${university.slug}/${program.slug}`),
+            lastModified: program.updatedAt,
+            changeFrequency: 'weekly',
+            priority: 0.75,
+          });
+        }
+      }
+
+      const stateUrls: SitemapUrl[] = statePages
+        .filter((state) => !noindexMasterSlugs.has(state.slug))
+        .map((state) => ({
+          loc: abs(state.path),
+          lastModified: state.updatedAt,
+          changeFrequency: 'monthly',
+          priority: 0.8,
+        }));
 
       return [
         ...new Map(
           [
             ...entryUrls(entries, '/university', 0.8, 'weekly'),
-            ...sections,
+            ...offeringUrls,
+            ...indexedSections,
             ...stateUrls,
           ].map((row) => [row.loc, row])
         ).values(),
@@ -140,12 +181,20 @@ export async function buildSegment(segment: SitemapSegment): Promise<SitemapUrl[
         sectionUrls('program', ''),
       ]);
 
+      const noindexProgramSlugs = new Set(
+        programEntries.filter((entry) => entry.noindex).map((entry) => entry.slug)
+      );
+      const indexedSections = sections.filter((row) => {
+        const slugPart = row.loc.slice(abs('/').length);
+        return ![...noindexProgramSlugs].some((pSlug) => slugPart.startsWith(`${pSlug}-`));
+      });
+
       return [
         ...new Map(
           [
             ...entryUrls(programEntries, '', 0.85, 'weekly'),
             ...entryUrls(courseEntries, '', 0.75, 'weekly'),
-            ...sections,
+            ...indexedSections,
           ].map((row) => [row.loc, row])
         ).values(),
       ];
@@ -156,7 +205,11 @@ export async function buildSegment(segment: SitemapSegment): Promise<SitemapUrl[
         getExamEntries(),
         sectionUrls('examination', '/exams'),
       ]);
-      return [...entryUrls(entries, '/exams', 0.8, 'daily'), ...sections];
+      const indexedSlugs = new Set(entries.filter((e) => !e.noindex).map((e) => e.slug));
+      const indexedSections = sections.filter((row) =>
+        indexedSlugs.has(row.loc.slice(abs('/exams/').length).split('/')[0])
+      );
+      return [...entryUrls(entries, '/exams', 0.8, 'daily'), ...indexedSections];
     }
 
     case 'scholarships': {
@@ -164,7 +217,11 @@ export async function buildSegment(segment: SitemapSegment): Promise<SitemapUrl[
         getScholarshipEntries(),
         sectionUrls('scheme', '/scholarship'),
       ]);
-      return [...entryUrls(entries, '/scholarship', 0.7, 'weekly'), ...sections];
+      const indexedSlugs = new Set(entries.filter((e) => !e.noindex).map((e) => e.slug));
+      const indexedSections = sections.filter((row) =>
+        indexedSlugs.has(row.loc.slice(abs('/scholarship/').length).split('/')[0])
+      );
+      return [...entryUrls(entries, '/scholarship', 0.7, 'weekly'), ...indexedSections];
     }
 
     case 'posts': {
@@ -192,11 +249,17 @@ export async function buildSegment(segment: SitemapSegment): Promise<SitemapUrl[
 
     case 'pages': {
       const [legal, master] = await Promise.all([getLegalEntries(), getMasterEntries()]);
+      const filteredLegal = (legal as SitemapEntry[]).filter(
+        (entry) => !entry.noindex && !DEDUPED_STATIC_PAGE_SLUGS.has(entry.slug.toLowerCase())
+      );
       const standaloneMasters = master.filter(
-        (entry) => !entry.slug.startsWith('agriculture-colleges-')
+        (entry) =>
+          !entry.noindex &&
+          !entry.slug.startsWith('agriculture-colleges-') &&
+          !DEDUPED_STATIC_PAGE_SLUGS.has(entry.slug.toLowerCase())
       );
       return [
-        ...entryUrls(legal, '', 0.3, 'yearly'),
+        ...entryUrls(filteredLegal, '', 0.3, 'yearly'),
         ...entryUrls(standaloneMasters, '', 0.5, 'monthly'),
       ];
     }

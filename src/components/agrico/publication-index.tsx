@@ -1,69 +1,27 @@
 import Link from 'next/link';
 import { PublicationCards, type PublicationCard } from './publication-body';
-import { cmsCollection, cmsFetchOptional } from '@/lib/cms/client';
+import { ButtonLink } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
+import { Pagination, buildListHref, one, type SearchParams } from '@/components/ui/pagination';
+import { cmsCollection, searchTerm } from '@/lib/cms/client';
+import { markCmsFailure } from '@/lib/cms/health';
 import { mediaUrl } from '@/lib/cms/media';
-import { canonicalPostPath, listBlogs, type BlogSection } from '@/lib/cms/repositories/blog';
+import {
+  BLOG_SECTIONS,
+  canonicalPostPath,
+  type BlogCard,
+  type BlogSection,
+} from '@/lib/cms/repositories/blog';
+import { listStateDirectoryPages } from '@/lib/cms/repositories/page';
 import { listUniversities } from '@/lib/cms/repositories/university';
 import { collectionTag } from '@/lib/cms/tags';
-import { one, type SearchParams } from '@/components/ui/pagination';
+import type { Pagination as PaginationMeta } from '@/lib/cms/types';
 import { SITE_NAME } from '@/lib/env';
+import './detail.css';
+import './publication.css';
 
-async function listStateDirectoryLinks(): Promise<Array<{ slug: string; title: string; path: string }>> {
-  const entries = await cmsFetchOptional(async () => {
-    const { data } = await cmsCollection<{ name: string; slug: string }>(
-      '/masters',
-      {
-        filters: { slug: { $startsWith: 'agriculture-colleges-' } },
-        fields: ['name', 'slug'],
-        sort: 'name:asc',
-        pagination: { pageSize: 50 },
-      },
-      { tags: [collectionTag('master')] }
-    );
-    return data;
-  }, []);
-
-  return entries.map((entry) => {
-    const stateSlug = entry.slug.replace(/^agriculture-colleges-/, '');
-    const title = entry.name
-      .replace(/^(?:Private )?agriculture colleges and universities in /i, '')
-      .trim();
-    return {
-      slug: stateSlug,
-      title: title || stateSlug.replace(/-/g, ' '),
-      path: `/agriculture-colleges/${stateSlug}`,
-    };
-  });
-}
-
-async function listAllDirectoryUniversities(search?: string): Promise<PublicationCard[]> {
-  const cards: PublicationCard[] = [];
-  let page = 1;
-  while (page <= 5) {
-    const result = await cmsFetchOptional(
-      () =>
-        listUniversities({
-          page,
-          pageSize: 100,
-          ...(search ? { search } : {}),
-        }),
-      null
-    );
-    if (!result || !result.universities.length) break;
-    for (const u of result.universities) {
-      const logoSrc = mediaUrl((u.card_logo || u.logo)?.url);
-      cards.push({
-        name: u.name,
-        href: '/university/' + u.slug,
-        description: [u.city, u.state].filter(Boolean).join(', '),
-        media: logoSrc ? [{ role: 'card_logo', src: logoSrc, alt: u.name }] : undefined,
-      });
-    }
-    if (page >= (result.pagination?.pageCount ?? 1)) break;
-    page++;
-  }
-  return cards;
-}
+const PAGE_SIZE = 24;
 
 export async function AgricoPublicationIndex({
   kind,
@@ -72,8 +30,12 @@ export async function AgricoPublicationIndex({
   kind: BlogSection | 'universities';
   searchParams: SearchParams;
 }) {
-  const query = (one(searchParams.q) || '').trim();
+  const typed = (one(searchParams.q) || '').trim();
+  const query = typed.length >= 2 ? typed : undefined;
+  const requestedPage = Number(one(searchParams.page) ?? 1);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const base = kind === 'universities' ? '/agriculture-colleges' : '/' + kind;
+
   const titles = {
     articles: 'Agriculture guides, with the details that matter.',
     blogs: 'Make your next study decision with confidence.',
@@ -91,42 +53,87 @@ export async function AgricoPublicationIndex({
 
   let cards: PublicationCard[] = [];
   let stateLinks: Array<{ slug: string; title: string; path: string }> = [];
+  let pagination: PaginationMeta = { page, pageSize: PAGE_SIZE, pageCount: 1, total: 0 };
+  let cmsError = false;
 
   if (kind === 'universities') {
-    const [uniCards, states] = await Promise.all([
-      listAllDirectoryUniversities(query || undefined),
-      listStateDirectoryLinks(),
+    const [uniResult, states] = await Promise.all([
+      listUniversities({
+        page,
+        pageSize: PAGE_SIZE,
+        ...(query ? { search: query } : {}),
+      }),
+      listStateDirectoryPages(),
     ]);
-    cards = uniCards;
-    stateLinks = states;
+    cmsError = Boolean(uniResult.error);
+    pagination = uniResult.pagination;
+    cards = uniResult.universities.map((u) => {
+      const logoSrc = mediaUrl((u.card_logo || u.logo)?.url);
+      return {
+        id: u.id,
+        slug: u.slug,
+        name: u.name,
+        href: '/university/' + u.slug,
+        description: [u.city, u.state].filter(Boolean).join(', '),
+        media: logoSrc ? [{ role: 'card_logo', src: logoSrc, alt: u.name }] : undefined,
+      };
+    });
+    stateLinks = states.map((entry) => ({
+      slug: entry.stateSlug,
+      title: entry.title,
+      path: entry.path,
+    }));
   } else {
-    const result = await cmsFetchOptional(
-      () => listBlogs({ section: kind, pageSize: 50, ...(query ? { search: query } : {}) }),
-      null
-    );
-    const seen = new Set<string>();
-    for (const post of result?.posts || []) {
-      const path = canonicalPostPath(post);
-      if (!seen.has(path)) {
-        cards.push({
-          title: post.name,
-          path,
-          description: post.description || '',
-          kind: post.type || kind,
-        });
-        seen.add(path);
+    const term = searchTerm(query);
+    try {
+      const filters: Record<string, unknown> = {
+        type: { $in: [...BLOG_SECTIONS[kind]] },
+      };
+      if (term) {
+        filters.$or = [{ name: { $containsi: term } }, { description: { $containsi: term } }];
+      }
+      const { data, meta } = await cmsCollection<BlogCard>(
+        '/blogs',
+        {
+          filters,
+          sort: ['dateTime:desc', 'createdAt:desc'],
+          pagination: { page, pageSize: PAGE_SIZE },
+        },
+        {
+          tags: [collectionTag('blog')],
+          revalidate: term ? 0 : undefined,
+        }
+      );
+      const posts = data ?? [];
+      pagination = meta?.pagination ?? {
+        page,
+        pageSize: PAGE_SIZE,
+        pageCount: 1,
+        total: posts.length,
+      };
+      const seen = new Set<string>();
+      for (const post of posts) {
+        const path = canonicalPostPath(post);
+        if (!seen.has(path)) {
+          cards.push({
+            id: post.id,
+            slug: post.slug,
+            title: post.name,
+            path,
+            description: post.description || '',
+            kind: post.type || kind,
+          });
+          seen.add(path);
+        }
+      }
+    } catch (error) {
+      markCmsFailure();
+      cmsError = true;
+      if (!(error && typeof error === 'object' && 'status' in error && error.status === 503)) {
+        console.warn('[cms] publication index read failed:', (error as Error).message);
       }
     }
   }
-
-  const matching = query
-    ? cards.filter((card) =>
-        [card.name, card.title, card.description]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.toLowerCase())
-      )
-    : cards;
 
   return (
     <div className="ag-detail">
@@ -170,18 +177,58 @@ export async function AgricoPublicationIndex({
             name="q"
             type="search"
             placeholder={'Search ' + kind}
-            defaultValue={query}
+            defaultValue={typed}
           />
           <button type="submit">Search</button>
-          {query && <Link href={base}>Clear search</Link>}
+          {typed && <Link href={base}>Clear search</Link>}
         </form>
-        <p>
-          {matching.length} {kind === 'universities' ? 'institutions' : 'results'}
-        </p>
-        {matching.length ? (
-          <PublicationCards cards={matching} />
+
+        {cmsError ? (
+          <ErrorState
+            headingLevel={2}
+            title="Unable to load listings right now"
+            description="Our content service is temporarily unavailable. Please try again in a moment."
+          />
         ) : (
-          <p>No matching content. Try another programme, place or topic.</p>
+          <>
+            <p>
+              {pagination.total} {kind === 'universities' ? 'institutions' : 'results'}
+            </p>
+            {cards.length > 0 ? (
+              <PublicationCards cards={cards} />
+            ) : pagination.total > 0 ? (
+              <EmptyState
+                title="That page is past the end of the results"
+                description={`This listing only goes up to page ${pagination.pageCount}.`}
+                action={
+                  <ButtonLink href={buildListHref(base, searchParams, { page: null })} variant="outline">
+                    Back to page 1
+                  </ButtonLink>
+                }
+              />
+            ) : query ? (
+              <EmptyState
+                title={`No matching results for “${query}”`}
+                description="Try another programme, place or topic."
+                action={
+                  <ButtonLink href={base} variant="outline">
+                    Clear search
+                  </ButtonLink>
+                }
+              />
+            ) : (
+              <EmptyState
+                title={`No ${kind === 'universities' ? 'institutions' : kind} published yet`}
+                description="Check back soon as we add verified profiles and guides."
+              />
+            )}
+            <Pagination
+              basePath={base}
+              page={pagination.page}
+              pageCount={pagination.pageCount}
+              current={searchParams}
+            />
+          </>
         )}
       </div>
     </div>

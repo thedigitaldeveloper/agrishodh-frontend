@@ -1,4 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
+'use client';
+
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
 
@@ -16,7 +18,7 @@ export const CONTROL =
   'focus-visible:border-brand-600 aria-invalid:border-danger-500 aria-invalid:bg-danger-50';
 
 interface FieldShellProps {
-  name: string;
+  id: string;
   label: string;
   hint?: string;
   error?: string;
@@ -26,7 +28,7 @@ interface FieldShellProps {
 }
 
 function FieldShell({
-  name,
+  id,
   label,
   hint,
   error,
@@ -36,7 +38,7 @@ function FieldShell({
 }: FieldShellProps) {
   return (
     <div>
-      <label htmlFor={name} className="block text-sm font-semibold text-ink-800">
+      <label htmlFor={id} className="block text-sm font-semibold text-ink-800">
         {label}
         {required ? (
           <span className="ml-0.5 text-danger-500" aria-hidden="true">
@@ -48,12 +50,12 @@ function FieldShell({
       {error ? (
         // The error replaces the hint rather than stacking under it: two lines of
         // small text below a red box is where people stop reading either.
-        <p id={`${name}-error`} className="mt-1.5 text-xs font-medium text-danger-700">
+        <p id={`${id}-error`} className="mt-1.5 text-xs font-medium text-danger-700">
           {error}
         </p>
       ) : hint ? (
         <p
-          id={`${name}-hint`}
+          id={`${id}-hint`}
           className={cn('mt-1.5 text-xs', invalid ? 'text-danger-700' : 'text-ink-500')}
         >
           {hint}
@@ -64,9 +66,9 @@ function FieldShell({
 }
 
 /** Points the control at whichever of the two descriptions is actually rendered. */
-function describedBy(name: string, error?: string, hint?: string) {
-  if (error) return `${name}-error`;
-  if (hint) return `${name}-hint`;
+function describedBy(id: string, error?: string, hint?: string) {
+  if (error) return `${id}-error`;
+  if (hint) return `${id}-hint`;
   return undefined;
 }
 
@@ -87,9 +89,12 @@ export function TextField({
   required,
   ...props
 }: InputProps) {
+  const uid = useId();
+  const fieldId = `${uid}-${name}`;
+
   return (
     <FieldShell
-      name={name}
+      id={fieldId}
       label={label}
       hint={hint}
       error={error}
@@ -97,11 +102,11 @@ export function TextField({
       invalid={invalid}
     >
       <input
-        id={name}
+        id={fieldId}
         name={name}
         required={required}
         aria-invalid={invalid || Boolean(error) || undefined}
-        aria-describedby={describedBy(name, error, hint)}
+        aria-describedby={describedBy(fieldId, error, hint)}
         className={CONTROL}
         {...props}
       />
@@ -127,9 +132,12 @@ export function TextAreaField({
   rows = 4,
   ...props
 }: TextAreaProps) {
+  const uid = useId();
+  const fieldId = `${uid}-${name}`;
+
   return (
     <FieldShell
-      name={name}
+      id={fieldId}
       label={label}
       hint={hint}
       error={error}
@@ -137,12 +145,12 @@ export function TextAreaField({
       invalid={invalid}
     >
       <textarea
-        id={name}
+        id={fieldId}
         name={name}
         rows={rows}
         required={required}
         aria-invalid={invalid || Boolean(error) || undefined}
-        aria-describedby={describedBy(name, error, hint)}
+        aria-describedby={describedBy(fieldId, error, hint)}
         className={cn(CONTROL, 'resize-y')}
         {...props}
       />
@@ -175,9 +183,12 @@ export function SelectField({
   placeholder,
   ...props
 }: SelectProps) {
+  const uid = useId();
+  const fieldId = `${uid}-${name}`;
+
   return (
     <FieldShell
-      name={name}
+      id={fieldId}
       label={label}
       hint={hint}
       error={error}
@@ -186,12 +197,12 @@ export function SelectField({
     >
       <div className="relative">
         <select
-          id={name}
+          id={fieldId}
           name={name}
           required={required}
           defaultValue={defaultValue ?? (placeholder ? '' : undefined)}
           aria-invalid={invalid || Boolean(error) || undefined}
-          aria-describedby={describedBy(name, error, hint)}
+          aria-describedby={describedBy(fieldId, error, hint)}
           // appearance-none drops the native arrow, which no browser lets us
           // recolour; pr-9 keeps the value clear of the one drawn below.
           className={cn(CONTROL, 'appearance-none pr-9')}
@@ -242,30 +253,32 @@ export function CheckboxField({
    */
   defaultChecked?: boolean;
 }) {
+  const uid = useId();
+  const fieldId = `${uid}-${name}`;
   const failed = invalid || Boolean(error);
 
   return (
     <div>
       <div className="flex items-start gap-2.5">
         <input
-          id={name}
+          id={fieldId}
           name={name}
           type="checkbox"
           required={required}
           defaultChecked={defaultChecked}
           aria-invalid={failed || undefined}
-          aria-describedby={describedBy(name, error)}
+          aria-describedby={describedBy(fieldId, error)}
           className="mt-0.5 size-4 shrink-0 rounded border-ink-300 accent-brand-800 aria-invalid:border-danger-500"
         />
         <label
-          htmlFor={name}
+          htmlFor={fieldId}
           className={cn('text-sm leading-relaxed', failed ? 'text-danger-700' : 'text-ink-600')}
         >
           {label}
         </label>
       </div>
       {error ? (
-        <p id={`${name}-error`} className="mt-1.5 text-xs font-medium text-danger-700">
+        <p id={`${fieldId}-error`} className="mt-1.5 text-xs font-medium text-danger-700">
           {error}
         </p>
       ) : null}

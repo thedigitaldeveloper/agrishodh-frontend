@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Calendar, Mail, ShieldCheck } from 'lucide-react';
 
+import { HtmlSection } from '@/components/cms/html-section';
 import { RichText } from '@/components/cms/rich-text';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { ButtonLink } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { getSiteSettings } from '@/lib/cms/repositories/settings';
 import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
-import { breadcrumbSchema } from '@/lib/seo/schemas';
+import { breadcrumbSchema, customSchema } from '@/lib/seo/schemas';
 
 const TRAIL = [
   { name: 'Home', path: '/' },
@@ -19,23 +20,33 @@ const TRAIL = [
 ];
 
 export async function generateMetadata(): Promise<Metadata> {
-  const page = await getStandalonePage('editorial-policy');
+  const [page, siteSettings] = await Promise.all([
+    getStandalonePage('editorial-policy'),
+    getSiteSettings(),
+  ]);
+  const brandName = siteSettings.brandName?.trim() || SITE_NAME;
   return buildMetadata({
     seo: page?.seo,
-    title: page?.name ?? `Editorial Policy & Sources — ${SITE_NAME}`,
+    title: page?.name ?? `Editorial Policy & Sources — ${brandName}`,
     description:
       page?.seo?.metaDescription ??
-      `How ${SITE_NAME} compiles, verifies, and reviews university and programme information.`,
+      `How ${brandName} compiles, verifies, and reviews university and programme information.`,
     path: '/editorial-policy',
   });
 }
 
 export default async function EditorialPolicyPage() {
-  const [page, { contactEmail }] = await Promise.all([
+  const [page, siteSettings] = await Promise.all([
     getStandalonePage('editorial-policy'),
     getSiteSettings(),
   ]);
 
+  const brandName = siteSettings.brandName?.trim() || SITE_NAME;
+  const contactEmail = siteSettings.contactEmail;
+  const htmlBlock =
+    page?.kind === 'legal' && page.body_html?.code?.html?.trim()
+      ? { ...page.body_html, __component: 'common.html-section' as const }
+      : null;
   const body = page ? (page.kind === 'legal' ? page.description : page.long_description) : null;
   const effectiveDate =
     page && 'effective_date' in page && typeof page.effective_date === 'string'
@@ -44,7 +55,7 @@ export default async function EditorialPolicyPage() {
 
   return (
     <div className="bg-ink-50/40 py-8 lg:py-14">
-      <JsonLdGraph items={[breadcrumbSchema(TRAIL)]} />
+      <JsonLdGraph items={[breadcrumbSchema(TRAIL), customSchema(page?.seo)]} />
 
       <div className="container-page max-w-5xl">
         <Breadcrumbs items={TRAIL} tone="page" className="mb-6" />
@@ -53,7 +64,7 @@ export default async function EditorialPolicyPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-2xs font-extrabold text-brand-800 ring-1 ring-brand-200/60">
               <ShieldCheck className="size-3.5" />
-              <span>{SITE_NAME} Editorial</span>
+              <span>{brandName} Editorial</span>
             </span>
             {effectiveDate ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-2xs font-semibold text-ink-600">
@@ -69,10 +80,10 @@ export default async function EditorialPolicyPage() {
         </header>
 
         <article className="mt-8 rounded-3xl border border-ink-200 bg-white p-6 shadow-2xs sm:p-10">
-          {body?.length ? (
-            <div className="prose prose-ink max-w-none text-ink-800">
-              <RichText content={body} />
-            </div>
+          {htmlBlock ? (
+            <HtmlSection block={htmlBlock} />
+          ) : body?.length ? (
+            <RichText content={body} variant="prose" />
           ) : (
             <EmptyState
               title="Editorial policy is unavailable"

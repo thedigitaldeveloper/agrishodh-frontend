@@ -1,11 +1,55 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { ArrowUpRight, Award, BookOpen, Building2, CheckCircle2, MessageCircle, ShieldCheck, Sprout, X } from 'lucide-react';
 import { EnquiryForm } from '@/components/forms/enquiry-form';
 import { useSiteSettings } from '@/components/providers/site-settings-provider';
 import { BRAND } from '@/lib/brand';
+import { WHATSAPP_NUMBER } from '@/lib/env';
 import './university-enquiry-modal.css';
+
+const ENQUIRY_SEEN_STORAGE_KEY = 'agrishodh:enquiry-seen';
+const SUPPRESSED_AUTO_OPEN_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/dashboard',
+  '/contact-us',
+  '/common-application-form',
+];
+const DEFAULT_TRUST_ITEMS = [
+  'ICAR-Aligned Info',
+  'Fee & Scholarship Check',
+  'Zero Spam Promise',
+];
+const TRUST_ICONS = [CheckCircle2, Award, ShieldCheck] as const;
+
+function markEnquirySeen() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(ENQUIRY_SEEN_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+}
+
+function hasSeenEnquiryModal(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(window.sessionStorage.getItem(ENQUIRY_SEEN_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function isSuppressedRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return SUPPRESSED_AUTO_OPEN_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`)
+  );
+}
 
 type Source = 'application-form' | 'counselling' | 'brochure' | 'contact' | 'sidebar';
 export interface ModalOpenOptions {
@@ -42,7 +86,13 @@ export function EnquiryModalProvider({
   children: ReactNode;
   autoOpenFirstVisit?: boolean;
 }) {
-  const settings = useSiteSettings();
+  const settings = useSiteSettings() as ReturnType<typeof useSiteSettings> & {
+    counsellingDefaultProgram?: string;
+    defaultProgramLabel?: string;
+    counsellingTrustItems?: string[];
+    trustStripItems?: string[];
+  };
+  const pathname = usePathname();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -54,13 +104,26 @@ export function EnquiryModalProvider({
   const defaultSubtitle =
     settings.counsellingModalSubtitle ||
     'Compare ICAR-aligned universities, fee structures, scholarships and eligibility with an agriculture advisor.';
+  const defaultProgramLabel =
+    settings.counsellingDefaultProgram?.trim() ||
+    settings.defaultProgramLabel?.trim() ||
+    'B.Sc. Agriculture & AgriTech Pathways';
+  const configuredTrustItems = settings.counsellingTrustItems ?? settings.trustStripItems;
+  const trustItems =
+    Array.isArray(configuredTrustItems) && configuredTrustItems.some((item) => typeof item === 'string' && item.trim())
+      ? configuredTrustItems.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).slice(0, 3)
+      : DEFAULT_TRUST_ITEMS;
 
   const openModal = useCallback((next: ModalOpenOptions) => {
+    markEnquirySeen();
     setOptions(next);
     setIsOpen(true);
   }, []);
 
-  const closeModal = useCallback(() => setIsOpen(false), []);
+  const closeModal = useCallback(() => {
+    markEnquirySeen();
+    setIsOpen(false);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -80,12 +143,15 @@ export function EnquiryModalProvider({
 
   useEffect(() => {
     if (!autoOpenFirstVisit || typeof window === 'undefined') return;
+    if (isSuppressedRoute(pathname) || hasSeenEnquiryModal()) return;
     const timer = window.setTimeout(() => {
+      if (isSuppressedRoute(pathname) || hasSeenEnquiryModal()) return;
+      markEnquirySeen();
       setOptions(current =>
         current ?? {
           universitySlug: '',
           universityName: deskName,
-          programName: 'B.Sc. Agriculture & AgriTech Pathways',
+          programName: defaultProgramLabel,
           source: 'counselling',
           title: defaultTitle,
           subtitle: defaultSubtitle,
@@ -94,7 +160,7 @@ export function EnquiryModalProvider({
       setIsOpen(true);
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [autoOpenFirstVisit, deskName, defaultTitle, defaultSubtitle]);
+  }, [autoOpenFirstVisit, pathname, deskName, defaultProgramLabel, defaultTitle, defaultSubtitle]);
 
   const badgeLabel =
     options?.source === 'brochure'
@@ -111,15 +177,18 @@ export function EnquiryModalProvider({
         ? 'Start Your Admission Enquiry'
         : defaultTitle);
 
-  const rawWa =
-    settings.whatsappNumber ||
-    settings.contactPhone ||
-    (typeof process !== 'undefined' ? process.env?.NEXT_PUBLIC_WHATSAPP_NUMBER || '' : '');
+  const rawWa = settings.whatsappNumber || settings.contactPhone || WHATSAPP_NUMBER;
   const digits = rawWa.replace(/\D/g, '');
   const waDigits = digits.length === 10 ? `91${digits}` : digits.length >= 10 ? digits : '';
   const message = encodeURIComponent(
     `Hello ${deskName}, I need admission guidance for ${options?.universityName || 'Agriculture Universities'}${options?.programName ? ' (' + options.programName + ')' : ''}.`
   );
+  const universityName = options?.universityName?.trim() || '';
+  const programName = options?.programName?.trim() || '';
+  const describedBy =
+    [universityName ? `${id}-university` : null, programName ? `${id}-course` : null]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   return (
     <EnquiryModalContext.Provider value={{ openModal, closeModal, isOpen, options }}>
@@ -128,7 +197,7 @@ export function EnquiryModalProvider({
         ref={dialog}
         className="ag-popup-dialog"
         aria-labelledby={`${id}-title`}
-        aria-describedby={options?.programName ? `${id}-university ${id}-course` : `${id}-university`}
+        aria-describedby={describedBy}
         onCancel={event => {
           event.preventDefault();
           closeModal();
@@ -159,34 +228,37 @@ export function EnquiryModalProvider({
               </h2>
               <p className="ag-popup-subtitle">{options.subtitle || defaultSubtitle}</p>
 
-              <div className="ag-popup-chips" aria-label="Selected study context">
-                <div className="ag-popup-chip" id={`${id}-university`}>
-                  <Building2 size={14} aria-hidden="true" />
-                  <span>{options.universityName}</span>
+              {universityName || programName ? (
+                <div className="ag-popup-chips" aria-label="Selected study context">
+                  {universityName ? (
+                    <div className="ag-popup-chip" id={`${id}-university`}>
+                      <Building2 size={14} aria-hidden="true" />
+                      <span>{universityName}</span>
+                    </div>
+                  ) : null}
+                  {programName ? (
+                    <div className="ag-popup-chip ag-popup-chip--accent" id={`${id}-course`}>
+                      <BookOpen size={14} aria-hidden="true" />
+                      <span>{programName}</span>
+                    </div>
+                  ) : null}
                 </div>
-                {options.programName ? (
-                  <div className="ag-popup-chip ag-popup-chip--accent" id={`${id}-course`}>
-                    <BookOpen size={14} aria-hidden="true" />
-                    <span>{options.programName}</span>
-                  </div>
-                ) : null}
-              </div>
+              ) : null}
             </header>
 
-            <div className="ag-popup-trust-strip" aria-label="Advisory highlights">
-              <span>
-                <CheckCircle2 size={13} aria-hidden="true" />
-                ICAR-Aligned Info
-              </span>
-              <span>
-                <Award size={13} aria-hidden="true" />
-                Fee &amp; Scholarship Check
-              </span>
-              <span>
-                <ShieldCheck size={13} aria-hidden="true" />
-                Zero Spam Promise
-              </span>
-            </div>
+            {trustItems.length > 0 ? (
+              <div className="ag-popup-trust-strip" aria-label="Advisory highlights">
+                {trustItems.map((item, index) => {
+                  const Icon = TRUST_ICONS[index % TRUST_ICONS.length];
+                  return (
+                    <span key={`${item}-${index}`}>
+                      <Icon size={13} aria-hidden="true" />
+                      {item}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : null}
 
             <div className="ag-popup-body">
               <EnquiryForm

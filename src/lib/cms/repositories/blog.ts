@@ -157,13 +157,14 @@ export async function getRelatedPosts(
   post: Pick<BlogDetail, 'slug' | 'type'>,
   limit = 3
 ): Promise<BlogCard[]> {
+  const sectionTypes = BLOG_SECTIONS[postSection(post.type)];
   return cmsFetchOptional(async () => {
     const { data } = await cmsCollection<BlogCard>(
       '/blogs',
       {
         filters: {
           slug: { $ne: post.slug },
-          ...(post.type ? { type: { $eq: post.type } } : {}),
+          type: { $in: [...sectionTypes] },
         },
         sort: ['dateTime:desc', 'createdAt:desc'],
         pagination: { pageSize: limit },

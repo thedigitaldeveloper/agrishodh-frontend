@@ -18,7 +18,7 @@ const TONES: Record<Tone, string> = {
   gold: 'bg-gold-50 text-gold-800 ring-gold-200',
   success: 'bg-success-50 text-success-700 ring-success-500/20',
   info: 'bg-info-50 text-info-700 ring-info-500/20',
-  // The light tones all disappear on the maroon heroes, which is why call
+  // The light tones lose contrast on dark forest-green heroes, which is why call
   // sites there were reaching past `tone` and writing the classes by hand.
   inverse: 'bg-white/10 text-white/90 ring-white/20',
   warning: 'bg-warning-50 text-warning-700 ring-warning-500/20',

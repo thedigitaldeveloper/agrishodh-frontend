@@ -13,16 +13,29 @@ import { KeyFacts } from '@/components/ui/key-facts';
 import { Section } from '@/components/ui/section';
 import { SectionNav } from '@/components/university/section-nav';
 import { UniversityCard } from '@/components/university/university-card';
+import { isPermittedSourceLink } from '@/lib/agrico/source-links';
+import { blocksToText } from '@/lib/cms/blocks';
 import { resolveThumbnail } from '@/lib/cms/media';
-import type { ContentSection } from '@/lib/cms/repositories/content';
+import { sectionFaqs, type ContentSection } from '@/lib/cms/repositories/content';
 import type { ExamDetail } from '@/lib/cms/repositories/exam';
 import { cn } from '@/lib/cn';
 import { resolveLink } from '@/lib/links';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
-import { breadcrumbSchema, customSchema, examSchema } from '@/lib/seo/schemas';
+import { breadcrumbSchema, customSchema, examSchema, faqSchema } from '@/lib/seo/schemas';
 
 const LINK =
   'text-sm font-medium text-emerald-800 underline underline-offset-2 hover:text-emerald-700';
+
+function safeDetailLink(raw: string | null | undefined) {
+  const trimmed = raw?.trim();
+  if (!trimmed || /^(?:javascript|data|vbscript):/i.test(trimmed)) return null;
+  const resolved = resolveLink(trimmed);
+  if (!resolved) return null;
+  if (resolved.external && /^https?:/i.test(resolved.href) && !isPermittedSourceLink(resolved.href)) {
+    return null;
+  }
+  return resolved;
+}
 
 export function ExamDetailView({
   exam,
@@ -37,6 +50,8 @@ export function ExamDetailView({
   const logo = resolveThumbnail(exam.logo, 128, exam.name);
 
   const schedule = [
+    { label: 'Conducting body', value: exam.conducting_body },
+    { label: 'Exam level', value: exam.exam_level },
     { label: 'Form opens', value: formatDate(exam.form_start_date) },
     { label: 'Last date to apply', value: formatDate(exam.form_closing_date) },
     { label: 'Admit card', value: formatDate(exam.admit_card_date) },
@@ -44,16 +59,43 @@ export function ExamDetailView({
     { label: 'Registration fee', value: exam.registration_fee },
   ];
 
-  const links = exam.important_links.flatMap((link) => {
-    const resolved = resolveLink(link.link);
-    return resolved ? [{ id: link.id, name: link.name, ...resolved }] : [];
-  });
+  const officialLink = safeDetailLink(exam.official_website);
+  const links = [
+    ...(officialLink
+      ? [{ id: 'official-website', name: 'Official Exam Website', ...officialLink }]
+      : []),
+    ...exam.important_links.flatMap((link) => {
+      const resolved = safeDetailLink(link.link);
+      return resolved ? [{ id: link.id, name: link.name, ...resolved }] : [];
+    }),
+  ];
 
+  const sectionLabel = section?.display_name || section?.name || activeSlug;
   const trail = [
     { name: 'Home', path: '/' },
     { name: 'Exams', path: '/exams' },
     { name: exam.name, path: `/exams/${exam.slug}` },
+    ...(activeSlug && activeSlug.toLowerCase() !== 'overview' && sectionLabel
+      ? [{ name: sectionLabel, path: `/exams/${exam.slug}/${activeSlug}` }]
+      : []),
   ];
+
+  const faqs = section
+    ? sectionFaqs(section)
+        .map((faq) => ({ question: faq.title, answer: blocksToText(faq.description) }))
+        .filter((faq) => faq.answer)
+    : (exam.faqs ?? []).filter((faq) => faq.question?.trim() && faq.answer?.trim());
+
+  const hasOverviewSummary = Boolean(
+    exam.description || exam.eligibility || exam.conducting_body || exam.exam_level
+  );
+  const hasOverviewContent = Boolean(
+    hasOverviewSummary ||
+      exam.exam_pattern?.length ||
+      exam.syllabus_highlights?.length ||
+      exam.counselling_steps?.length ||
+      exam.faqs?.length
+  );
 
   const hasSidebar = Boolean(exam.eligibility) || links.length > 0 || exam.courses.length > 0;
 
@@ -63,10 +105,11 @@ export function ExamDetailView({
         items={[
           examSchema(exam),
           breadcrumbSchema(trail),
+          faqSchema(faqs),
           customSchema(section?.seo ?? exam.seo),
         ]}
       />
-      <section className="surface-inverse bg-[#10281E] text-white">
+      <section className="surface-inverse bg-brand-900 text-white">
         <div className="container-page py-8 lg:py-12">
           <Breadcrumbs items={trail} tone="hero" className="mb-6" />
 
@@ -79,7 +122,8 @@ export function ExamDetailView({
                   width={logo.width ?? 80}
                   height={logo.height ?? 80}
                   className="size-full object-contain"
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
                 />
               ) : (
                 <span className="font-display text-3xl font-extrabold text-emerald-900">
@@ -95,8 +139,12 @@ export function ExamDetailView({
               {exam.full_name && exam.full_name !== exam.name ? (
                 <p className="mt-1.5 text-white/75">{exam.full_name}</p>
               ) : null}
+              {exam.conducting_body ? (
+                <p className="mt-1 text-sm text-white/75">Conducted by {exam.conducting_body}</p>
+              ) : null}
 
               <div className="mt-5 flex flex-wrap gap-1.5">
+                {exam.exam_level ? <Badge tone="inverse">{exam.exam_level}</Badge> : null}
                 {exam.exam_mode ? <Badge tone="inverse">{exam.exam_mode} mode</Badge> : null}
                 {exam.streams.map((stream) => (
                   <Badge key={stream.documentId} tone="inverse">
@@ -124,30 +172,34 @@ export function ExamDetailView({
         )}
       >
         <article className="min-w-0 space-y-8">
-          {exam.description && !section ? (
+          {!section && hasOverviewContent ? (
             <>
-              <div className="rounded-2xl border border-ink-200 bg-white p-6 sm:p-8 shadow-2xs space-y-4">
-                <h2 className="font-display text-xl font-bold text-ink-950">
-                  Examination Overview &amp; Admission Scope
-                </h2>
-                <p className="text-base leading-relaxed text-ink-700">{exam.description}</p>
-                {exam.eligibility ? (
-                  <div className="pt-4 border-t border-ink-150">
-                    <h3 className="font-display text-base font-bold text-ink-900 mb-2">
-                      Academic Eligibility &amp; Subject Combination
-                    </h3>
-                    <p className="text-sm leading-relaxed text-ink-700">{exam.eligibility}</p>
+              {hasOverviewSummary ? (
+                <div className="rounded-2xl border border-ink-200 bg-white p-6 sm:p-8 shadow-2xs space-y-4">
+                  <h2 className="font-display text-xl font-bold text-ink-950">
+                    Examination Overview &amp; Admission Scope
+                  </h2>
+                  {exam.description ? (
+                    <p className="text-base leading-relaxed text-ink-700">{exam.description}</p>
+                  ) : null}
+                  {exam.eligibility ? (
+                    <div className="pt-4 border-t border-ink-150">
+                      <h3 className="font-display text-base font-bold text-ink-900 mb-2">
+                        Academic Eligibility &amp; Subject Combination
+                      </h3>
+                      <p className="text-sm leading-relaxed text-ink-700">{exam.eligibility}</p>
+                    </div>
+                  ) : null}
+                  <div className="pt-4 border-t border-ink-150 flex flex-wrap gap-3">
+                    <ButtonLink href="/common-application-form" variant="primary" size="sm">
+                      Get Exam &amp; Counselling Guidance
+                    </ButtonLink>
+                    <ButtonLink href="/agriculture-colleges" variant="outline" size="sm">
+                      Explore Participating Universities
+                    </ButtonLink>
                   </div>
-                ) : null}
-                <div className="pt-4 border-t border-ink-150 flex flex-wrap gap-3">
-                  <ButtonLink href="/common-application-form" variant="primary" size="sm">
-                    Get Exam &amp; Counselling Guidance
-                  </ButtonLink>
-                  <ButtonLink href="/agriculture-colleges" variant="outline" size="sm">
-                    Explore Participating Universities
-                  </ButtonLink>
                 </div>
-              </div>
+              ) : null}
 
               {exam.exam_pattern && exam.exam_pattern.length > 0 ? (
                 <div className="rounded-2xl border border-ink-200 bg-white p-6 sm:p-8 shadow-2xs space-y-4">
@@ -234,14 +286,9 @@ export function ExamDetailView({
             </>
           ) : null}
 
-          {section ? <SectionBody section={section} heading={heading} /> : null}
+          {section ? <SectionBody section={section} heading={heading} emitFaqJsonLd={false} /> : null}
 
-          {!section &&
-          !exam.description &&
-          !exam.exam_pattern?.length &&
-          !exam.syllabus_highlights?.length &&
-          !exam.counselling_steps?.length &&
-          !exam.faqs?.length ? (
+          {!section && !hasOverviewContent ? (
             <EmptyState
               title="Exam overview is being updated"
               description="Check the tabs above or explore accepted programmes while this guide is being updated in the CMS."

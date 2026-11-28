@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { permanentRedirect } from 'next/navigation';
-import { ShieldCheck, Scale, FileText, Mail, Calendar, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, FileText, Mail, Calendar, CheckCircle2 } from 'lucide-react';
 
 import { CourseDetailView } from '@/components/course/course-detail-view';
 import { AgricoProgrammeDetail } from '@/components/agrico/detail-pages';
@@ -11,7 +11,6 @@ import { RichText } from '@/components/cms/rich-text';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { ButtonLink } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { blocksToText } from '@/lib/cms/blocks';
 import { resolveImage } from '@/lib/cms/media';
 import { splitHyphenatedProgramSectionSlug, toCleanSectionSuffix } from '@/lib/cms/paths';
 import { getCourseBySlug, getCourseSlugs } from '@/lib/cms/repositories/course';
@@ -21,13 +20,14 @@ import {
   sectionFaqs,
   type ContentSection,
 } from '@/lib/cms/repositories/content';
+import { getHomePageData, type DetailDefaultsConfig } from '@/lib/cms/repositories/home';
 import {
   getProgramBySlug,
   getProgramSlugs,
   listRelatedPrograms,
   type ProgramCard,
 } from '@/lib/cms/repositories/program';
-import { getStandalonePage, getStandaloneSlugs } from '@/lib/cms/repositories/page';
+import { getLegalEntries, getStandalonePage, getStandaloneSlugs } from '@/lib/cms/repositories/page';
 import { getSiteSettings } from '@/lib/cms/repositories/settings';
 import { cmsSlugIndex } from '@/lib/cms/client';
 import { cmsNotFound } from '@/lib/cms/health';
@@ -35,7 +35,7 @@ import { collectionTag } from '@/lib/cms/tags';
 import { buildMetadata } from '@/lib/metadata';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { breadcrumbSchema, customSchema, faqSchema, programSchema } from '@/lib/seo/schemas';
-import { SITE_NAME, SITE_URL } from '@/lib/env';
+import { SITE_NAME } from '@/lib/env';
 
 /**
  * Which lookups can possibly match this slug using cached Strapi slug indexes.
@@ -58,12 +58,6 @@ async function rootLookups(slug: string) {
   };
 }
 
-const QUICK_LEGAL_LINKS = [
-  { name: 'Privacy Policy', slug: 'privacy-policy', icon: ShieldCheck },
-  { name: 'Terms of Use', slug: 'terms-and-conditions', icon: FileText },
-  { name: 'Neutrality & Disclaimer', slug: 'disclaimer', icon: Scale },
-];
-
 export async function generateStaticParams() {
   const [standaloneSlugs, courseSlugs, programSlugs] = await Promise.all([
     getStandaloneSlugs(),
@@ -77,6 +71,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<'/[slug]'>) {
   const { slug } = await params;
+  if (slug.toLowerCase().startsWith('agriculture-colleges-')) {
+    return buildMetadata({
+      title: 'Agriculture Colleges & Universities',
+      path: `/agriculture-colleges/${slug.replace(/^agriculture-colleges-/i, '')}`,
+    });
+  }
   const lookups = await rootLookups(slug);
   const path = `/${slug}`;
 
@@ -159,34 +159,30 @@ function renderProgramPage(
   program: CmsProgramDetail,
   section: ContentSection | null,
   related: ProgramCard[],
-  activeSlug: string | null
+  activeSlug: string | null,
+  defaults?: DetailDefaultsConfig
 ) {
   const model = cmsProgrammeModel(program, section, related, activeSlug);
-  const cmsFaqs = sectionFaqs(section).map((faq) => ({
-    question: faq.title,
-    answer: blocksToText(faq.description),
-  }));
-  const faqs = cmsFaqs.length ? cmsFaqs : model.content?.faqs || [];
+  const hasAuthored = Boolean(section?.content?.length);
+  const authoredHasFaqBlocks = Boolean(section?.content?.some((b) => b.__component === 'college.faq-section') && sectionFaqs(section).length > 0);
+  // SectionBody already emits FAQPage JSON-LD when authored section content renders college.faq-section blocks.
+  const pageFaqs = hasAuthored
+    ? []
+    : (model.content?.faqs?.length
+        ? model.content.faqs
+        : (defaults?.programmeFaqs ?? [])
+      ).filter((faq) => faq.question?.trim() && faq.answer?.trim());
 
-  const courseSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Course',
-    name: program.full_name || program.name,
-    description: program.seo?.metaDescription || model.description,
-    provider: {
-      '@type': 'EducationalOrganization',
-      name: SITE_NAME,
-      sameAs: SITE_URL,
-    },
-    educationalCredentialAwarded: program.full_name || program.name,
-    timeRequired: program.duration_text || (program.duration ? `P${program.duration}Y` : 'P4Y'),
-    hasCourseInstance: {
-      '@type': 'CourseInstance',
-      courseMode: program.course_mode?.name || 'Full-time, campus-based',
-    },
+  const isoDuration =
+    program.duration && Number.isFinite(Number(program.duration)) && Number(program.duration) > 0
+      ? `P${program.duration}${program.duration_type?.name?.toLowerCase().startsWith('month') ? 'M' : 'Y'}`
+      : undefined;
+  const courseLd = {
+    ...programSchema(program),
+    ...(isoDuration ? { timeRequired: isoDuration } : {}),
   };
 
-  const faqLd = faqs.length ? faqSchema(faqs) : null;
+  const faqLd = !authoredHasFaqBlocks && pageFaqs.length ? faqSchema(pageFaqs) : null;
   const isSubTab = Boolean(
     activeSlug &&
       toCleanSectionSuffix(activeSlug) !== 'overview' &&
@@ -194,7 +190,7 @@ function renderProgramPage(
   );
   const breadcrumbTrail = [
     { name: 'Home', path: '/' },
-    { name: 'Programmes', path: '/#programmes' },
+    { name: 'Programmes', path: '/programs' },
     { name: model.name, path: model.path },
     ...(isSubTab
       ? [
@@ -210,42 +206,60 @@ function renderProgramPage(
     <>
       <JsonLdGraph
         items={[
-          courseSchema,
-          programSchema(program),
+          courseLd,
           breadcrumbSchema(breadcrumbTrail),
           ...(faqLd ? [faqLd] : []),
           customSchema(section?.seo ?? program.seo),
         ]}
       />
-      <AgricoProgrammeDetail model={model} />
+      <AgricoProgrammeDetail model={model} defaults={defaults} />
     </>
   );
 }
 
 export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) {
   const { slug } = await params;
+
+  if (slug.toLowerCase().startsWith('agriculture-colleges-')) {
+    permanentRedirect('/agriculture-colleges/' + slug.replace(/^agriculture-colleges-/i, ''));
+  }
+
   const lookups = await rootLookups(slug);
 
   // 1. Strapi CMS Program
   const program = (lookups.program ? await getProgramBySlug(slug) : null) as CmsProgramDetail | null;
   if (program) {
-    const [section, related] = await Promise.all([
+    const [section, related, home] = await Promise.all([
       getFirstContentSection('program', slug),
       listRelatedPrograms(program),
+      getHomePageData(),
     ]);
-    return renderProgramPage(program, section, related, 'overview');
+    return renderProgramPage(program, section, related, 'overview', home.detailDefaults ?? undefined);
   }
 
   // 2. Strapi CMS Course
   const course = lookups.course ? await getCourseBySlug(slug) : null;
   if (course) {
-    return <CourseDetailView course={course} />;
+    const courseTrail = [
+      { name: 'Home', path: '/' },
+      { name: 'Programs', path: '/programs' },
+      { name: course.name, path: `/${course.slug}` },
+    ];
+    return (
+      <>
+        <JsonLdGraph items={[breadcrumbSchema(courseTrail), customSchema(course.seo)]} />
+        <CourseDetailView course={course} />
+      </>
+    );
   }
 
   // 3. Strapi CMS Standalone Page (Legal / Master)
   const page = lookups.page ? await getStandalonePage(slug) : null;
   if (page) {
-    const { contactEmail } = await getSiteSettings();
+    const [{ contactEmail }, legalEntries] = await Promise.all([
+      getSiteSettings(),
+      page.kind === 'legal' ? getLegalEntries() : Promise.resolve([]),
+    ]);
     const hero = page.kind === 'master' ? resolveImage(page.image, page.name) : null;
     const body = page.kind === 'legal' ? page.description : page.long_description;
     const legalExtra = page as unknown as { effective_date?: string | null; body_html?: HtmlSectionBlock | null };
@@ -286,26 +300,25 @@ export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) 
               </p>
             ) : (
               <p className="mt-3 text-xs leading-relaxed text-ink-600 sm:text-sm">
-                Applicable to all visitors, applicants, and registered students on {SITE_NAME}. Managed dynamically via CMS.
+                Applicable to all visitors, applicants, and registered students on {SITE_NAME}.
               </p>
             )}
 
-            {page.kind === 'legal' ? (
+            {page.kind === 'legal' && legalEntries.length > 0 ? (
               <div className="mt-6 flex flex-wrap gap-2 border-t border-ink-150 pt-5">
-                {QUICK_LEGAL_LINKS.map((tab) => {
+                {legalEntries.map((tab) => {
                   const isActive = tab.slug === slug;
-                  const Icon = tab.icon;
                   return (
                     <Link
                       key={tab.slug}
-                      href={`/${tab.slug}`}
+                      href={`/${encodeURIComponent(tab.slug)}`}
                       className={`inline-flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-xs font-semibold transition-all ${
                         isActive
                           ? 'bg-brand-900 text-white shadow-xs'
                           : 'bg-ink-100 text-ink-700 hover:bg-ink-200 hover:text-ink-900'
                       }`}
                     >
-                      <Icon className="size-3.5" />
+                      <FileText className="size-3.5" />
                       <span>{tab.name}</span>
                     </Link>
                   );
@@ -320,7 +333,7 @@ export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) 
               alt={hero.alt}
               width={hero.width ?? 1200}
               height={hero.height ?? 675}
-              priority
+              preload
               sizes="(min-width: 1024px) 48rem, 100vw"
               className="mt-8 h-auto w-full rounded-3xl border border-ink-200 shadow-2xs"
             />
@@ -381,24 +394,28 @@ export default async function DynamicSlugPage({ params }: PageProps<'/[slug]'>) 
 
   // 4. Hyphenated Program Section (e.g. `/bsc-agriculture-syllabus`)
   const parsed = splitHyphenatedProgramSectionSlug(slug);
-  if (parsed) {
+  if (parsed && lookups.mayBeProgram(parsed.programSlug)) {
     if (parsed.sectionSuffix === 'overview') {
-      permanentRedirect(`/${parsed.programSlug}`);
-    }
-    const [secProgram, section] = lookups.mayBeProgram(parsed.programSlug)
-      ? await Promise.all([
-          getProgramBySlug(parsed.programSlug),
-          getContentSection('program', parsed.programSlug, parsed.sectionSuffix),
-        ])
-      : [null, null];
-    if (secProgram && section) {
-      const related = await listRelatedPrograms(secProgram);
-      return renderProgramPage(
-        secProgram as CmsProgramDetail,
-        section,
-        related,
-        section.secondary_slug || section.slug
-      );
+      const secProgram = await getProgramBySlug(parsed.programSlug);
+      if (secProgram) {
+        permanentRedirect(`/${secProgram.slug}`);
+      }
+    } else {
+      const [secProgram, section, home] = await Promise.all([
+        getProgramBySlug(parsed.programSlug),
+        getContentSection('program', parsed.programSlug, parsed.sectionSuffix),
+        getHomePageData(),
+      ]);
+      if (secProgram && section) {
+        const related = await listRelatedPrograms(secProgram);
+        return renderProgramPage(
+          secProgram as CmsProgramDetail,
+          section,
+          related,
+          section.secondary_slug || section.slug,
+          home.detailDefaults ?? undefined
+        );
+      }
     }
   }
 

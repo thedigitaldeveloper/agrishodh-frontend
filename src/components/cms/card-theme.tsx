@@ -15,8 +15,11 @@ export interface CardTheme {
 export function getCardTheme(rawKey: string): CardTheme {
   const k = (rawKey || '').toLowerCase();
 
-  // 1. UGC / DEB / Statutory / Govt / Central / Ministry / Regulatory Approvals
+  // 1. ICAR / SAU / VCI / UGC / DEB / Statutory / Govt / Central / Ministry / Regulatory Approvals
   if (
+    k.includes('icar') ||
+    k.includes('sau') ||
+    k.includes('vci') ||
     k.includes('ugc') ||
     k.includes('deb') ||
     k.includes('govt') ||
@@ -77,10 +80,10 @@ export function getCardTheme(rawKey: string): CardTheme {
   ) {
     return {
       badgeLabel: 'TECHNICAL & LEARNING',
-      iconBg: 'bg-blue-500/10 text-blue-700 ring-blue-500/20 border-blue-200',
-      badgeStyle: 'bg-blue-50 text-blue-900 border-blue-200/80 shadow-blue-500/5',
-      accentBorder: 'hover:border-blue-400 group-hover:shadow-blue-950/5',
-      cardBg: 'from-blue-50/20 via-white to-white',
+      iconBg: 'bg-brand-500/10 text-brand-800 ring-brand-500/20 border-brand-200',
+      badgeStyle: 'bg-brand-50 text-brand-900 border-brand-200/80 shadow-brand-500/5',
+      accentBorder: 'hover:border-brand-400 group-hover:shadow-brand-950/5',
+      cardBg: 'from-brand-50/25 via-white to-white',
       icon: (
         <svg viewBox="0 0 24 24" className="size-5 sm:size-5.5" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
@@ -158,10 +161,10 @@ export function getCardTheme(rawKey: string): CardTheme {
   ) {
     return {
       badgeLabel: 'CAREER & PLACEMENT',
-      iconBg: 'bg-rose-500/10 text-rose-700 ring-rose-500/20 border-rose-200',
-      badgeStyle: 'bg-rose-50 text-rose-950 border-rose-300/80 shadow-rose-500/5',
-      accentBorder: 'hover:border-rose-400 group-hover:shadow-rose-950/5',
-      cardBg: 'from-rose-50/20 via-white to-white',
+      iconBg: 'bg-lime-500/15 text-brand-800 ring-lime-600/20 border-lime-300',
+      badgeStyle: 'bg-lime-100/70 text-brand-900 border-lime-300/80 shadow-lime-500/5',
+      accentBorder: 'hover:border-lime-500 group-hover:shadow-brand-950/5',
+      cardBg: 'from-lime-50/30 via-white to-white',
       icon: (
         <svg viewBox="0 0 24 24" className="size-5 sm:size-5.5" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0M12 12.75h.008v.008H12v-.008z" />
@@ -184,10 +187,10 @@ export function getCardTheme(rawKey: string): CardTheme {
   ) {
     return {
       badgeLabel: 'DETAILS & DURATION',
-      iconBg: 'bg-purple-500/10 text-purple-700 ring-purple-500/20 border-purple-200',
-      badgeStyle: 'bg-purple-50 text-purple-950 border-purple-300/80 shadow-purple-500/5',
-      accentBorder: 'hover:border-purple-400 group-hover:shadow-purple-950/5',
-      cardBg: 'from-purple-50/20 via-white to-white',
+      iconBg: 'bg-ink-500/10 text-ink-800 ring-ink-500/20 border-ink-200',
+      badgeStyle: 'bg-ink-100 text-ink-900 border-ink-300/80 shadow-ink-500/5',
+      accentBorder: 'hover:border-ink-400 group-hover:shadow-ink-950/5',
+      cardBg: 'from-ink-50/40 via-white to-white',
       icon: (
         <svg viewBox="0 0 24 24" className="size-5 sm:size-5.5" fill="none" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -196,7 +199,7 @@ export function getCardTheme(rawKey: string): CardTheme {
     };
   }
 
-  // Default: Brand Burgundy Theme
+  // Default: Agrishodh Brand Green Theme
   return {
     badgeLabel: 'HIGHLIGHT',
     iconBg: 'bg-brand-800/10 text-brand-800 ring-brand-800/20 border-brand-200',

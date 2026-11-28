@@ -6,8 +6,8 @@ import type { ProgramCard } from './program';
 import type { Taxonomy } from './university';
 
 /**
- * A course is the page above a set of programs — "Online MBA", with Finance,
- * HR and Data Science underneath it.
+ * A course is the page above a set of programs — e.g. "B.Sc.", with
+ * Agriculture, Horticulture and Forestry underneath it.
  *
  * The distinction that matters: a course is what someone searches for, a
  * program is what they enrol in. Undergraduate/postgraduate is recorded here

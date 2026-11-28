@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import { mediaUrl, resolveThumbnail } from '@/lib/cms/media';
+import { offeringHref } from '@/lib/cms/paths';
 import type { ProgramCard as Program } from '@/lib/cms/repositories/program';
 import type { Highlight, Taxonomy } from '@/lib/cms/repositories/university';
 import type { Media } from '@/lib/cms/types';
@@ -30,7 +31,7 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
   const universities = program.universities ?? [];
   const university = universities.length === 1 ? universities[0] : null;
   const href = university
-    ? '/offering/' + encodeURIComponent(university.slug) + '/' + encodeURIComponent(program.slug)
+    ? offeringHref(university, program.slug)
     : '/' + encodeURIComponent(program.slug);
 
   const uniLogo = university
@@ -47,8 +48,8 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
       ? program.full_name
       : program.stream?.name || program.course?.name || null;
 
-  const level = program.course?.level?.name;
-  const mode = program.course_mode?.name || 'On-Campus (Regular)';
+  const level = program.course?.level?.name ?? null;
+  const mode = program.course_mode?.name ?? null;
   const accentTag = program.tag?.name || program.course_type?.name || null;
 
   const ratingRaw = program.rating == null ? null : Number(program.rating);
@@ -58,7 +59,7 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
       : null;
 
   const feeFormatted = formatFee(program.fee);
-  const duration = durationLabel(program) || 'Confirmed on campus';
+  const duration = durationLabel(program) || null;
   const syllabusUrl = mediaUrl(program.syllabus?.url);
   const applyHref =
     '/common-application-form?program=' +
@@ -74,13 +75,17 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
       ? (program.eligibilities ?? []).slice(0, 2).map((item) => item.name).filter(Boolean)
       : [];
   const previews = highlightPreviews.length > 0 ? highlightPreviews : eligibilityPreviews;
+  const orgLabel = university
+    ? null
+    : universities.length > 1
+      ? `${universities.length} Partner Universities`
+      : program.stream?.name || program.course?.name || null;
 
   return (
     <article className="ag-prog-card" data-program-card={program.slug}>
       <header className="ag-prog-card__header">
         <div
           className="ag-prog-card__mark"
-          data-university={university?.slug}
           data-logo-kind={university?.card_logo ? 'mark' : 'wordmark'}
         >
           {mark ? (
@@ -89,17 +94,17 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
             <GraduationCap size={24} strokeWidth={1.6} aria-hidden="true" />
           )}
         </div>
-        <p className="ag-prog-card__org">
-          {university ? (
-            <Link href={'/university/' + encodeURIComponent(university.slug)}>
-              {university.name}
-            </Link>
-          ) : universities.length > 1 ? (
-            `${universities.length} Partner Universities`
-          ) : (
-            program.stream?.name || 'Agriculture & Allied Sciences'
-          )}
-        </p>
+        {university || orgLabel ? (
+          <p className="ag-prog-card__org">
+            {university ? (
+              <Link href={'/university/' + encodeURIComponent(university.slug)}>
+                {university.name}
+              </Link>
+            ) : (
+              orgLabel
+            )}
+          </p>
+        ) : null}
         {rating !== null ? (
           <span className="ag-prog-card__rating" aria-label={`Rated ${rating.toFixed(1)} out of 5`}>
             <Star size={12} fill="currentColor" aria-hidden="true" />
@@ -123,43 +128,47 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
         {subtitle ? <p className="ag-prog-card__subtitle">{subtitle}</p> : null}
       </div>
 
-      <dl className="ag-prog-card__facts">
-        <div>
-          <dt>
-            <Clock3 size={14} aria-hidden="true" />
-            Duration
-          </dt>
-          <dd>{duration}</dd>
-        </div>
-        <div>
-          <dt>
-            <IndianRupee size={14} aria-hidden="true" />
-            Tuition fee
-          </dt>
-          <dd>{feeFormatted ?? 'Check university fees'}</dd>
-        </div>
-        {universities.length > 0 ? (
-          <div className="ag-prog-card__fact--wide">
+      {duration || feeFormatted || universities.length > 0 || mode ? (
+        <dl className="ag-prog-card__facts">
+          {duration ? (
+            <div>
+              <dt>
+                <Clock3 size={14} aria-hidden="true" />
+                Duration
+              </dt>
+              <dd>{duration}</dd>
+            </div>
+          ) : null}
+          <div>
             <dt>
-              <Building2 size={14} aria-hidden="true" />
-              Partner universities
+              <IndianRupee size={14} aria-hidden="true" />
+              Tuition fee
             </dt>
-            <dd>
-              {universities.length === 1
-                ? universities[0].name
-                : `${universities.length} verified campuses`}
-            </dd>
+            <dd>{feeFormatted ?? 'Check university fees'}</dd>
           </div>
-        ) : (
-          <div className="ag-prog-card__fact--wide">
-            <dt>
-              <Monitor size={14} aria-hidden="true" />
-              Study mode
-            </dt>
-            <dd>{mode}</dd>
-          </div>
-        )}
-      </dl>
+          {universities.length > 0 ? (
+            <div className="ag-prog-card__fact--wide">
+              <dt>
+                <Building2 size={14} aria-hidden="true" />
+                Partner universities
+              </dt>
+              <dd>
+                {universities.length === 1
+                  ? universities[0].name
+                  : `${universities.length} verified campuses`}
+              </dd>
+            </div>
+          ) : mode ? (
+            <div className="ag-prog-card__fact--wide">
+              <dt>
+                <Monitor size={14} aria-hidden="true" />
+                Study mode
+              </dt>
+              <dd>{mode}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
 
       {previews.length > 0 ? (
         <ul className="ag-prog-card__highlights" aria-label="Programme highlights">
@@ -175,6 +184,11 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
             {program.view_button_text || 'View programme'}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
+          {program.show_apply_button !== false ? (
+            <Link href={applyHref} className="ag-prog-card__secondary">
+              {program.apply_button_text || 'Apply / Enquire'}
+            </Link>
+          ) : null}
           {syllabusUrl ? (
             <a
               href={syllabusUrl}
@@ -185,10 +199,6 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
               <FileText size={14} aria-hidden="true" />
               Syllabus
             </a>
-          ) : program.show_apply_button !== false ? (
-            <Link href={applyHref} className="ag-prog-card__secondary">
-              {program.apply_button_text || 'Apply / Enquire'}
-            </Link>
           ) : null}
         </div>
       </footer>

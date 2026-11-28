@@ -1,16 +1,16 @@
-.rs-custom-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,0.9fr);align-items:center;gap:clamp(24px,4vw,60px);width:100%;padding:clamp(24px,4vw,52px);border:1px solid #e9e1d9;border-radius:12px;background:#fcfaf5;color:#625956}
+.rs-custom-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,0.9fr);align-items:center;gap:clamp(24px,4vw,60px);width:100%;padding:clamp(24px,4vw,52px);border:1px solid #d4e2d9;border-radius:12px;background:#f7faf8;color:#183a31}
 .rs-custom-sections{display:grid;gap:20px}
 .rs-custom-section--white{background:#fff}
-.rs-custom-section--ruby_tint{background:#f7eceb;border-color:#eed8d8}
+.rs-custom-section--ruby_tint{background:#e9f2ec;border-color:#d4e2d9}
 .rs-custom-section--image_left .rs-custom-section__media{grid-column:1;grid-row:1}
 .rs-custom-section--image_left .rs-custom-section__copy{grid-column:2;grid-row:1}
 .rs-custom-section--text_only,.rs-custom-section:not(:has(.rs-custom-section__media)){grid-template-columns:minmax(0,1fr)}
 .rs-custom-section__copy{min-width:0}
 .rs-custom-section__eyebrow{display:block;margin-bottom:10px;color:#124b3b;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.rs-custom-section h2{margin:0;color:#6b6260;font-size:clamp(28px,3vw,42px);line-height:1.15;font-weight:700}
+.rs-custom-section h2{margin:0;color:#0e3c2f;font-size:clamp(28px,3vw,42px);line-height:1.15;font-weight:700}
 .rs-custom-section__body{margin-top:16px;font-size:16px;line-height:1.6}
 .rs-custom-section__button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin-top:22px;padding:11px 18px;border-radius:6px;background:#124b3b;color:#fff;font-size:14px;font-weight:700;text-decoration:none}
-.rs-custom-section__button:hover{background:#871b2a;color:#fff}
+.rs-custom-section__button:hover{background:#0e3c2f;color:#fff}
 .rs-custom-section__button:focus-visible{outline:2px solid #124b3b;outline-offset:3px}
 .rs-custom-section__media{min-width:0;overflow:hidden;border-radius:8px}
 .rs-custom-section__media img{display:block;width:100%;height:auto;max-height:420px;object-fit:cover}

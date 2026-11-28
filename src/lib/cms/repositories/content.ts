@@ -196,37 +196,71 @@ function expandSectionCandidates(sectionSlug: string): string[] {
 
 /**
  * Resolves one section by its owner's slug plus the section slug with full component population.
+ * Queries exact secondary_slug/slug matches before expanding section aliases.
  */
 export async function getContentSection(
   owner: Owner,
   ownerSlug: string,
   sectionSlug: string
 ): Promise<ContentSection | null> {
-  const candidates = expandSectionCandidates(sectionSlug);
+  const trimmed = sectionSlug.trim();
+  const normalized = trimmed.toLowerCase();
+  const exactCandidates = [...new Set([
+    trimmed,
+    normalized,
+    `${ownerSlug}-${trimmed}`,
+    `${ownerSlug}-${normalized}`,
+  ].filter(Boolean))];
 
-  return cmsFetchOptional(
-    () =>
-      cmsFirst<ContentSection>(
-        '/university-contents',
-        {
-          filters: {
-            [owner]: { slug: { $eqi: ownerSlug } },
-            $or: [
-              { secondary_slug: { $in: candidates } },
-              { slug: { $in: candidates } },
-            ],
-          },
-          populate: CONTENT_POPULATE,
-        },
-        {
-          tags: [
-            collectionTag('university-content'),
-            entryTag(owner, ownerSlug),
+  return cmsFetchOptional(async () => {
+    const exact = await cmsFirst<ContentSection>(
+      '/university-contents',
+      {
+        filters: {
+          [owner]: { slug: { $eqi: ownerSlug } },
+          $or: [
+            { secondary_slug: { $in: exactCandidates } },
+            { slug: { $in: exactCandidates } },
           ],
-        }
-      ),
-    null
-  );
+        },
+        sort: ['position:asc', 'id:asc'],
+        populate: CONTENT_POPULATE,
+      },
+      {
+        tags: [
+          collectionTag('university-content'),
+          entryTag(owner, ownerSlug),
+        ],
+      }
+    );
+    if (exact) return exact;
+
+    const expanded = expandSectionCandidates(sectionSlug);
+    const candidates = [...new Set(
+      expanded.flatMap((candidate) => [candidate, `${ownerSlug}-${candidate}`])
+    )];
+
+    return cmsFirst<ContentSection>(
+      '/university-contents',
+      {
+        filters: {
+          [owner]: { slug: { $eqi: ownerSlug } },
+          $or: [
+            { secondary_slug: { $in: candidates } },
+            { slug: { $in: candidates } },
+          ],
+        },
+        sort: ['position:asc', 'id:asc'],
+        populate: CONTENT_POPULATE,
+      },
+      {
+        tags: [
+          collectionTag('university-content'),
+          entryTag(owner, ownerSlug),
+        ],
+      }
+    );
+  }, null);
 }
 
 /** The first section of an entity — what the bare detail route shows (Prioritizes Overview). */
@@ -246,6 +280,7 @@ export async function getFirstContentSection(
             { name: { $containsi: 'overview' } },
           ],
         },
+        sort: ['position:asc', 'id:asc'],
         populate: CONTENT_POPULATE,
       },
       { tags: [collectionTag('university-content'), entryTag(owner, ownerSlug)] }
@@ -257,7 +292,7 @@ export async function getFirstContentSection(
       '/university-contents',
       {
         filters: { [owner]: { slug: { $eqi: ownerSlug } } },
-        sort: 'id:asc',
+        sort: ['position:asc', 'id:asc'],
         populate: CONTENT_POPULATE,
       },
       { tags: [collectionTag('university-content'), entryTag(owner, ownerSlug)] }

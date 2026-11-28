@@ -42,6 +42,8 @@ export function PageHeader({
   children,
 }: PageHeaderProps) {
   const centred = align === 'center';
+  const countStart = count ? (count.page - 1) * count.pageSize + 1 : 0;
+  const showCount = Boolean(count && count.total > 0 && countStart <= count.total);
 
   return (
     <>
@@ -62,9 +64,9 @@ export function PageHeader({
           <p className="mt-3 text-base leading-relaxed text-ink-600">{description}</p>
         ) : null}
 
-        {count && count.total > 0 ? (
+        {showCount && count ? (
           <p className="mt-2 text-sm text-ink-500">
-            Showing {(count.page - 1) * count.pageSize + 1}–
+            Showing {countStart}–
             {Math.min(count.page * count.pageSize, count.total)} of {count.total}{' '}
             {count.total === 1 ? count.noun[0] : count.noun[1]}
           </p>

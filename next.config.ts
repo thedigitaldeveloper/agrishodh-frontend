@@ -4,12 +4,24 @@ import type { NextConfig } from 'next';
 
 import { LISTING_PATHS, LISTING_QUERY_KEYS } from './src/lib/static-listings';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3003';
-const cmsUrl = process.env.NEXT_PUBLIC_CMS_URL ?? 'http://localhost:1340';
+const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const rawCmsUrl = process.env.NEXT_PUBLIC_CMS_URL?.trim();
+if (process.env.NODE_ENV === 'production') {
+  if (!rawSiteUrl) {
+    throw new Error('NEXT_PUBLIC_SITE_URL must be set and non-blank in production.');
+  }
+  if (!rawCmsUrl) {
+    throw new Error('NEXT_PUBLIC_CMS_URL must be set and non-blank in production.');
+  }
+}
+
+const siteUrl = rawSiteUrl || 'http://localhost:3003';
+const cmsUrl = rawCmsUrl || 'http://localhost:1340';
+const siteOrigin = new URL(siteUrl);
 const cmsOrigin = new URL(cmsUrl);
 const cmsHostOrigin = cmsOrigin.origin;
 const isLoopbackCms = cmsOrigin.hostname === 'localhost' || cmsOrigin.hostname === '127.0.0.1';
-const isHttpEnv = isLoopbackCms || siteUrl.startsWith('http://') || cmsOrigin.protocol === 'http:';
+const isHttpEnv = isLoopbackCms || siteOrigin.protocol === 'http:' || cmsOrigin.protocol === 'http:';
 const loopbackPort = cmsOrigin.port || '1340';
 // Strapi media URLs may be stored with either localhost or 127.0.0.1; allow
 // both in development so existing CMS uploads resolve regardless of which host
@@ -36,7 +48,15 @@ const contentSecurityPolicy = [
     ? "script-src 'self' 'unsafe-inline'"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${cmsHostOrigin} ${loopbackOrigins} https: http:`,
+  [
+    "img-src 'self' data: blob:",
+    cmsHostOrigin,
+    loopbackOrigins,
+    'https:',
+    isHttpEnv ? 'http:' : '',
+  ]
+    .filter(Boolean)
+    .join(' '),
   "font-src 'self' data:",
   `connect-src 'self' ${cmsHostOrigin} ${loopbackOrigins}`,
   `media-src 'self' ${cmsHostOrigin} ${loopbackOrigins}`,
@@ -56,7 +76,7 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
     key: 'Permissions-Policy',
-    value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+    value: 'camera=(), microphone=(), geolocation=()',
   },
 ];
 
@@ -113,9 +133,12 @@ const nextConfig: NextConfig = {
   },
   images: {
     dangerouslyAllowSVG: true,
+    contentDispositionType: 'attachment',
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     localPatterns: [
       {
         pathname: '/**',
+        search: '',
       },
     ],
     // Local Strapi resolves to 127.0.0.1, which Next's image optimizer blocks
@@ -130,6 +153,17 @@ const nextConfig: NextConfig = {
         port: cmsOrigin.port,
         pathname: '/uploads/**',
       },
+      {
+        protocol: cmsOrigin.protocol.replace(':', '') as 'http' | 'https',
+        hostname: cmsOrigin.hostname,
+        port: cmsOrigin.port,
+        pathname: '/images/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.ytimg.com',
+        pathname: '/vi/**',
+      },
       ...(isLoopbackCms
         ? [
             {
@@ -137,6 +171,12 @@ const nextConfig: NextConfig = {
               hostname: cmsOrigin.hostname === 'localhost' ? '127.0.0.1' : 'localhost',
               port: loopbackPort,
               pathname: '/uploads/**',
+            },
+            {
+              protocol: 'http' as const,
+              hostname: cmsOrigin.hostname === 'localhost' ? '127.0.0.1' : 'localhost',
+              port: loopbackPort,
+              pathname: '/images/**',
             },
           ]
         : []),

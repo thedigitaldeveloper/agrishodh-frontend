@@ -1,6 +1,7 @@
-import { cmsNotFound } from '@/lib/cms/health';
+import { permanentRedirect } from 'next/navigation';
 
 import { ExamDetailView } from '@/components/exam/exam-detail-view';
+import { cmsNotFound } from '@/lib/cms/health';
 import { getContentSection } from '@/lib/cms/repositories/content';
 import { getExamBySlug } from '@/lib/cms/repositories/exam';
 import { buildMetadata } from '@/lib/metadata';
@@ -23,7 +24,11 @@ export async function generateMetadata({ params }: PageProps<'/exams/[slug]/[sec
   ]);
 
   if (!exam || !section) {
-    return buildMetadata({ title: 'Not found', path: `/exams/${slug}/${sectionSlug}` });
+    return buildMetadata({
+      title: 'Not found',
+      path: `/exams/${slug}/${sectionSlug}`,
+      noindex: true,
+    });
   }
 
   const label = section.display_name || section.name || sectionSlug;
@@ -38,6 +43,9 @@ export async function generateMetadata({ params }: PageProps<'/exams/[slug]/[sec
 
 export default async function ExamSectionPage({ params }: PageProps<'/exams/[slug]/[section]'>) {
   const { slug, section: sectionSlug } = await params;
+  if (sectionSlug.toLowerCase() === 'overview') {
+    permanentRedirect(`/exams/${slug}`);
+  }
 
   const [exam, section] = await Promise.all([
     getExamBySlug(slug),

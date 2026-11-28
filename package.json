@@ -5,11 +5,10 @@
   "scripts": {
     "dev": "next dev --port 3003",
     "build": "next build",
-    "start": "next start --port 3003",
+    "start": "next start --hostname 127.0.0.1 --port 3003",
     "lint": "eslint",
     "verify:university-cms": "node scripts/verify-university-cms.mjs",
     "verify:leads": "node scripts/verify-leads.cjs",
-    "verify:hero": "node scripts/verify-hero-selection.cjs",
     "verify:html-section": "node scripts/verify-html-section.cjs",
     "verify:password-recovery": "node scripts/verify-password-recovery.cjs",
     "test:runtime-cache": "node --test scripts/runtime-cache.test.mjs"

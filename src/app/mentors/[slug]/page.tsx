@@ -87,20 +87,21 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
         ]}
       />
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1F17] via-[#10281E] to-[#163829] pt-8 pb-14 text-white sm:pt-12 sm:pb-16">
+      <section className="surface-inverse relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 pt-8 pb-14 text-white sm:pt-12 sm:pb-16">
         <div className="container-page relative z-10">
           <Breadcrumbs items={trail} tone="hero" className="mb-6 text-white/70" />
 
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
             <div className="relative size-24 shrink-0 sm:size-28">
-              <div className="flex size-full items-center justify-center overflow-hidden rounded-3xl border-2 border-white/20 bg-emerald-900 shadow-xl">
+              <div className="flex size-full items-center justify-center overflow-hidden rounded-3xl border-2 border-white/20 bg-brand-900 shadow-xl">
                 {photo ? (
                   <Image
                     src={photo.src}
                     alt={photo.alt}
                     width={photo.width ?? 112}
                     height={photo.height ?? 112}
-                    priority
+                    loading="eager"
+                    fetchPriority="high"
                     className="size-full object-cover"
                   />
                 ) : (
@@ -110,7 +111,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
                 )}
               </div>
               {mentor.is_accepting_bookings ? (
-                <div className="absolute -right-1.5 -bottom-1.5 flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-3xs font-bold text-white shadow ring-2 ring-[#0B1F17]">
+                <div className="absolute -right-1.5 -bottom-1.5 flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-2xs font-bold text-white shadow ring-2 ring-brand-950">
                   <span className="size-1.5 animate-pulse rounded-full bg-white" />
                   <span>Available</span>
                 </div>
@@ -119,8 +120,8 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
 
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-0.5 text-2xs font-semibold text-emerald-300 backdrop-blur-sm">
-                  <UserCheck className="size-3 text-emerald-400" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-300/30 bg-brand-500/20 px-3 py-0.5 text-2xs font-semibold text-brand-100 backdrop-blur-sm">
+                  <UserCheck className="size-3 text-brand-300" />
                   <span>{SITE_NAME} Academic Mentor</span>
                 </span>
               </div>
@@ -153,7 +154,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
           <div className="mt-8 grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4 sm:gap-4">
             {mentor.experience_years !== null ? (
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-                <div className="mb-1 flex items-center gap-2 text-emerald-400">
+                <div className="mb-1 flex items-center gap-2 text-brand-300">
                   <Briefcase className="size-4" />
                   <span className="text-xs font-bold uppercase tracking-wider text-white/70">Experience</span>
                 </div>
@@ -164,7 +165,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
             ) : null}
 
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-              <div className="mb-1 flex items-center gap-2 text-amber-400">
+              <div className="mb-1 flex items-center gap-2 text-brand-300">
                 <Clock className="size-4" />
                 <span className="text-xs font-bold uppercase tracking-wider text-white/70">Session</span>
               </div>
@@ -175,7 +176,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
 
             {mentor.languages ? (
               <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-                <div className="mb-1 flex items-center gap-2 text-cyan-400">
+                <div className="mb-1 flex items-center gap-2 text-brand-300">
                   <Languages className="size-4" />
                   <span className="text-xs font-bold uppercase tracking-wider text-white/70">Languages</span>
                 </div>
@@ -186,11 +187,11 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
             ) : null}
 
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
-              <div className="mb-1 flex items-center gap-2 text-emerald-300">
+              <div className="mb-1 flex items-center gap-2 text-brand-300">
                 <ShieldCheck className="size-4" />
                 <span className="text-xs font-bold uppercase tracking-wider text-white/70">Bookings</span>
               </div>
-              <p className="font-display text-base font-bold text-emerald-300 sm:text-lg">
+              <p className="font-display text-base font-bold text-brand-100 sm:text-lg">
                 {mentor.is_accepting_bookings ? 'Open' : 'Paused'}
               </p>
             </div>
@@ -253,6 +254,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
                 mentorName={mentor.display_name}
                 sessionMinutes={mentor.session_minutes}
                 slots={slots}
+                isAcceptingBookings={mentor.is_accepting_bookings}
               />
 
               {otherRecommendations.length > 0 ? (
@@ -275,7 +277,7 @@ export default async function MentorPage({ params }: PageProps<'/mentors/[slug]'
                             {m.display_name}
                           </p>
                           {m.headline ? (
-                            <p className="truncate text-3xs text-ink-500">{m.headline}</p>
+                            <p className="truncate text-2xs text-ink-500">{m.headline}</p>
                           ) : null}
                         </div>
                         <ArrowRight className="size-3 shrink-0 text-ink-400 group-hover:text-brand-800" />

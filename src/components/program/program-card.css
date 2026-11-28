@@ -47,11 +47,6 @@
   background: #ffffff;
 }
 
-.ag-prog-card__mark[data-university="chandigarh-university"][data-logo-kind="wordmark"]:has(img) {
-  background: #124b3b;
-  border-color: #124b3b;
-}
-
 .ag-prog-card__mark img {
   width: 100%;
   height: 100%;

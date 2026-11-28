@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const dynData = data as DynamicRsHomeData | null;
   const dynSettings = siteSettings as DynamicSiteSettings | null;
-  const seo = dynData?.seo ?? dynData?.home?.seo ?? null;
+  const seo = dynData?.seo ?? dynData?.home?.seo ?? dynSettings?.defaultSeo ?? null;
   const brandName = dynSettings?.brandName?.trim() || '';
   const heroHeadline = dynData?.home?.heroHeading?.replace(/\s*\n\s*/g, ' ').trim();
   const title = brandName
@@ -32,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     seo,
     title,
     description,
+    image: dynSettings?.socialShareImageUrl ?? undefined,
     path: '/',
   });
 }

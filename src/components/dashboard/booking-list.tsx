@@ -1,12 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { CONTROL } from '@/components/forms/field';
 import { changeBookingStatus } from '@/lib/auth/booking-actions';
 import type { Booking } from '@/lib/auth/dashboard';
 import { IDLE, type FormState } from '@/lib/form-state';
@@ -28,7 +29,7 @@ const STATUS_LABEL = {
   cancelled: 'Cancelled',
 } as const;
 
-type ActionVariant = 'primary' | 'danger-outline';
+type ActionVariant = 'primary' | 'danger' | 'danger-outline';
 
 function formatWhen(iso: string): string {
   const at = new Date(iso);
@@ -92,12 +93,104 @@ function StatusAction({
   );
 }
 
+function CancelAction({
+  documentId,
+  label,
+  mentorSlug,
+}: {
+  documentId: string;
+  label: string;
+  mentorSlug: string | null;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const [state, formAction] = useActionState<FormState, FormData>(changeBookingStatus, IDLE);
+  const inputId = `cancel-reason-${documentId}`;
+
+  if (!confirming) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="danger-outline"
+        onClick={() => setConfirming(true)}
+      >
+        {label}
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      action={formAction}
+      className="mt-2 w-full space-y-3 rounded-lg border border-danger-500/30 bg-danger-50/40 p-3"
+    >
+      <input type="hidden" name="documentId" value={documentId} />
+      <input type="hidden" name="status" value="cancelled" />
+      {mentorSlug ? <input type="hidden" name="mentorSlug" value={mentorSlug} /> : null}
+      <div>
+        <label htmlFor={inputId} className="block text-xs font-semibold text-ink-800">
+          {label === 'Decline' ? 'Reason for declining (optional)' : 'Cancellation reason (optional)'}
+        </label>
+        <input
+          id={inputId}
+          name="cancellation_reason"
+          type="text"
+          maxLength={300}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Add a brief note for the other participant"
+          className={`${CONTROL} mt-1.5`}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <ActionButton
+          label={label === 'Decline' ? 'Confirm decline' : 'Confirm cancellation'}
+          variant="danger"
+        />
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setConfirming(false);
+            setReason('');
+          }}
+        >
+          Keep session
+        </Button>
+      </div>
+      {state.status === 'error' ? (
+        <p role="alert" className="text-xs text-danger-700">
+          {state.message}
+        </p>
+      ) : null}
+      {state.status === 'success' ? (
+        <p role="status" className="text-xs text-success-700">
+          {state.message}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 /**
- * Which actions to offer depends on the viewer's side of the booking. The CMS
- * enforces the same rules — this only decides what to render, so a stale page
- * cannot be used to force a transition.
+ * Which actions to offer depends on the viewer's side of the booking and whether
+ * the scheduled time has already passed. The CMS enforces transition rules — this
+ * only decides what to render.
  */
-function actionsFor(booking: Booking, viewer: 'student' | 'mentor') {
+function actionsFor(booking: Booking, viewer: 'student' | 'mentor', isPastTime: boolean) {
+  if (booking.status === 'cancelled' || booking.status === 'completed') {
+    return [];
+  }
+
+  if (isPastTime) {
+    if (viewer === 'mentor' && booking.status === 'confirmed') {
+      return [{ status: 'completed', label: 'Mark complete', variant: 'primary' as const }];
+    }
+    return [];
+  }
+
   if (viewer === 'mentor') {
     if (booking.status === 'requested') {
       return [
@@ -122,11 +215,15 @@ function actionsFor(booking: Booking, viewer: 'student' | 'mentor') {
 export function BookingList({
   bookings,
   viewer,
+  mentorDocumentId,
+  nowMs,
   emptyMessage,
   emptyAction,
 }: {
   bookings: Booking[];
-  viewer: 'student' | 'mentor';
+  viewer?: 'student' | 'mentor';
+  mentorDocumentId?: string | null;
+  nowMs?: number;
   emptyMessage: string;
   /** The way out of an empty list — otherwise its only call to action is elsewhere. */
   emptyAction?: ReactNode;
@@ -138,9 +235,18 @@ export function BookingList({
   return (
     <ul className="space-y-4">
       {bookings.map((booking) => {
-        const actions = actionsFor(booking, viewer);
+        const bookingViewer: 'student' | 'mentor' = mentorDocumentId
+          ? booking.mentor?.documentId === mentorDocumentId
+            ? 'mentor'
+            : 'student'
+          : (viewer ?? 'student');
+        const scheduledMs = Date.parse(booking.scheduled_at);
+        const isPastTime =
+          typeof nowMs === 'number' && Number.isFinite(scheduledMs) && scheduledMs < nowMs;
+
+        const actions = actionsFor(booking, bookingViewer, isPastTime);
         const counterpart =
-          viewer === 'mentor'
+          bookingViewer === 'mentor'
             ? (booking.student?.name ?? 'A student')
             : (booking.mentor?.display_name ?? 'Mentor');
 
@@ -166,6 +272,13 @@ export function BookingList({
               </p>
             ) : null}
 
+            {booking.notes ? (
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink-600">
+                <span className="text-ink-500">Notes: </span>
+                {booking.notes}
+              </p>
+            ) : null}
+
             {booking.status === 'cancelled' && booking.cancellation_reason ? (
               <p className="mt-2 text-sm text-ink-500">
                 Reason: {booking.cancellation_reason}
@@ -174,16 +287,25 @@ export function BookingList({
 
             {actions.length > 0 ? (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink-100 pt-4">
-                {actions.map((action) => (
-                  <StatusAction
-                    key={action.status}
-                    documentId={booking.documentId}
-                    status={action.status}
-                    label={action.label}
-                    variant={action.variant}
-                    mentorSlug={booking.mentor?.slug ?? null}
-                  />
-                ))}
+                {actions.map((action) =>
+                  action.status === 'cancelled' ? (
+                    <CancelAction
+                      key={action.status}
+                      documentId={booking.documentId}
+                      label={action.label}
+                      mentorSlug={booking.mentor?.slug ?? null}
+                    />
+                  ) : (
+                    <StatusAction
+                      key={action.status}
+                      documentId={booking.documentId}
+                      status={action.status}
+                      label={action.label}
+                      variant={action.variant}
+                      mentorSlug={booking.mentor?.slug ?? null}
+                    />
+                  )
+                )}
               </div>
             ) : null}
           </li>

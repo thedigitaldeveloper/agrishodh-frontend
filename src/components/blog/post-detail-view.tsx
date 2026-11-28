@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FactCard } from '@/components/ui/fact-card';
 import { Section } from '@/components/ui/section';
 import { BRAND } from '@/lib/brand';
+import { stripPublicationImageCreditLinks } from '@/lib/agrico/publication-html';
 import { resolveImage } from '@/lib/cms/media';
 import type { BlogCard, BlogDetail, BlogSection } from '@/lib/cms/repositories/blog';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
@@ -66,11 +67,19 @@ export function PostDetailView({
     { name: post.name, path: `/${section}/${post.slug}` },
   ];
 
+  const baseArticleSchema = articleSchema(post, section);
+  const postArticleSchema = post.author_name?.trim()
+    ? {
+        ...baseArticleSchema,
+        author: { '@type': 'Person', name: post.author_name.trim() },
+      }
+    : baseArticleSchema;
+
   return (
     <>
       <JsonLdGraph
         items={[
-          articleSchema(post, section),
+          postArticleSchema,
           breadcrumbSchema(trail),
           customSchema(post.seo),
         ]}
@@ -126,7 +135,16 @@ export function PostDetailView({
 
           <div className="mt-10 min-w-0 space-y-8 [&_p]:text-base [&_p]:leading-8">
             {hasHtml && post.body_html ? (
-              <HtmlSection block={{ ...post.body_html, __component: 'common.html-section' }} />
+              <HtmlSection
+                block={{
+                  ...post.body_html,
+                  __component: 'common.html-section',
+                  code: {
+                    ...post.body_html.code,
+                    html: stripPublicationImageCreditLinks(post.body_html.code?.html || ''),
+                  },
+                }}
+              />
             ) : hasBlocks ? (
               <RichText content={post.long_description} />
             ) : editorial?.sections ? (

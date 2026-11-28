@@ -26,12 +26,20 @@ const CRUMBS = [
   { name: 'Scholarships', path: BASE },
 ];
 
-export const metadata: Metadata = buildMetadata({
-  title: 'Scholarships in India — Eligibility, Amount & How to Apply',
-  description:
-    'Browse government and private scholarships for Indian students. Check eligibility, amounts and application deadlines.',
-  path: BASE,
-});
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  return buildMetadata({
+    title: 'Scholarships in India — Eligibility, Amount & How to Apply',
+    description:
+      'Browse government and private scholarships for Indian students. Check eligibility, amounts and application deadlines.',
+    path: BASE,
+    noindex: Boolean(one(params.q)?.trim()),
+  });
+}
 
 export default async function ScholarshipsPage({
   searchParams,
@@ -80,12 +88,16 @@ export default async function ScholarshipsPage({
         title="Scholarships"
         description={description}
         crumbs={CRUMBS}
-        count={{
-          total: pagination.total,
-          page: pagination.page,
-          pageSize: pagination.pageSize,
-          noun: ['scholarship', 'scholarships'],
-        }}
+        count={
+          scholarships.length > 0
+            ? {
+                total: pagination.total,
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                noun: ['scholarship', 'scholarships'],
+              }
+            : undefined
+        }
       >
         <ActiveFilters basePath={BASE} current={params} applied={applied} />
       </PageHeader>
@@ -98,6 +110,12 @@ export default async function ScholarshipsPage({
           placeholder="Search scholarships by name"
           className="mt-0 mb-6"
         />
+
+        {typed.length === 1 ? (
+          <p role="status" className="-mt-3 mb-6 text-sm text-ink-600">
+            Type at least two characters to search.
+          </p>
+        ) : null}
 
         {scholarships.length > 0 ? (
           <CardGrid

@@ -40,6 +40,9 @@ export interface FullSiteSettings {
   copyrightText: string;
   searchPlaceholder: string;
   headerCtaLabel: string;
+  headerSignInLabel: string;
+  defaultEnquiryProgramLabel: string;
+  enquiryModalTrustBadges: string[];
   counsellingDeskName: string;
   counsellingModalTitle: string;
   counsellingModalSubtitle: string;
@@ -48,6 +51,8 @@ export interface FullSiteSettings {
   logoUrl?: string | null;
   logoInverseUrl?: string | null;
   brandMarkUrl?: string | null;
+  socialShareImageUrl?: string | null;
+  defaultProgrammeHeroImageUrl?: string | null;
   headerNav: HeaderNavItem[];
   footerColumns: FooterColumn[];
   footerLegalLinks: FooterLinkItem[];
@@ -55,12 +60,8 @@ export interface FullSiteSettings {
 }
 
 /**
- * Only reached by a component rendered outside the provider, which the root
- * layout makes impossible — WhatsApp/contact fields remain empty rather than a
- * placeholder number on purpose. `wa.me/<digits>` resolves to whoever owns
- * those digits, so a stand-in here would route real enquiries to a stranger
- * instead of failing visibly. Real values come from the CMS; see
- * lib/cms/repositories/settings.ts.
+ * Minimal structural defaults only — CMS `site-setting` is authoritative for
+ * editorial copy, contact details and navigation.
  */
 const DEFAULT_SITE_SETTINGS: FullSiteSettings = {
   whatsappNumber: '',
@@ -68,19 +69,23 @@ const DEFAULT_SITE_SETTINGS: FullSiteSettings = {
   contactPhone: '',
   footerTagline: '',
   brandName: BRAND.name,
-  brandTagline: 'Agriculture Education & Admissions',
-  copyrightText: 'All rights reserved.',
-  searchPlaceholder: 'Search programmes, universities…',
-  headerCtaLabel: 'Talk to a counsellor',
-  counsellingDeskName: `${BRAND.name} Admission Desk`,
-  counsellingModalTitle: 'Plan Your Agriculture Degree & Campus',
-  counsellingModalSubtitle:
-    'Compare ICAR-aligned universities, fee structures, scholarships and eligibility with a personal counsellor.',
+  brandTagline: '',
+  copyrightText: '',
+  searchPlaceholder: '',
+  headerCtaLabel: '',
+  headerSignInLabel: '',
+  defaultEnquiryProgramLabel: '',
+  enquiryModalTrustBadges: [],
+  counsellingDeskName: '',
+  counsellingModalTitle: '',
+  counsellingModalSubtitle: '',
   officeAddress: '',
   officeHours: '',
   logoUrl: null,
   logoInverseUrl: null,
   brandMarkUrl: null,
+  socialShareImageUrl: null,
+  defaultProgrammeHeroImageUrl: null,
   headerNav: [],
   footerColumns: [],
   footerLegalLinks: [],
@@ -88,25 +93,34 @@ const DEFAULT_SITE_SETTINGS: FullSiteSettings = {
 };
 
 function resolveSiteSettings(settings: SiteSettings & Partial<FullSiteSettings>): FullSiteSettings {
-  const brandName = settings.brandName?.trim() || DEFAULT_SITE_SETTINGS.brandName;
+  const brandName = settings.brandName?.trim() || BRAND.name;
   return {
     ...DEFAULT_SITE_SETTINGS,
     ...settings,
+    whatsappNumber: settings.whatsappNumber?.trim() || '',
+    contactEmail: settings.contactEmail?.trim() || '',
+    contactPhone: settings.contactPhone?.trim() || '',
+    footerTagline: settings.footerTagline?.trim() || '',
     brandName,
-    brandTagline: settings.brandTagline?.trim() || DEFAULT_SITE_SETTINGS.brandTagline,
-    copyrightText: settings.copyrightText?.trim() || DEFAULT_SITE_SETTINGS.copyrightText,
-    searchPlaceholder: settings.searchPlaceholder?.trim() || DEFAULT_SITE_SETTINGS.searchPlaceholder,
-    headerCtaLabel: settings.headerCtaLabel?.trim() || DEFAULT_SITE_SETTINGS.headerCtaLabel,
-    counsellingDeskName: settings.counsellingDeskName?.trim() || `${brandName} Admission Desk`,
-    counsellingModalTitle:
-      settings.counsellingModalTitle?.trim() || DEFAULT_SITE_SETTINGS.counsellingModalTitle,
-    counsellingModalSubtitle:
-      settings.counsellingModalSubtitle?.trim() || DEFAULT_SITE_SETTINGS.counsellingModalSubtitle,
+    brandTagline: settings.brandTagline?.trim() || '',
+    copyrightText: settings.copyrightText?.trim() || '',
+    searchPlaceholder: settings.searchPlaceholder?.trim() || '',
+    headerCtaLabel: settings.headerCtaLabel?.trim() || '',
+    headerSignInLabel: settings.headerSignInLabel?.trim() || '',
+    defaultEnquiryProgramLabel: settings.defaultEnquiryProgramLabel?.trim() || '',
+    enquiryModalTrustBadges: Array.isArray(settings.enquiryModalTrustBadges)
+      ? settings.enquiryModalTrustBadges
+      : DEFAULT_SITE_SETTINGS.enquiryModalTrustBadges,
+    counsellingDeskName: settings.counsellingDeskName?.trim() || '',
+    counsellingModalTitle: settings.counsellingModalTitle?.trim() || '',
+    counsellingModalSubtitle: settings.counsellingModalSubtitle?.trim() || '',
     officeAddress: settings.officeAddress?.trim() || '',
     officeHours: settings.officeHours?.trim() || '',
     logoUrl: settings.logoUrl ?? null,
     logoInverseUrl: settings.logoInverseUrl ?? null,
     brandMarkUrl: settings.brandMarkUrl ?? null,
+    socialShareImageUrl: settings.socialShareImageUrl ?? null,
+    defaultProgrammeHeroImageUrl: settings.defaultProgrammeHeroImageUrl ?? null,
     headerNav: Array.isArray(settings.headerNav) ? settings.headerNav : DEFAULT_SITE_SETTINGS.headerNav,
     footerColumns: Array.isArray(settings.footerColumns)
       ? settings.footerColumns

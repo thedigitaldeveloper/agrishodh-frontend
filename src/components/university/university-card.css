@@ -53,11 +53,6 @@
   padding: 4px;
 }
 
-.rs-directory-university-logo[data-university="chandigarh-university"][data-logo-kind="wordmark"]:has(img) {
-  background: #124b3b;
-  border-color: #124b3b;
-}
-
 .rs-directory-university-identity h3 {
   font: 700 16px/1.35 var(--font-sans);
   margin: 0;

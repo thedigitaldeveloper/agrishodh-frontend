@@ -66,7 +66,11 @@ function buildFilters(params: ExamListParams): CmsQuery['filters'] {
 
   const term = searchTerm(params.search);
   if (term) {
-    filters.$or = [{ name: { $containsi: term } }, { full_name: { $containsi: term } }];
+    filters.$or = [
+      { name: { $containsi: term } },
+      { full_name: { $containsi: term } },
+      { conducting_body: { $containsi: term } },
+    ];
   }
 
   return filters;
@@ -86,7 +90,7 @@ export async function listExams(params: ExamListParams = {}): Promise<{
         '/examinations',
         {
           filters: buildFilters(params),
-          sort: 'position:asc',
+          sort: ['position:asc', 'name:asc'],
           pagination: { page, pageSize },
         },
         {

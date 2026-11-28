@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { revalidateTag } from 'next/cache';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -31,12 +32,9 @@ interface StrapiWebhookPayload {
 
 /** Compares two secrets without leaking length or position through timing. */
 function secretsMatch(provided: string, expected: string): boolean {
-  if (provided.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < provided.length; i += 1) {
-    diff |= provided.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return diff === 0;
+  const providedDigest = createHash('sha256').update(provided).digest();
+  const expectedDigest = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(providedDigest, expectedDigest);
 }
 
 export async function POST(request: NextRequest) {
@@ -58,7 +56,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Body must be JSON' }, { status: 400 });
   }
 
-  if (!payload || typeof payload !== 'object') {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return NextResponse.json({ error: 'Body must be an object' }, { status: 400 });
   }
 
@@ -79,8 +77,15 @@ export async function POST(request: NextRequest) {
   }
 
   const { model, entry } = payload;
-  if (!model) {
+  if (!model || typeof model !== 'string') {
     return NextResponse.json({ error: 'Payload has no model' }, { status: 400 });
+  }
+
+  if (entry !== undefined && (entry === null || typeof entry !== 'object' || Array.isArray(entry))) {
+    return NextResponse.json({ error: 'Invalid entry' }, { status: 400 });
+  }
+  if (entry?.slug !== undefined && (typeof entry.slug !== 'string' || entry.slug.length > 200)) {
+    return NextResponse.json({ error: 'Invalid entry slug' }, { status: 400 });
   }
 
   // Acknowledged, not rejected: these fire webhooks but have nothing cached.

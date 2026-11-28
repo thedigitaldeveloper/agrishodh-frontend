@@ -23,6 +23,9 @@ interface BuildMetadataInput {
   image?: string | null;
   icon?: string | null;
   noindex?: boolean;
+  type?: 'website' | 'article';
+  publishedTime?: string;
+  modifiedTime?: string;
 }
 
 export function buildMetadata({
@@ -33,13 +36,31 @@ export function buildMetadata({
   image,
   icon,
   noindex: deferredIndexing = false,
+  type = 'website',
+  publishedTime,
+  modifiedTime,
 }: BuildMetadataInput): Metadata {
   const resolvedTitle = seo?.metaTitle?.trim() || title || SITE_NAME;
   const resolvedDescription =
     seo?.metaDescription?.trim() || description || DEFAULT_DESCRIPTION;
 
   const canonical = seo?.canonicalURL?.trim() || `${SITE_URL}${path}`;
-  const ogImage = mediaUrl(seo?.metaImage?.url) ?? image ?? BRAND.social;
+  const ogImage = mediaUrl(seo?.metaImage?.url) ?? mediaUrl(image) ?? BRAND.social;
+  const ogImages = ogImage
+    ? [
+        ogImage === BRAND.social
+          ? { url: ogImage, width: 1200, height: 630, alt: resolvedTitle }
+          : { url: ogImage },
+      ]
+    : undefined;
+
+  const titleValue =
+    path === '/' || resolvedTitle.toLowerCase().includes(SITE_NAME.toLowerCase())
+      ? { absolute: resolvedTitle }
+      : resolvedTitle;
+
+  const isSiteIndexingEnabled =
+    process.env.SITE_INDEXING_ENABLED?.trim().toLowerCase() === 'true';
 
   // Strapi's SEO plugin writes metaRobots as a comma-separated string
   // ("noindex, nofollow"); anything containing noindex should stay out of the
@@ -50,23 +71,37 @@ export function buildMetadata({
   return {
     metadataBase: new URL(SITE_URL),
     ...(icon ? { icons: { icon: mediaUrl(icon) ?? icon } } : {}),
-    title: resolvedTitle,
+    title: titleValue,
     description: resolvedDescription,
     keywords: seo?.keywords
       ? seo.keywords.split(',').map((keyword) => keyword.trim()).filter(Boolean)
       : undefined,
     alternates: { canonical },
-    robots: noindex
-      ? { index: false, follow: !robots.includes('nofollow') }
-      : { index: true, follow: true },
-    openGraph: {
-      type: 'website',
-      siteName: SITE_NAME,
-      title: resolvedTitle,
-      description: resolvedDescription,
-      url: canonical,
-      images: ogImage ? [{ url: ogImage }] : undefined,
-    },
+    robots: !isSiteIndexingEnabled
+      ? { index: false, follow: false }
+      : noindex
+        ? { index: false, follow: !robots.includes('nofollow') }
+        : { index: true, follow: true },
+    openGraph:
+      type === 'article'
+        ? {
+            type: 'article',
+            siteName: SITE_NAME,
+            title: resolvedTitle,
+            description: resolvedDescription,
+            url: canonical,
+            ...(publishedTime ? { publishedTime } : {}),
+            ...(modifiedTime ? { modifiedTime } : {}),
+            images: ogImages,
+          }
+        : {
+            type: 'website',
+            siteName: SITE_NAME,
+            title: resolvedTitle,
+            description: resolvedDescription,
+            url: canonical,
+            images: ogImages,
+          },
     twitter: {
       card: ogImage ? 'summary_large_image' : 'summary',
       title: resolvedTitle,

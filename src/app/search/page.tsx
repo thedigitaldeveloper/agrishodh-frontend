@@ -13,6 +13,7 @@ export const metadata: Metadata = buildMetadata({
   title: 'Search',
   description: `Search universities, programmes, entrance exams, scholarships and blogs on ${SITE_NAME}.`,
   path: '/search',
+  noindex: true,
 });
 
 /**

@@ -68,6 +68,7 @@ export interface ProgramCard extends StrapiEntry {
   practical_training?: string | null;
   career_outcomes?: string | null;
   official_source_url?: string | null;
+  regulator?: string | null;
   topics?: ProgramTopicItem[] | null;
   programme_content?: ProgrammeContent | null;
   short_description?: import('../blocks').BlocksContent | null;
@@ -75,6 +76,7 @@ export interface ProgramCard extends StrapiEntry {
   exams?: Taxonomy[];
   program_icon: Media | null;
   thumbnail?: Media | null;
+  hero_image?: Media | null;
   course: CourseRef | null;
   stream: Taxonomy | null;
   course_mode: Taxonomy | null;

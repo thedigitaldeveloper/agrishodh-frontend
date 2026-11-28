@@ -26,6 +26,8 @@ export interface FetchOptions {
    * invalidation mechanism; this is a backstop for anything the webhook misses.
    */
   revalidate?: number | false;
+  /** Attach MEDIA_TAG so media replacement/deletion refreshes cached entries. Defaults to true. */
+  includeMediaTag?: boolean;
 }
 
 /** In development, always fetch fresh data (0s). In production, use tag-based ISR. */
@@ -98,13 +100,14 @@ export async function cmsFetch<T>(
     markCmsFailure();
     throw new CmsError('CMS temporarily unavailable', 503, path);
   }
-  const { tags = [], revalidate = DEFAULT_REVALIDATE } = options;
+  const { tags = [], revalidate = DEFAULT_REVALIDATE, includeMediaTag = true } = options;
+  const fetchTags = includeMediaTag ? [...new Set([...tags, MEDIA_TAG])] : [...new Set(tags)];
 
   let response: Response;
   try {
     response = await fetch(url, {
       headers: { Accept: 'application/json' },
-      next: { tags: [...new Set([...tags, MEDIA_TAG])], revalidate },
+      next: { tags: fetchTags, revalidate },
     });
   } catch (error) {
     markCmsFailure();
@@ -118,7 +121,12 @@ export async function cmsFetch<T>(
   if (!response.ok) {
     // A 404 is an answer; a 5xx means the page cannot know what exists, so a
     // notFound() later in this render must not be cached (see health.ts).
-    if (response.status >= 500) markCmsFailure();
+    if (response.status >= 500) {
+      markCmsFailure();
+      if (response.status === 502 || response.status === 503 || response.status === 504) {
+        cmsUnavailableUntil = Date.now() + 10000;
+      }
+    }
     throw new CmsError(
       `CMS responded ${response.status} ${response.statusText}`,
       response.status,
@@ -126,7 +134,14 @@ export async function cmsFetch<T>(
     );
   }
 
-  return response.json() as Promise<T>;
+  reportedOptionalOutage = false;
+
+  try {
+    return (await response.json()) as T;
+  } catch {
+    markCmsFailure();
+    throw new CmsError('CMS returned invalid JSON', 502, path);
+  }
 }
 
 /** Fetches a collection. Returns entries and pagination together. */

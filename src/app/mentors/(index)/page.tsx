@@ -98,7 +98,7 @@ export default async function MentorsPage({
 
           {/* Stream Filter Pills */}
           {streams.length > 0 ? (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar border-t border-ink-150">
+            <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto border-t border-ink-200 pb-1 pt-1">
               <Link
                 href={buildListHref(BASE, params, { stream: null, page: null })}
                 className={cn(
@@ -191,7 +191,7 @@ export default async function MentorsPage({
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-            <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-5">
+            <div className="rounded-2xl border border-ink-200 bg-ink-50/60 p-5">
               <div className="flex size-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 font-bold mb-3">
                 <CheckCircle2 className="size-5" />
               </div>
@@ -201,7 +201,7 @@ export default async function MentorsPage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-5">
+            <div className="rounded-2xl border border-ink-200 bg-ink-50/60 p-5">
               <div className="flex size-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 font-bold mb-3">
                 <ShieldCheck className="size-5" />
               </div>
@@ -211,7 +211,7 @@ export default async function MentorsPage({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-ink-150 bg-ink-50/60 p-5">
+            <div className="rounded-2xl border border-ink-200 bg-ink-50/60 p-5">
               <div className="flex size-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 font-bold mb-3">
                 <Award className="size-5" />
               </div>

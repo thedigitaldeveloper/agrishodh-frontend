@@ -15,15 +15,16 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const [bookings, mentor] = await Promise.all([getMyBookings(), getMyMentorProfile()]);
-  const { upcoming, past } = partitionBookings(bookings);
-  const viewer = mentor ? 'mentor' : 'student';
+  const now = new Date();
+  const { upcoming, past } = partitionBookings(bookings, now);
+  const isMentor = Boolean(mentor);
 
   return (
     <div className="space-y-10">
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold text-ink-900">Upcoming sessions</h2>
-          {viewer === 'student' ? (
+          {!isMentor ? (
             <ButtonLink href="/mentors" size="sm">
               Book a session
             </ButtonLink>
@@ -32,14 +33,15 @@ export default async function DashboardPage() {
         <div className="mt-4">
           <BookingList
             bookings={upcoming}
-            viewer={viewer}
+            mentorDocumentId={mentor?.documentId ?? null}
+            nowMs={now.getTime()}
             emptyMessage={
-              viewer === 'mentor'
+              isMentor
                 ? 'No upcoming sessions. Students will appear here when they book.'
                 : 'Nothing booked yet. Pick a mentor and grab a slot.'
             }
             emptyAction={
-              viewer === 'student' ? (
+              !isMentor ? (
                 <ButtonLink href="/mentors">Browse mentors</ButtonLink>
               ) : null
             }
@@ -53,14 +55,15 @@ export default async function DashboardPage() {
           <div className="mt-4">
             <BookingList
               bookings={past}
-              viewer={viewer}
+              mentorDocumentId={mentor?.documentId ?? null}
+              nowMs={now.getTime()}
               emptyMessage="Nothing here yet."
             />
           </div>
         </section>
       ) : null}
 
-      {viewer === 'student' ? (
+      {!isMentor ? (
         <section className="surface-inverse rounded-card bg-brand-900 px-6 py-8 text-white">
           <h2 className="font-display text-xl font-bold text-white">Not sure who to talk to?</h2>
           <p className="mt-2 text-sm text-white/75">

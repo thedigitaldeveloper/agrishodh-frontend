@@ -2,7 +2,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
-const { chromium } = require(path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const { chromium } = (() => {
+  const candidates = [
+    process.env.PLAYWRIGHT_MODULE,
+    'playwright',
+    'playwright-core',
+    path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try { return require(candidate); } catch {}
+  }
+  throw new Error('Playwright module not found. Set PLAYWRIGHT_MODULE or install playwright.');
+})();
 const output = path.resolve(__dirname, '../docs/design/qa', process.env.RS_AUDIT_DIR || 'homepage-polish');
 fs.mkdirSync(output, { recursive: true });
 async function captureTightWidths(page) {

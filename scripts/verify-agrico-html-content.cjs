@@ -8,7 +8,18 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { parseDocument } = require('htmlparser2');
 const dom = require('domutils');
-const { chromium } = require('C:/Users/DELL/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = (() => {
+  const candidates = [
+    process.env.PLAYWRIGHT_MODULE,
+    'playwright',
+    'playwright-core',
+    path.join(require('node:os').homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try { return require(candidate); } catch {}
+  }
+  throw new Error('Playwright module not found. Set PLAYWRIGHT_MODULE or install playwright.');
+})();
 const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '..'), base = path.join(root, 'docs/content/universities-2026-10-30');
 const read = file => JSON.parse(fs.readFileSync(path.join(base, file), 'utf8'));

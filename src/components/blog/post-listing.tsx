@@ -83,12 +83,16 @@ export async function PostListing({
         title={title}
         description={blurb}
         crumbs={trail}
-        count={{
-          total: pagination.total,
-          page: pagination.page,
-          pageSize: pagination.pageSize,
-          noun: active.noun,
-        }}
+        count={
+          posts.length > 0
+            ? {
+                total: pagination.total,
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                noun: active.noun,
+              }
+            : undefined
+        }
       >
         <ActiveFilters basePath={base} current={searchParams} applied={applied} />
       </PageHeader>
@@ -117,6 +121,12 @@ export async function PostListing({
         label={`Search ${active.noun[1]}`}
         placeholder={`Search ${active.noun[1]} by title`}
       />
+
+      {typed.length === 1 ? (
+        <p role="status" className="mt-2 text-sm text-ink-600">
+          Type at least two characters to search.
+        </p>
+      ) : null}
 
       <div className="mt-8">
         {posts.length === 0 && pagination.total > 0 ? (

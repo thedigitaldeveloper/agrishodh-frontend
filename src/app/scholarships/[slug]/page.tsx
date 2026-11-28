@@ -1,8 +1,11 @@
-import ScholarshipPage, {
-  generateMetadata,
-  generateStaticParams,
-} from '@/app/scholarship/[slug]/page';
+import { permanentRedirect } from 'next/navigation';
 
-export { generateMetadata, generateStaticParams };
-export default ScholarshipPage;
+export default async function LegacyScholarshipRedirectPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  permanentRedirect(`/scholarship/${slug}`);
+}
 

@@ -165,7 +165,10 @@ export async function getMentorBusySlots(slug: string): Promise<BusySlot[]> {
 function minutesOfDay(time: string): number | null {
   const match = /^(\d{1,2}):(\d{2})/.exec(time);
   if (!match) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
 }
 
 /**
@@ -182,7 +185,12 @@ export function generateSlots(
   days = 21,
   now = new Date()
 ): BookableSlot[] {
-  const duration = mentor.session_minutes || 30;
+  const rawMinutes = Number(mentor.session_minutes);
+  const duration = Math.min(
+    120,
+    Math.max(15, Number.isFinite(rawMinutes) && rawMinutes > 0 ? Math.round(rawMinutes) : 30)
+  );
+  const availability = mentor.availability ?? [];
   const slots: BookableSlot[] = [];
   const earliest = now.getTime() + MIN_LEAD_MINUTES * 60_000;
 
@@ -204,8 +212,9 @@ export function generateSlots(
     const ist = new Date(dayStart.getTime() + IST_OFFSET_MINUTES * 60_000);
     const weekday = ist.getUTCDay();
 
-    for (const window of mentor.availability) {
-      if (!window.day_of_week || DAY_INDEX[window.day_of_week] !== weekday) continue;
+    for (const window of availability) {
+      const dayKey = window.day_of_week?.trim().toLowerCase();
+      if (!dayKey || DAY_INDEX[dayKey] !== weekday) continue;
       if (!window.start_time || !window.end_time) continue;
 
       const start = minutesOfDay(window.start_time);

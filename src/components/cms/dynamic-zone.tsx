@@ -1,8 +1,18 @@
 import Image from 'next/image';
 
+import { CustomSection, isCustomSection } from '@/components/cms/custom-section';
+import { FaqAccordion } from '@/components/cms/faq-accordion';
+import { HtmlSection, isHtmlSection } from '@/components/cms/html-section';
 import { RichText } from '@/components/cms/rich-text';
+import { isPermittedSourceLink } from '@/lib/agrico/source-links';
 import type { BlocksContent } from '@/lib/cms/blocks';
 import { resolveImage } from '@/lib/cms/media';
+import {
+  answeredFaqs,
+  isFaqSection,
+  isHighlightList,
+  isRichText,
+} from '@/lib/cms/repositories/content';
 import type { DynamicZoneComponent, Media } from '@/lib/cms/types';
 
 /**
@@ -12,6 +22,66 @@ import type { DynamicZoneComponent, Media } from '@/lib/cms/types';
  * rather than thrown on — a component added in the CMS should degrade the page,
  * not break the route.
  */
+
+const VIDEO_EMBED_HOSTS = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+  'player.vimeo.com',
+]);
+
+const MAP_EMBED_HOSTS = new Set([
+  'www.google.com',
+  'google.com',
+  'maps.google.com',
+]);
+
+export function safeVideoEmbedUrl(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!VIDEO_EMBED_HOSTS.has(host)) return null;
+    if (host.includes('youtube') && !parsed.pathname.startsWith('/embed/')) return null;
+    if (host === 'player.vimeo.com' && !parsed.pathname.startsWith('/video/')) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+export function safeMapEmbedUrl(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (!MAP_EMBED_HOSTS.has(host)) return null;
+    if (!parsed.pathname.startsWith('/maps')) return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function safeSocialHref(raw: string | null | undefined): string | null {
+  const value = raw?.trim();
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'mailto:' || parsed.protocol === 'tel:') return value;
+    if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && isPermittedSourceLink(parsed.href)) {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 interface AboutCard extends DynamicZoneComponent {
   __component: 'home.about-card';
@@ -62,6 +132,60 @@ export function DynamicZone({ blocks }: { blocks: DynamicZoneComponent[] }) {
 }
 
 function Block({ block }: { block: DynamicZoneComponent }) {
+  if (isCustomSection(block)) {
+    return <CustomSection block={block} />;
+  }
+
+  if (isHtmlSection(block)) {
+    return <HtmlSection block={block} />;
+  }
+
+  if (isFaqSection(block)) {
+    return <FaqAccordion faqs={answeredFaqs(block)} />;
+  }
+
+  if (isRichText(block)) {
+    if (!block.body?.length && !block.heading) return null;
+    return (
+      <section className="rounded-2xl border border-ink-200 bg-white p-6 shadow-card sm:p-8">
+        {block.heading ? (
+          <h2 className="mb-4 font-display text-xl font-bold text-ink-950 sm:text-2xl">
+            {block.heading}
+          </h2>
+        ) : null}
+        <RichText content={block.body} />
+      </section>
+    );
+  }
+
+  if (isHighlightList(block)) {
+    if (!block.items?.length) return null;
+    return (
+      <section className="space-y-4">
+        {block.name ? (
+          <h2 className="font-display text-xl font-bold text-ink-950 sm:text-2xl">
+            {block.name}
+          </h2>
+        ) : null}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(13.5rem,1fr))]">
+          {block.items.map((item) => (
+            <div
+              key={item.id}
+              className="rounded-2xl border border-ink-200 bg-white p-5 shadow-card sm:p-6"
+            >
+              {item.key ? (
+                <p className="font-display text-base font-bold text-brand-900">{item.key}</p>
+              ) : null}
+              {item.value ? (
+                <p className="mt-2 text-sm leading-relaxed text-ink-600">{item.value}</p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   switch (block.__component) {
     case 'home.about-card': {
       const card = block as AboutCard;
@@ -97,7 +221,8 @@ function Block({ block }: { block: DynamicZoneComponent }) {
 
     case 'common.videocard': {
       const card = block as VideoCard;
-      if (!card.embedded_video_link) return null;
+      const embedSrc = safeVideoEmbedUrl(card.embedded_video_link);
+      if (!embedSrc) return null;
       return (
         <section>
           {card.name ? (
@@ -105,7 +230,7 @@ function Block({ block }: { block: DynamicZoneComponent }) {
           ) : null}
           <div className="aspect-video w-full overflow-hidden rounded-card bg-ink-900">
             <iframe
-              src={card.embedded_video_link}
+              src={embedSrc}
               title={card.name ?? 'Video'}
               // The CSP allows youtube-nocookie; loading lazily keeps the
               // player's payload off the critical path.
@@ -150,7 +275,8 @@ function Block({ block }: { block: DynamicZoneComponent }) {
 
     case 'common.gmapcard': {
       const card = block as MapCard;
-      if (!card.link) return null;
+      const mapSrc = safeMapEmbedUrl(card.link);
+      if (!mapSrc) return null;
       return (
         <section>
           {card.name ? (
@@ -158,7 +284,7 @@ function Block({ block }: { block: DynamicZoneComponent }) {
           ) : null}
           <div className="aspect-16/9 w-full overflow-hidden rounded-card border border-ink-200">
             <iframe
-              src={card.link}
+              src={mapSrc}
               title={card.name ?? 'Map'}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
@@ -171,7 +297,10 @@ function Block({ block }: { block: DynamicZoneComponent }) {
 
     case 'contact.social-section': {
       const section = block as SocialSection;
-      const links = section.sociallinks?.socials ?? [];
+      const links = (section.sociallinks?.socials ?? []).flatMap((link) => {
+        const href = safeSocialHref(link.link);
+        return href ? [{ ...link, href }] : [];
+      });
       if (links.length === 0) return null;
       return (
         <section>
@@ -179,20 +308,18 @@ function Block({ block }: { block: DynamicZoneComponent }) {
             <p className="text-base text-ink-600">{section.helper_text}</p>
           ) : null}
           <ul className="mt-4 flex flex-wrap gap-2">
-            {links
-              .filter((link) => link.link)
-              .map((link) => (
-                <li key={link.id}>
-                  <a
-                    href={link.link ?? '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex rounded-pill border border-ink-300 px-4 py-2 text-sm font-semibold text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
-                  >
-                    {link.name ?? 'Link'}
-                  </a>
-                </li>
-              ))}
+            {links.map((link) => (
+              <li key={link.id}>
+                <a
+                  href={link.href}
+                  target={link.href.startsWith('http') ? '_blank' : undefined}
+                  rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  className="inline-flex rounded-pill border border-ink-300 px-4 py-2 text-sm font-semibold text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+                >
+                  {link.name ?? 'Link'}
+                </a>
+              </li>
+            ))}
           </ul>
         </section>
       );

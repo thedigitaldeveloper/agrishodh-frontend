@@ -45,21 +45,33 @@ async function fetchAnswersByQuestionIds(
   if (questionDocumentIds.length === 0) return byQuestion;
 
   const rows = await cmsFetchOptional(async () => {
-    const { data } = await cmsCollection<AnswerRow>(
-      '/answers',
-      {
-        filters: { question: { documentId: { $in: questionDocumentIds } } },
-        fields: ['body', 'author_name', 'is_expert', 'is_accepted', 'createdAt'],
-        populate: { question: { fields: ['documentId'] } },
-        sort: ['is_accepted:desc', 'createdAt:asc'],
-        pagination: { pageSize: 100 },
-      },
-      {
-        tags: [collectionTag('answer'), collectionTag('question')],
-        revalidate,
-      }
-    );
-    return data ?? [];
+    const all: AnswerRow[] = [];
+    let page = 1;
+    let pageCount = 1;
+
+    do {
+      const { data, meta } = await cmsCollection<AnswerRow>(
+        '/answers',
+        {
+          filters: { question: { documentId: { $in: questionDocumentIds } } },
+          fields: ['body', 'author_name', 'is_expert', 'is_accepted', 'createdAt'],
+          populate: { question: { fields: ['documentId'] } },
+          sort: ['is_accepted:desc', 'createdAt:asc'],
+          pagination: { page, pageSize: 100 },
+        },
+        {
+          tags: [collectionTag('answer'), collectionTag('question')],
+          revalidate,
+        }
+      );
+      const batch = data ?? [];
+      all.push(...batch);
+      pageCount = meta?.pagination?.pageCount ?? 1;
+      page += 1;
+      if (batch.length === 0) break;
+    } while (page <= pageCount && page <= 10);
+
+    return all;
   }, []);
 
   for (const row of rows) {
@@ -119,7 +131,7 @@ export async function listQuestions({
           pagination: { page: safePage, pageSize: safePageSize },
         },
         {
-          tags: [collectionTag('question')],
+          tags: [collectionTag('question'), collectionTag('answer')],
           revalidate: term ? 0 : undefined,
         }
       );
@@ -168,7 +180,7 @@ export async function getQuestionBySlug(slug: string): Promise<QuestionDetail | 
       const json = await cmsFetch<{ data: QuestionDetail }>(
         `/questions/slug/${encodeURIComponent(slug)}`,
         undefined,
-        { tags: [collectionTag('question'), entryTag('question', slug)] }
+        { tags: [collectionTag('question'), collectionTag('answer'), entryTag('question', slug)] }
       );
       const question = json.data;
       if (!question) return null;

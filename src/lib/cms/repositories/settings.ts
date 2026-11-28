@@ -9,6 +9,8 @@
  * values so unset CMS fields fail visibly or defer to provider configuration.
  */
 
+import { cache } from 'react';
+
 import { cmsFetch } from '../client';
 import { mediaUrl } from '../media';
 import { GLOBAL_TAG, collectionTag } from '../tags';
@@ -50,6 +52,9 @@ export interface SiteSettings {
   copyrightText: string;
   searchPlaceholder: string;
   headerCtaLabel: string;
+  headerSignInLabel: string;
+  defaultEnquiryProgramLabel: string;
+  enquiryModalTrustBadges: string[];
   counsellingDeskName?: string;
   counsellingModalTitle?: string;
   counsellingModalSubtitle?: string;
@@ -58,6 +63,8 @@ export interface SiteSettings {
   logoUrl?: string | null;
   logoInverseUrl?: string | null;
   brandMarkUrl?: string | null;
+  socialShareImageUrl?: string | null;
+  defaultProgrammeHeroImageUrl?: string | null;
   headerNav: SiteHeaderNavItem[];
   footerColumns: SiteFooterColumn[];
   footerLegalLinks: SiteFooterLinkItem[];
@@ -75,6 +82,9 @@ interface SiteSettingEntry {
   copyright_text?: string | null;
   search_placeholder?: string | null;
   header_cta_label?: string | null;
+  header_sign_in_label?: string | null;
+  default_enquiry_program_label?: string | null;
+  enquiry_modal_trust_badges?: unknown;
   counselling_desk_name?: string | null;
   counselling_modal_title?: string | null;
   counselling_modal_subtitle?: string | null;
@@ -83,6 +93,8 @@ interface SiteSettingEntry {
   logo?: Media | null;
   logo_inverse?: Media | null;
   brand_mark?: Media | null;
+  social_share_image?: Media | null;
+  default_programme_hero_image?: Media | null;
   header_nav?: unknown;
   footer_columns?: unknown;
   footer_legal_links?: unknown;
@@ -100,6 +112,9 @@ const DEFAULTS: SiteSettings = {
   copyrightText: '',
   searchPlaceholder: '',
   headerCtaLabel: '',
+  headerSignInLabel: '',
+  defaultEnquiryProgramLabel: '',
+  enquiryModalTrustBadges: [],
   counsellingDeskName: '',
   counsellingModalTitle: '',
   counsellingModalSubtitle: '',
@@ -108,6 +123,8 @@ const DEFAULTS: SiteSettings = {
   logoUrl: null,
   logoInverseUrl: null,
   brandMarkUrl: null,
+  socialShareImageUrl: null,
+  defaultProgrammeHeroImageUrl: null,
   headerNav: [],
   footerColumns: [],
   footerLegalLinks: [],
@@ -117,6 +134,22 @@ const DEFAULTS: SiteSettings = {
 
 function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function parseStringList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      return trimmed ? [trimmed] : [];
+    }
+    if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const value = str(rec.label) || str(rec.text) || str(rec.title);
+      return value ? [value] : [];
+    }
+    return [];
+  });
 }
 
 function parseLinkList(raw: unknown): SiteFooterLinkItem[] {
@@ -166,12 +199,24 @@ function parseResourceLink(raw: unknown): SiteFooterResourceLink | null {
  * Fetch site settings from Strapi.
  * Missing settings remain empty, including during CMS outages.
  */
-export async function getSiteSettings(): Promise<SiteSettings> {
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   try {
     const json = await cmsFetch<{ data: SiteSettingEntry | null }>(
       '/site-setting',
-      undefined,
-      { revalidate: 3600, tags: [collectionTag('site-setting'), GLOBAL_TAG] }
+      {
+        populate: {
+          logo: true,
+          logo_inverse: true,
+          brand_mark: true,
+          social_share_image: true,
+          default_programme_hero_image: true,
+          default_seo: { populate: ['metaImage'] },
+        },
+      },
+      {
+        revalidate: process.env.NODE_ENV === 'development' ? 0 : 3600,
+        tags: [collectionTag('site-setting'), GLOBAL_TAG],
+      }
     );
     const d = json?.data;
 
@@ -187,6 +232,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       copyrightText: str(d.copyright_text),
       searchPlaceholder: str(d.search_placeholder),
       headerCtaLabel: str(d.header_cta_label),
+      headerSignInLabel: str(d.header_sign_in_label),
+      defaultEnquiryProgramLabel: str(d.default_enquiry_program_label),
+      enquiryModalTrustBadges: parseStringList(d.enquiry_modal_trust_badges),
       counsellingDeskName: str(d.counselling_desk_name),
       counsellingModalTitle: str(d.counselling_modal_title),
       counsellingModalSubtitle: str(d.counselling_modal_subtitle),
@@ -195,14 +243,19 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       logoUrl: mediaUrl(d.logo?.url),
       logoInverseUrl: mediaUrl(d.logo_inverse?.url),
       brandMarkUrl: mediaUrl(d.brand_mark?.url),
+      socialShareImageUrl: mediaUrl(d.social_share_image?.url),
+      defaultProgrammeHeroImageUrl: mediaUrl(d.default_programme_hero_image?.url),
       headerNav: parseHeaderNav(d.header_nav),
       footerColumns: parseFooterColumns(d.footer_columns),
       footerLegalLinks: parseLinkList(d.footer_legal_links),
       footerResourceLink: parseResourceLink(d.footer_resource_link),
       defaultSeo: d.default_seo ?? null,
     };
-  } catch {
-    // CMS unreachable during build / dev – use empty defaults
+  } catch (error) {
+    console.warn(
+      '[cms] site-setting unavailable; using defaults',
+      error instanceof Error ? error.message : error
+    );
     return DEFAULTS;
   }
-}
+});

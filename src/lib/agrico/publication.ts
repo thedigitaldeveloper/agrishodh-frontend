@@ -112,20 +112,12 @@ export function isPublicationDocument(value: unknown, slug: string): value is Pu
     State: '/agriculture-colleges/',
   };
   const prefix = doc.kind && prefixes[doc.kind];
-  const allowedTabs = [
-    'admission-process',
-    'course-fee',
-    'scholarship',
-    'training-and-placements',
-    'cut-off',
-    'infrastructure',
-    'campus-life',
-    'gallery',
-    'news-and-notifications',
-    'faqs',
-  ];
+  const safeTabSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  if (doc.kind === 'UniversityTab' && (!doc.tab_slug || !safeTabSlug.test(doc.tab_slug))) {
+    return false;
+  }
   const expected =
-    doc.kind === 'UniversityTab' && doc.tab_slug && allowedTabs.includes(doc.tab_slug)
+    doc.kind === 'UniversityTab' && doc.tab_slug
       ? '/university/' + slug + '/' + doc.tab_slug
       : prefix + slug;
   return (

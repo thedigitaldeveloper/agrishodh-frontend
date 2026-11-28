@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { CalendarClock, Calendar, BookOpen, ArrowRight, FileText, CheckCircle2 } from 'lucide-react';
+import { CalendarClock, Calendar, BookOpen, ArrowRight, FileText } from 'lucide-react';
 
 import { resolveThumbnail } from '@/lib/cms/media';
 import type { ExamCard as Exam } from '@/lib/cms/repositories/exam';
@@ -100,7 +100,7 @@ export function ExamCard({ exam }: { exam: Exam }) {
           )}
         </div>
 
-        {/* Important Closing Date Alert Box */}
+        {/* Important Closing / Exam Date Alert Box */}
         {closing ? (
           <div className="mt-3.5 flex h-8 items-center justify-between gap-2 rounded-xl bg-amber-50/90 px-3 py-1 text-xs ring-1 ring-amber-300/60 ring-inset">
             <span className="flex items-center gap-1.5 font-medium text-amber-800 text-[11px] sm:text-xs">
@@ -108,6 +108,22 @@ export function ExamCard({ exam }: { exam: Exam }) {
               <span>Last Date:</span>
             </span>
             <span className="font-display font-bold text-amber-900 text-[11px] sm:text-xs">{closing}</span>
+          </div>
+        ) : examDate ? (
+          <div className="mt-3.5 flex h-8 items-center justify-between gap-2 rounded-xl bg-brand-50/90 px-3 py-1 text-xs ring-1 ring-brand-200/70 ring-inset">
+            <span className="flex items-center gap-1.5 font-medium text-brand-800 text-[11px] sm:text-xs">
+              <Calendar className="size-3.5 text-brand-700 shrink-0" />
+              <span>Exam Date:</span>
+            </span>
+            <span className="font-display font-bold text-brand-900 text-[11px] sm:text-xs">{examDate}</span>
+          </div>
+        ) : startDate ? (
+          <div className="mt-3.5 flex h-8 items-center justify-between gap-2 rounded-xl bg-brand-50/70 px-3 py-1 text-xs ring-1 ring-brand-200/60 ring-inset">
+            <span className="flex items-center gap-1.5 font-medium text-brand-800 text-[11px] sm:text-xs">
+              <Calendar className="size-3.5 text-brand-700 shrink-0" />
+              <span>Opens:</span>
+            </span>
+            <span className="font-display font-bold text-brand-900 text-[11px] sm:text-xs">{startDate}</span>
           </div>
         ) : (
           <div className="mt-3.5 flex h-8 items-center justify-between gap-2 rounded-xl bg-ink-50 px-3 py-1 text-xs ring-1 ring-ink-200/50 ring-inset">

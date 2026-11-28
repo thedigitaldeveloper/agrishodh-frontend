@@ -42,6 +42,11 @@ export function leadFilters(query: LeadsQuery, now = new Date(), until?: string)
   const filters: Record<string, unknown>[] = [];
   if (query.source === 'registration') {
     filters.push({ source: { $eq: 'counselling' }, message: { $contains: '[STUDENT REGISTRATION]' } });
+  } else if (query.source === 'counselling') {
+    filters.push({
+      source: { $eq: 'counselling' },
+      $or: [{ message: { $null: true } }, { message: { $notContains: '[STUDENT REGISTRATION]' } }],
+    });
   } else if (query.source !== 'all') filters.push({ source: { $eq: query.source } });
   if (query.q) filters.push({ $or: [
     ...['name', 'phone', 'email', 'city', 'state', 'message'].map(field => ({ [field]: { $containsi: query.q } })),
@@ -66,7 +71,8 @@ export function leadsHref(query: LeadsQuery, updates: Partial<LeadsQuery> = {}, 
 export function csvCell(value: unknown) {
   let text = String(value ?? '').replace(/[\r\n]+/g, ' ');
   // Quoting alone does not prevent spreadsheets from evaluating a formula.
-  if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
+  if (/^[\s]*[=+@|-]|^\t/.test(text)) text = `'${text}`;
+  text = text.replace(/\t+/g, ' ');
   return `"${text.replace(/"/g, '""')}"`;
 }
 

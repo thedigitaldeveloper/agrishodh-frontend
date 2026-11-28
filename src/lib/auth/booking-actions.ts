@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { entryTag } from '@/lib/cms/tags';
@@ -34,9 +34,25 @@ export async function bookSession(
 ): Promise<FormState> {
   const mentor = value(form, 'mentor');
   const scheduledAt = value(form, 'scheduled_at');
+  const topic = value(form, 'topic');
+  const notes = value(form, 'notes');
 
   if (!mentor || !scheduledAt) {
     return { status: 'error', message: 'Pick a time slot to continue.' };
+  }
+  if (topic.length < 2 || topic.length > 160) {
+    return {
+      status: 'error',
+      message: 'Enter a session topic between 2 and 160 characters.',
+      invalid: ['topic'],
+    };
+  }
+  if (notes.length > 2000) {
+    return {
+      status: 'error',
+      message: 'Notes must be 2000 characters or fewer.',
+      invalid: ['notes'],
+    };
   }
 
   const result = await cmsFetchAsUser('/session-bookings', {
@@ -45,8 +61,8 @@ export async function bookSession(
       data: {
         mentor,
         scheduled_at: scheduledAt,
-        topic: value(form, 'topic') || undefined,
-        notes: value(form, 'notes') || undefined,
+        topic,
+        notes: notes || undefined,
       },
     }),
   });
@@ -65,9 +81,9 @@ export async function bookSession(
   }
 
   revalidatePath('/dashboard');
-  // The slot this booking just took has to disappear from the mentor's picker,
-  // or the next student picks it and is refused at submit.
-  revalidateTag(entryTag('mentor-profile', mentor), 'max');
+  // The slot this booking just took has to disappear from the mentor's picker
+  // immediately for read-your-own-writes.
+  updateTag(entryTag('mentor-profile', mentor));
 
   return {
     status: 'success',
@@ -81,9 +97,16 @@ export async function changeBookingStatus(
 ): Promise<FormState> {
   const documentId = value(form, 'documentId');
   const status = value(form, 'status');
+  const cancellationReason = value(form, 'cancellation_reason');
 
   if (!documentId || !status) {
     return { status: 'error', message: 'Missing session details.' };
+  }
+  if (cancellationReason.length > 300) {
+    return {
+      status: 'error',
+      message: 'Cancellation reason must be 300 characters or fewer.',
+    };
   }
 
   const result = await cmsFetchAsUser(`/session-bookings/${documentId}`, {
@@ -91,7 +114,7 @@ export async function changeBookingStatus(
     body: JSON.stringify({
       data: {
         status,
-        cancellation_reason: value(form, 'cancellation_reason') || undefined,
+        cancellation_reason: cancellationReason || undefined,
       },
     }),
   });
@@ -106,7 +129,7 @@ export async function changeBookingStatus(
   revalidatePath('/dashboard');
   // A cancellation frees the slot again, so the picker has to be re-read too.
   const mentorSlug = value(form, 'mentorSlug');
-  if (mentorSlug) revalidateTag(entryTag('mentor-profile', mentorSlug), 'max');
+  if (mentorSlug) updateTag(entryTag('mentor-profile', mentorSlug));
 
   const past = { confirmed: 'confirmed', cancelled: 'cancelled', completed: 'marked complete' };
   return {

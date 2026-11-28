@@ -1,9 +1,41 @@
-import type { HeroMedia } from '@/components/home/hero-carousel';
 import type { HomePageData, SectionHeaderConfig } from '@/lib/cms/repositories/home';
 import type { SiteSettings } from '@/lib/cms/repositories/settings';
 import type { BlocksContent } from '@/lib/cms/blocks';
 import type { Seo } from '@/lib/cms/types';
 import type { HomePost, HomeSlide, HomeUniversity, RsHomeData } from '@/components/rs/home-types';
+
+export interface HeroImage {
+  src: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+}
+
+/** A desktop image plus the optional portrait crop that replaces it on phones. */
+export interface HeroPicture {
+  desktop: HeroImage;
+  mobile: HeroImage | null;
+}
+
+export type HeroMedia =
+  | { kind: 'image'; picture: HeroPicture }
+  | { kind: 'video'; src: string; mobileSrc: string | null; poster: HeroPicture | null }
+  | { kind: 'youtube'; videoId: string; poster: HeroPicture | null }
+  /** No media — the slide renders on the brand gradient. */
+  | { kind: 'none' };
+
+export interface HeroSlide {
+  id: string;
+  eyebrow: string | null;
+  heading: string | null;
+  description: string | null;
+  media: HeroMedia;
+  /** Applies to the whole slide surface, not just the call to action. */
+  href: string | null;
+  external: boolean;
+  newTab: boolean;
+  ctaLabel: string | null;
+}
 
 export type StudyLevel = 'Undergraduate' | 'Postgraduate' | 'Diploma' | (string & {});
 
@@ -179,6 +211,7 @@ export interface PathwaySectionConfig {
   eyebrow?: string;
   heading?: string;
   note?: string;
+  columns?: string[];
   programmeSlugs?: string[];
 }
 

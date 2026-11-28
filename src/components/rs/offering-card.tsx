@@ -6,9 +6,15 @@ import { formatFee } from '@/lib/format';
 import '@/components/program/program-card.css';
 import type { Offering } from './home-types';
 
+type OfferingCardItem = Offering & {
+  show_apply_button?: boolean | null;
+  apply_button_text?: string | null;
+  view_button_text?: string | null;
+};
+
 /** Compact square institution mark beside a readable university name. */
 export function UniversityIdentity({ offering, preview = false, className = '' }: {
-  offering: Offering;
+  offering: OfferingCardItem;
   preview?: boolean;
   className?: string;
 }) {
@@ -26,7 +32,7 @@ export function UniversityIdentity({ offering, preview = false, className = '' }
 
 /** A product is a published university/programme pair; styled in the Agrishodh AgriTech Campus card system. */
 export function OfferingCard({ offering, preview = false, action, comparison }: {
-  offering: Offering;
+  offering: OfferingCardItem;
   preview?: boolean;
   action?: ReactNode;
   comparison?: { selected: boolean; disabled: boolean; onChange: () => void; label?: string };
@@ -147,15 +153,21 @@ export function OfferingCard({ offering, preview = false, action, comparison }: 
             <div className="ag-prog-card__custom-action">{action}</div>
           ) : preview ? (
             <a className="ag-prog-card__primary" href="#guidance">
-              View fees &amp; eligibility
+              {offering.view_button_text || 'View fees & eligibility'}
               <ArrowRight size={16} aria-hidden="true" />
             </a>
           ) : (
             <Link className="ag-prog-card__primary" href={offering.href}>
-              View fees &amp; eligibility
+              {offering.view_button_text || 'View fees & eligibility'}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
           )}
+
+          {!preview && offering.show_apply_button !== false ? (
+            <Link className="ag-prog-card__secondary" href={applyHref}>
+              {offering.apply_button_text || 'Apply / Enquire'}
+            </Link>
+          ) : null}
 
           {offering.syllabus ? (
             <a
@@ -167,10 +179,6 @@ export function OfferingCard({ offering, preview = false, action, comparison }: 
               <FileText size={14} aria-hidden="true" />
               Syllabus
             </a>
-          ) : !preview ? (
-            <Link className="ag-prog-card__secondary" href={applyHref}>
-              Apply / Enquire
-            </Link>
           ) : null}
         </div>
 

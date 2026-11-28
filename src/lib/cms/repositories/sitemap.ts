@@ -1,5 +1,7 @@
 import { cmsCollection, cmsFetch, cmsFetchOptional } from '../client';
 import { collectionTag, type Model } from '../tags';
+import { postSection, type BlogSection, type BlogType } from './blog';
+export { getLegalEntries } from './page';
 
 /**
  * Sitemap source data.
@@ -12,6 +14,20 @@ import { collectionTag, type Model } from '../tags';
 export interface SitemapEntry {
   slug: string;
   updatedAt: string;
+  noindex?: boolean;
+}
+
+type RawSitemapEntry = SitemapEntry & {
+  seo?: { metaRobots?: string | null } | null;
+  agriculture_content?: { indexing?: { index?: boolean } | null } | null;
+  editorial_content?: { indexing?: { index?: boolean } | null } | null;
+};
+
+function isNoindexEntry(entry: RawSitemapEntry): boolean {
+  if (entry.seo?.metaRobots?.toLowerCase().includes('noindex')) return true;
+  if (entry.agriculture_content?.indexing?.index === false) return true;
+  if (entry.editorial_content?.indexing?.index === false) return true;
+  return false;
 }
 
 /** Strapi's REST maximum; config/api.ts caps `maxLimit` at 240. */
@@ -22,24 +38,37 @@ const PAGE_SIZE = 200;
  * complete — silently truncating at the first page would drop most of a large
  * catalogue from the index.
  */
-async function allEntries(path: string, model: Model): Promise<SitemapEntry[]> {
+async function allEntries(
+  path: string,
+  model: Model,
+  extraFields: string[] = [],
+  populate?: unknown
+): Promise<SitemapEntry[]> {
   return cmsFetchOptional(async () => {
     const entries: SitemapEntry[] = [];
 
     for (let page = 1; ; page += 1) {
-      const { data, meta } = await cmsCollection<SitemapEntry>(
+      const { data, meta } = await cmsCollection<RawSitemapEntry>(
         path,
         {
-          fields: ['slug', 'updatedAt'],
+          fields: ['slug', 'updatedAt', ...extraFields],
+          ...(populate ? { populate } : {}),
           sort: 'updatedAt:desc',
           pagination: { page, pageSize: PAGE_SIZE },
         },
         { tags: [collectionTag(model)] }
       );
 
-      entries.push(...data.filter((entry) => entry.slug));
+      for (const entry of data ?? []) {
+        if (!entry.slug) continue;
+        entries.push({
+          slug: entry.slug,
+          updatedAt: entry.updatedAt,
+          noindex: isNoindexEntry(entry),
+        });
+      }
 
-      if (page >= meta.pagination.pageCount || data.length === 0) break;
+      if (page >= (meta?.pagination?.pageCount ?? 1) || !data?.length) break;
       // A guard against a pageCount that never terminates.
       if (page > 100) break;
     }
@@ -48,50 +77,52 @@ async function allEntries(path: string, model: Model): Promise<SitemapEntry[]> {
   }, []);
 }
 
-export const getUniversityEntries = () => allEntries('/universities', 'university');
+export const getUniversityEntries = () =>
+  allEntries('/universities', 'university', ['agriculture_content']);
 export const getProgramEntries = () => allEntries('/programs', 'program');
 export const getExamEntries = () => allEntries('/examinations', 'examination');
 export const getScholarshipEntries = () => allEntries('/schemes', 'scheme');
 export const getQuestionEntries = () => allEntries('/questions', 'question');
-export const getLegalEntries = () => allEntries('/legals', 'legal');
-export const getMasterEntries = () => allEntries('/masters', 'master');
+export const getMasterEntries = () =>
+  allEntries('/masters', 'master', ['editorial_content'], { seo: { fields: ['metaRobots'] } });
 
-/** Blog posts, split by the `type` that decides which route serves them. */
+/** Blog posts, split by `postSection(entry.type)` so untyped blogs aren't dropped. */
 export async function getBlogEntries(): Promise<
-  { section: 'articles' | 'news' | 'blogs'; entries: SitemapEntry[] }[]
+  { section: BlogSection; entries: SitemapEntry[] }[]
 > {
   return cmsFetchOptional(async () => {
-    const byType: Record<string, SitemapEntry[]> = {};
+    const bySection: Record<BlogSection, SitemapEntry[]> = {
+      articles: [],
+      news: [],
+      blogs: [],
+    };
 
     for (let page = 1; ; page += 1) {
-      const { data, meta } = await cmsCollection<SitemapEntry & { type: string | null }>(
+      const { data, meta } = await cmsCollection<RawSitemapEntry & { type: BlogType | null }>(
         '/blogs',
         {
-          fields: ['slug', 'updatedAt', 'type'],
+          fields: ['slug', 'updatedAt', 'type', 'editorial_content'],
           sort: 'updatedAt:desc',
           pagination: { page, pageSize: PAGE_SIZE },
         },
         { tags: [collectionTag('blog')] }
       );
 
-      for (const entry of data) {
-        if (!entry.slug || !entry.type) continue;
-        (byType[entry.type] ??= []).push({ slug: entry.slug, updatedAt: entry.updatedAt });
+      for (const entry of data ?? []) {
+        if (!entry.slug) continue;
+        const noindex = isNoindexEntry(entry);
+        const section = postSection(entry.type);
+        bySection[section].push({ slug: entry.slug, updatedAt: entry.updatedAt, noindex });
       }
 
-      if (page >= meta.pagination.pageCount || data.length === 0) break;
+      if (page >= (meta?.pagination?.pageCount ?? 1) || !data?.length) break;
       if (page > 100) break;
     }
 
-    // Matches BLOG_SECTIONS: press releases are served by the news route, so
-    // they belong under that prefix in the sitemap too.
     return [
-      { section: 'articles' as const, entries: byType.Articles ?? [] },
-      {
-        section: 'news' as const,
-        entries: [...(byType.News ?? []), ...(byType['Press release'] ?? [])],
-      },
-      { section: 'blogs' as const, entries: byType.Blog ?? [] },
+      { section: 'articles' as const, entries: bySection.articles },
+      { section: 'news' as const, entries: bySection.news },
+      { section: 'blogs' as const, entries: bySection.blogs },
     ];
   }, []);
 }

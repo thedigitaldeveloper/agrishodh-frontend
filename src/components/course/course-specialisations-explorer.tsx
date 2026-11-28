@@ -20,15 +20,11 @@ interface Props {
   programs: ProgramCardType[];
 }
 
-const CATEGORY_TAGS = [
-  { id: 'all', label: 'All Specialisations' },
-  { id: 'finance', label: 'Finance & Banking', keywords: ['finance', 'banking', 'fintech', 'accounting', 'acca', 'wealth', 'investment', 'tax'] },
-  { id: 'marketing', label: 'Marketing & Digital', keywords: ['marketing', 'digital', 'sales', 'retail', 'e-commerce', 'brand', 'media'] },
-  { id: 'analytics', label: 'Data & AI / Analytics', keywords: ['analytics', 'data', 'ai', 'machine learning', 'cloud', 'cyber', 'software', 'technology', 'it', 'artificial intelligence'] },
-  { id: 'hr', label: 'HR & Leadership', keywords: ['hr', 'human resource', 'leadership', 'strategy', 'personnel', 'talent', 'management'] },
-  { id: 'operations', label: 'Operations & Logistics', keywords: ['operation', 'logistics', 'supply chain', 'project', 'infrastructure', 'quality', 'production'] },
-  { id: 'dual', label: 'Dual Specialisations', keywords: ['dual', 'and', '&'] },
-];
+interface FacetOption {
+  id: string;
+  label: string;
+  matches?: (program: ProgramCardType) => boolean;
+}
 
 function publishedFee(fee: unknown): number | null {
   if (typeof fee !== 'number' && typeof fee !== 'string') return null;
@@ -37,25 +33,40 @@ function publishedFee(fee: unknown): number | null {
   return Number.isFinite(amount) && amount >= 0 ? amount : null;
 }
 
-function matchesCategory(program: ProgramCardType, keywords: string[]): boolean {
-  const words = `${program.name} ${program.full_name || ''}`.toLowerCase().split(/[^a-z0-9]+/).join(' ');
-  return keywords.some((keyword) => {
-    if (keyword === '&') return `${program.name} ${program.full_name || ''}`.includes('&');
-    const normalized = keyword.replace(/[^a-z0-9]+/g, ' ').trim();
-    return normalized.length <= 3
-      ? ` ${words} `.includes(` ${normalized} `)
-      : words.includes(normalized);
-  });
-}
-
-export function CourseSpecialisationsExplorer({ courseName, programs }: Props) {
+export function CourseSpecialisationsExplorer({ courseName, courseSlug, programs }: Props) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState<'default' | 'fee-asc' | 'fee-desc'>('default');
-  const categories = CATEGORY_TAGS.filter((category) => {
-    const keywords = category.keywords;
-    return !keywords || programs.some((program) => matchesCategory(program, keywords));
-  });
+
+  const categories = useMemo<FacetOption[]>(() => {
+    const facets: FacetOption[] = [{ id: 'all', label: 'All Specialisations' }];
+    const seen = new Set<string>();
+
+    const addFacet = (id: string, label: string | undefined | null, matches: (program: ProgramCardType) => boolean) => {
+      const clean = label?.trim();
+      if (!clean || seen.has(id)) return;
+      seen.add(id);
+      facets.push({ id, label: clean, matches });
+    };
+
+    for (const p of programs) {
+      if (p.stream?.slug && p.stream.name) {
+        const slug = p.stream.slug;
+        addFacet(`stream:${slug}`, p.stream.name, (prog) => prog.stream?.slug === slug);
+      }
+      if (p.course_mode?.slug && p.course_mode.name) {
+        const slug = p.course_mode.slug;
+        addFacet(`mode:${slug}`, p.course_mode.name, (prog) => prog.course_mode?.slug === slug);
+      }
+      if (p.tag?.slug && p.tag.name) {
+        const slug = p.tag.slug;
+        addFacet(`tag:${slug}`, p.tag.name, (prog) => prog.tag?.slug === slug);
+      }
+    }
+
+    return facets;
+  }, [programs]);
+
   const resetFilters = () => {
     setSearch('');
     setSelectedCategory('all');
@@ -65,7 +76,6 @@ export function CourseSpecialisationsExplorer({ courseName, programs }: Props) {
   const filtered = useMemo(() => {
     let result = [...programs];
 
-    // 1. Text Search Filter
     if (search.trim()) {
       const q = search.toLowerCase().trim();
       result = result.filter(
@@ -75,15 +85,13 @@ export function CourseSpecialisationsExplorer({ courseName, programs }: Props) {
       );
     }
 
-    // 2. Category Filter
     if (selectedCategory !== 'all') {
-      const cat = CATEGORY_TAGS.find((c) => c.id === selectedCategory);
-      if (cat && cat.keywords) {
-        result = result.filter((program) => matchesCategory(program, cat.keywords));
+      const facet = categories.find((c) => c.id === selectedCategory);
+      if (facet?.matches) {
+        result = result.filter(facet.matches);
       }
     }
 
-    // 3. Sorting
     if (sortBy !== 'default') {
       result.sort((a, b) => {
         const first = publishedFee(a.fee);
@@ -95,11 +103,40 @@ export function CourseSpecialisationsExplorer({ courseName, programs }: Props) {
     }
 
     return result;
-  }, [programs, search, selectedCategory, sortBy]);
+  }, [programs, search, selectedCategory, sortBy, categories]);
+
+  if (programs.length === 0) {
+    return (
+      <div className="rounded-2xl border border-ink-200 bg-white p-10 text-center">
+        <GraduationCap className="mx-auto size-10 text-brand-700" aria-hidden="true" />
+        <h3 className="mt-3 font-display text-lg font-semibold text-ink-900">
+          No specialisations published for {courseName} yet
+        </h3>
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-600">
+          We are updating verified university programmes under {courseName}. Browse all programmes or enquire for current intake details.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/programs"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-800 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-900"
+          >
+            Browse all programmes
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          <Link
+            href={`/common-application-form?course=${encodeURIComponent(courseSlug)}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-ink-300 bg-white px-5 py-2 text-sm font-semibold text-ink-800 hover:bg-ink-50"
+          >
+            Get admission guidance
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {/* Control Bar: Search Input + Category Chips + Sort */}
+      {/* Control Bar: Search Input + Dynamic Facet Chips + Sort */}
       <div className="rounded-2xl border border-ink-200/80 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           {/* Live Search Input */}
@@ -131,28 +168,30 @@ export function CourseSpecialisationsExplorer({ courseName, programs }: Props) {
           </div>
         </div>
 
-        {/* Category Pills Strip */}
-        <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={cn(
-                  'min-h-11 shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors',
-                  isSelected
-                    ? 'bg-brand-900 text-white shadow-xs'
-                    : 'bg-ink-100/70 text-ink-700 hover:bg-ink-200/80 hover:text-ink-950'
-                )}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* Dynamic Facet Pills Strip */}
+        {categories.length > 1 && (
+          <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={cn(
+                    'min-h-11 shrink-0 rounded-xl px-3.5 py-2 text-sm font-semibold transition-colors',
+                    isSelected
+                      ? 'bg-brand-900 text-white shadow-xs'
+                      : 'bg-ink-100/70 text-ink-700 hover:bg-ink-200/80 hover:text-ink-950'
+                  )}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Result Counter & Active Filter Tags */}
         <div className="mt-3 flex items-center justify-between border-t border-ink-100 pt-3 text-xs text-ink-500">

@@ -37,7 +37,7 @@ const post = (p: BlogCard, section: 'news' | 'blogs' | 'articles') => {
     date: p.dateTime,
     image: image?.src || null,
     imageAlt: image?.alt || '',
-    category: p.tags?.[0]?.name || (section === 'blogs' ? 'Blog' : section === 'articles' ? 'Guide' : 'Education update'),
+    category: p.tags?.[0]?.name || undefined,
     href: '/' + section + '/' + p.slug,
   };
 };
@@ -47,10 +47,10 @@ function toHomeProgramme(program: ProgramCard | CatalogueProgram): AgriculturePr
   const fullName = program.full_name || program.name;
   const shortName = program.short_name || program.name || fullName;
   const navName = program.nav_name || shortName;
-  const level = program.course?.level?.name || 'Undergraduate';
+  const level = program.course?.level?.name || '';
   const duration =
     program.duration_text?.trim() ||
-    (program.duration ? `${program.duration} ${program.duration_type?.name || 'years'}` : '');
+    (program.duration && program.duration_type?.name ? `${program.duration} ${program.duration_type.name}` : '');
   const description = blocksToText(program.short_description).trim();
   const topics = Array.isArray(program.topics)
     ? program.topics
@@ -80,7 +80,11 @@ function toHomeProgramme(program: ProgramCard | CatalogueProgram): AgriculturePr
     fee: program.fee ?? null,
     averagePackage: program.average_package ?? null,
     average_package: program.average_package ?? null,
-    regulator: program.exams?.map(e => e.name).filter(Boolean)[0] || program.stream?.name || null,
+    regulator:
+      ('regulator' in program ? program.regulator : null) ||
+      program.exams?.map(e => e.name).filter(Boolean)[0] ||
+      program.stream?.name ||
+      null,
     description,
     short_description: program.short_description ?? null,
     focus: program.focus || program.stream?.name || '',
@@ -130,7 +134,9 @@ export async function getRsHomeData(): Promise<RsHomeData> {
     feed('blogs', home.selectedBlogs),
     home.sectionVisibility.mentors !== true ? [] : home.sectionDisplay.mentors === 'curated' ? curatedRecords<MentorCard>('/mentor-profiles', home.selectedMentors, 'mentor-profile') : cmsFetchOptional(async () => (await listMentors({ pageSize: 6 })).mentors, []),
     home.sectionVisibility.testimonials !== true ? [] : home.sectionDisplay.testimonials === 'curated' ? curatedRecords<TestimonialCard>('/testimonials', home.selectedTestimonials, 'testimonial') : listTestimonials(9),
-    cmsFetchOptional(async () => (await listBlogs({ section: 'articles', pageSize: 6 })).posts, []),
+    home.sectionVisibility.news === false || home.sectionVisibility.articles === false
+      ? []
+      : cmsFetchOptional(async () => (await listBlogs({ section: 'articles', pageSize: 6 })).posts, []),
   ]);
   const { programs: validPrograms, universities: validUniversities, offerings: catalogue } = catalogueData;
   const universityMap = new Map(validUniversities.map(university => [university.slug, university]));
@@ -153,12 +159,12 @@ export async function getRsHomeData(): Promise<RsHomeData> {
     mergedPrograms.push(toHomeProgramme(prog));
   }
 
-  const targetUniversities = (home.featuredUniversities.length > 0
+  const targetUniversities = home.featuredUniversities.length > 0
     ? home.featuredUniversities.flatMap(selection => {
         const university = universityMap.get(selection.slug);
         return university ? [university] : [];
       })
-    : validUniversities).slice(0, 5);
+    : validUniversities;
 
   return {
     home,
@@ -200,7 +206,7 @@ export async function getRsHomeData(): Promise<RsHomeData> {
         ownership,
         approvals: (university.approvals ?? []).map(item => item.name).filter(Boolean),
         rankings: (university.rankings ?? []).map(item => item.name).filter(Boolean),
-        modes: [...new Set([...(university.course_modes ?? []).map(item => item.name), ...universityOfferings.map(item => item.mode)].filter(value => value && value !== 'Mode to be confirmed'))],
+        modes: [...new Set([...(university.course_modes ?? []).map(item => item.name), ...universityOfferings.map(item => item.mode)].filter(Boolean))],
         establishedYear,
         rating: Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : null,
         programmeCount: universityOfferings.length || (university.programs ?? []).length,

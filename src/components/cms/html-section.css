@@ -1,5 +1,3 @@
-@import '../agrico/agrico-programme-content.css';
-
 .rs-html-section { width: 100%; min-width: 0; }
 .rs-html-section__content { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overflow-wrap: break-word; }
 .rs-html-section__content [data-rs-html-root],

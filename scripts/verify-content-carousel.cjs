@@ -6,7 +6,19 @@ const os = require('node:os');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const esbuild = require(process.env.RS_ESBUILD_MODULE || require.resolve('esbuild', { paths: [root, path.resolve(root, '../rs-education-backend')] }));
-const { chromium } = require(process.env.RS_PLAYWRIGHT_MODULE || path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const { chromium } = (() => {
+  const candidates = [
+    process.env.PLAYWRIGHT_MODULE,
+    process.env.RS_PLAYWRIGHT_MODULE,
+    'playwright',
+    'playwright-core',
+    path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try { return require(candidate); } catch {}
+  }
+  throw new Error('Playwright module not found. Set PLAYWRIGHT_MODULE or install playwright.');
+})();
 const output = path.join(root, 'docs/design/qa/content-carousel');
 const sourcePaths = ['src/components/rs/content-carousel.tsx', 'src/components/rs/content-carousel.css', 'src/app/rs.css'];
 const sourceHashes = Object.fromEntries(sourcePaths.map(file => [file, crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')]));

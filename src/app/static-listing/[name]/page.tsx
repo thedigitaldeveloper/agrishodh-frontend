@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import AgricultureCollegesPage, { metadata as agricultureCollegesMeta } from '../../agriculture-colleges/page';
-import ArticlesPage, { metadata as articlesMeta } from '../../articles/(index)/page';
-import BlogsPage, { metadata as blogsMeta } from '../../blogs/(index)/page';
-import ExamsPage, { metadata as examsMeta } from '../../exams/(index)/page';
+import ArticlesPage, { generateMetadata as articlesMeta } from '../../articles/(index)/page';
+import BlogsPage, { generateMetadata as blogsMeta } from '../../blogs/(index)/page';
+import ExamsPage, { generateMetadata as examsMeta } from '../../exams/(index)/page';
 import MentorsPage, { metadata as mentorsMeta } from '../../mentors/(index)/page';
-import NewsPage, { metadata as newsMeta } from '../../news/(index)/page';
+import NewsPage, { generateMetadata as newsMeta } from '../../news/(index)/page';
 import ProgramsPage, { metadata as programsMeta } from '../../programs/page';
 import QnaPage, { metadata as qnaMeta } from '../../qna/(index)/page';
-import ScholarshipsPage, { metadata as scholarshipsMeta } from '../../scholarships/(index)/page';
+import ScholarshipsPage, { generateMetadata as scholarshipsMeta } from '../../scholarships/(index)/page';
 import UniversitiesPage, { metadata as universitiesMeta } from '../../universities/page';
 import { LISTING_PATHS, type ListingName } from '@/lib/static-listings';
 
@@ -28,8 +28,9 @@ import { LISTING_PATHS, type ListingName } from '@/lib/static-listings';
  * names its public path, not this one.
  */
 type ListingPage = (props: { searchParams: Promise<Record<string, never>> }) => Promise<React.ReactNode>;
+type ListingMetadata = Metadata | ((props: { searchParams: Promise<Record<string, never>> }) => Promise<Metadata>);
 
-const LISTINGS: Record<ListingName, { Page: ListingPage; metadata: Metadata }> = {
+const LISTINGS: Record<ListingName, { Page: ListingPage; metadata: ListingMetadata }> = {
   universities: { Page: UniversitiesPage, metadata: universitiesMeta },
   programs: { Page: ProgramsPage, metadata: programsMeta },
   exams: { Page: ExamsPage, metadata: examsMeta },
@@ -54,7 +55,11 @@ function listing(name: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ name: string }> }): Promise<Metadata> {
   const { name } = await params;
-  return listing(name)?.metadata ?? {};
+  const entry = listing(name);
+  if (!entry) return {};
+  return typeof entry.metadata === 'function'
+    ? entry.metadata({ searchParams: Promise.resolve({}) })
+    : entry.metadata;
 }
 
 export default async function StaticListingPage({ params }: { params: Promise<{ name: string }> }) {

@@ -31,7 +31,7 @@ export function FilterPanel({
     <nav
       aria-label={label}
       className={cn(
-        'scrollbar-none lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-2',
+        'scrollbar-none lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:self-start lg:overflow-y-auto lg:pr-2',
         className
       )}
     >

@@ -1,4 +1,4 @@
-import type { HeroMedia } from '@/components/home/hero-carousel';
+import type { HeroMedia } from '@/components/agrico/home-data';
 import type { AgricultureProgramme } from '@/components/agrico/home-data';
 import type { HomePageData, StepCard } from '@/lib/cms/repositories/home';
 import type { MentorCard } from '@/lib/cms/repositories/mentor';

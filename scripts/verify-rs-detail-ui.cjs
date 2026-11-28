@@ -6,7 +6,19 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const qs = require('qs');
-const { chromium } = require(process.env.RS_PLAYWRIGHT_MODULE || path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
+const { chromium } = (() => {
+  const candidates = [
+    process.env.PLAYWRIGHT_MODULE,
+    process.env.RS_PLAYWRIGHT_MODULE,
+    'playwright',
+    'playwright-core',
+    path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try { return require(candidate); } catch {}
+  }
+  throw new Error('Playwright module not found. Set PLAYWRIGHT_MODULE or install playwright.');
+})();
 
 const root = path.resolve(__dirname, '..');
 const origin = process.env.RS_QA_ORIGIN || 'http://localhost:3003';

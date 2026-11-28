@@ -79,27 +79,32 @@ export function offeringHref(
  * hyphenated program or offering URL (e.g. `bsc-agriculture-syllabus`).
  */
 const KNOWN_SECTION_SUFFIXES = [
-  'syllabus',
-  'curriculum',
-  'fees',
-  'admission',
-  'eligibility',
+  'curriculum-syllabus',
+  'admission-process',
+  'career-prospects',
+  'fee-structure',
+  'course-fee',
+  'infrastructure',
   'universities',
-  'colleges',
-  'placement',
-  'careers',
-  'faq',
-  'faqs',
   'scholarship',
-  'review',
-  'cutoff',
+  'curriculum',
+  'highlights',
+  'eligibility',
+  'placement',
+  'admission',
+  'syllabus',
+  'colleges',
+  'overview',
+  'careers',
   'ranking',
   'faculty',
-  'hostel',
   'gallery',
-  'infrastructure',
-  'highlights',
-  'overview',
+  'cutoff',
+  'hostel',
+  'review',
+  'fees',
+  'faqs',
+  'faq',
 ] as const;
 
 /**
@@ -110,12 +115,13 @@ const KNOWN_SECTION_SUFFIXES = [
 export function splitHyphenatedProgramSectionSlug(
   segment: string
 ): { programSlug: string; sectionSuffix: string } | null {
-  const lower = segment.trim().toLowerCase();
+  const trimmed = segment.trim();
+  const lower = trimmed.toLowerCase();
   for (const suffix of KNOWN_SECTION_SUFFIXES) {
     const token = `-${suffix}`;
     if (lower.endsWith(token) && lower.length > token.length) {
       return {
-        programSlug: segment.slice(0, segment.length - token.length),
+        programSlug: trimmed.slice(0, trimmed.length - token.length),
         sectionSuffix: suffix,
       };
     }

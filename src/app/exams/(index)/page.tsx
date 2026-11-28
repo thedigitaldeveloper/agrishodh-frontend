@@ -30,12 +30,20 @@ const CRUMBS = [
   { name: 'Exams', path: BASE },
 ];
 
-export const metadata: Metadata = buildMetadata({
-  title: 'Entrance Exams — Dates, Eligibility & Application',
-  description:
-    'Track entrance exam dates, eligibility, registration fees and application windows for India’s major university entrance tests.',
-  path: BASE,
-});
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  return buildMetadata({
+    title: 'Entrance Exams — Dates, Eligibility & Application',
+    description:
+      'Track entrance exam dates, eligibility, registration fees and application windows for India’s major university entrance tests.',
+    path: BASE,
+    noindex: Boolean(one(params.q)?.trim()),
+  });
+}
 
 export default async function ExamsPage({
   searchParams,
@@ -89,12 +97,16 @@ export default async function ExamsPage({
         title="Entrance Exams"
         description={description}
         crumbs={CRUMBS}
-        count={{
-          total: pagination.total,
-          page: pagination.page,
-          pageSize: pagination.pageSize,
-          noun: ['exam', 'exams'],
-        }}
+        count={
+          exams.length > 0
+            ? {
+                total: pagination.total,
+                page: pagination.page,
+                pageSize: pagination.pageSize,
+                noun: ['exam', 'exams'],
+              }
+            : undefined
+        }
       >
         <ActiveFilters basePath={BASE} current={params} applied={applied} />
       </PageHeader>
@@ -117,6 +129,12 @@ export default async function ExamsPage({
             placeholder="Search exams by name"
             className="mt-0 mb-6"
           />
+
+          {typed.length === 1 ? (
+            <p role="status" className="-mt-3 mb-6 text-sm text-ink-600">
+              Type at least two characters to search.
+            </p>
+          ) : null}
 
           {exams.length > 0 ? (
             <CardGrid items={exams} getKey={(exam) => exam.documentId} cols="rail" label="Exams">

@@ -19,9 +19,9 @@ export function AuthShell({
       <div className="rs-container rs-auth-grid">
         <aside className="rs-auth-story">
           <Image
-            src="/images/rs/student-life.png"
+            src="/images/agrishodh/student-life.png"
             fill
-            alt="Students planning their next chapter"
+            alt="Agriculture students planning their degree and research journey"
             sizes="(max-width:760px) 100vw, 50vw"
             className="rs-cover"
             loading="eager" fetchPriority="high"
@@ -33,17 +33,17 @@ export function AuthShell({
               height={40}
               alt={BRAND.name}
             />
-            <span className="rs-eyebrow">Your student space</span>
+            <span className="rs-eyebrow">Your agriculture admissions space</span>
             <h2>
-              Your plans.
+              Your degree.
               <br />
-              Your possibilities.
+              Your campus.
               <br />
-              <em>Your next chapter.</em>
+              <em>Your agricultural future.</em>
             </h2>
             <p>
-              Keep your profile and counselling sessions together as you explore
-              what comes next.
+              Keep your student profile, shortlisted agricultural universities,
+              and 1-on-1 counselling sessions together as you plan what comes next.
             </p>
           </div>
         </aside>
@@ -51,11 +51,11 @@ export function AuthShell({
           <span className="rs-eyebrow">
             {label || `${BRAND.name} · Student ${register ? 'registration' : 'login'}`}
           </span>
-          <h1>{heading || (register ? 'A new chapter starts here.' : 'Welcome back.')}</h1>
+          <h1>{heading || (register ? 'Grow your future in agriculture.' : 'Welcome back.')}</h1>
           <p>
             {description || (register
-              ? 'Create your account to manage your profile and counselling sessions.'
-              : `Sign in to continue your journey with ${BRAND.name}.`)}
+              ? 'Create your account to manage your student profile and agriculture counselling sessions.'
+              : `Sign in to continue your agriculture education journey with ${BRAND.name}.`)}
           </p>
           {children}
         </section>

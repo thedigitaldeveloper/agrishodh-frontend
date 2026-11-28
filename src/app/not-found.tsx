@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -10,6 +11,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+export const metadata: Metadata = {
+  title: 'Page Not Found',
+  robots: { index: false, follow: false },
+};
+
 const POPULAR_SHORTCUTS = [
   { label: 'B.Sc. (Hons.) Agriculture', href: '/bsc-agriculture' },
   { label: 'B.Tech. Agricultural Engg.', href: '/btech-agricultural-engineering' },
@@ -17,14 +23,14 @@ const POPULAR_SHORTCUTS = [
   { label: 'MBA Agribusiness', href: '/mba-agribusiness' },
   { label: 'B.V.Sc. & Animal Husbandry', href: '/bvsc-animal-husbandry' },
   { label: 'M.Sc. Agronomy', href: '/msc-agronomy' },
-  { label: 'B.Sc. (Hons.) Forestry', href: '/bsc-forestry' },
+  { label: 'B.F.Sc. Fisheries Science', href: '/bfsc-fisheries-science' },
   { label: 'Diploma in Agriculture', href: '/diploma-agriculture' },
 ];
 
 const QUICK_DESTINATIONS = [
   {
     title: 'Agriculture Universities',
-    description: 'Browse 62+ ICAR-aligned SAUs, Deemed & private agricultural campuses.',
+    description: 'Browse ICAR-aligned SAUs, Deemed & private agricultural campuses.',
     href: '/agriculture-colleges',
     icon: Building2,
   },
@@ -50,23 +56,23 @@ const QUICK_DESTINATIONS = [
 
 export default function NotFound() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#F4F7EF] via-[#FCFAF5] to-[#F4F7EF] py-14 sm:py-20 lg:py-24">
+    <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 via-white to-brand-50 py-14 sm:py-20 lg:py-24">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -z-0 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-emerald-100/60 blur-3xl"
+        className="pointer-events-none absolute -top-24 left-1/2 -z-0 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-brand-100/60 blur-3xl"
       />
 
       <div className="container-page relative z-10 max-w-4xl">
         <div className="rounded-3xl border border-ink-200/90 bg-white p-6 shadow-card sm:p-10 lg:p-12">
           <div className="flex flex-col items-center text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-pill border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-extrabold tracking-[0.12em] text-emerald-900 uppercase">
-              <Sparkles className="size-3.5 text-emerald-700" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-pill border border-brand-200 bg-brand-50 px-3.5 py-1 text-xs font-extrabold tracking-[0.12em] text-brand-900 uppercase">
+              <Sparkles className="size-3.5 text-brand-700" aria-hidden="true" />
               Error 404 &middot; Page Not Found
             </span>
 
             <p
               aria-hidden="true"
-              className="mt-4 font-display text-6xl leading-none font-extrabold tracking-tight text-emerald-900/15 sm:text-7xl"
+              className="mt-4 font-display text-6xl leading-none font-extrabold tracking-tight text-brand-900/15 sm:text-7xl"
             >
               404
             </p>
@@ -101,12 +107,12 @@ export default function NotFound() {
                   type="search"
                   name="q"
                   placeholder="Search B.Sc. Agriculture, PAU Ludhiana, ICAR CUET, Horti…"
-                  className="h-12 w-full rounded-xl border border-ink-300 bg-ink-50/60 pr-4 pl-10 text-sm text-ink-900 placeholder:text-ink-400 focus:border-emerald-800 focus:bg-white focus:outline-none"
+                  className="h-12 w-full rounded-xl border border-ink-300 bg-ink-50/60 pr-4 pl-10 text-sm text-ink-900 placeholder:text-ink-400 focus:border-brand-800 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-900 px-6 text-sm font-bold text-white shadow-xs transition-colors hover:bg-emerald-800"
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-800 px-6 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-900"
               >
                 <span>Search Catalogue</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -117,23 +123,23 @@ export default function NotFound() {
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 rounded-pill border border-ink-200 bg-white px-4 py-2 text-xs font-bold text-ink-800 shadow-2xs transition-colors hover:border-emerald-300 hover:text-emerald-900"
+                className="inline-flex items-center gap-2 rounded-pill border border-ink-200 bg-white px-4 py-2 text-xs font-bold text-ink-800 shadow-2xs transition-colors hover:border-brand-300 hover:text-brand-900"
               >
-                <Home className="size-3.5 text-emerald-800" aria-hidden="true" />
+                <Home className="size-3.5 text-brand-800" aria-hidden="true" />
                 <span>Back to Homepage</span>
               </Link>
               <Link
                 href="/agriculture-colleges"
-                className="inline-flex items-center gap-2 rounded-pill border border-ink-200 bg-white px-4 py-2 text-xs font-bold text-ink-800 shadow-2xs transition-colors hover:border-emerald-300 hover:text-emerald-900"
+                className="inline-flex items-center gap-2 rounded-pill border border-ink-200 bg-white px-4 py-2 text-xs font-bold text-ink-800 shadow-2xs transition-colors hover:border-brand-300 hover:text-brand-900"
               >
-                <Building2 className="size-3.5 text-emerald-800" aria-hidden="true" />
+                <Building2 className="size-3.5 text-brand-800" aria-hidden="true" />
                 <span>Explore Agriculture Colleges</span>
               </Link>
             </div>
           </div>
 
           {/* Popular Degree Pills */}
-          <div className="mt-9 border-t border-ink-150 pt-7">
+          <div className="mt-9 border-t border-ink-200 pt-7">
             <p className="text-center text-2xs font-extrabold tracking-[0.14em] text-ink-500 uppercase">
               Popular On-Campus Agriculture Degrees
             </p>
@@ -142,7 +148,7 @@ export default function NotFound() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-ink-200 bg-ink-50/70 px-3.5 py-1.5 text-xs font-semibold text-ink-800 transition-all hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
+                  className="inline-flex items-center gap-1.5 rounded-pill border border-ink-200 bg-ink-50/70 px-3.5 py-1.5 text-xs font-semibold text-ink-800 transition-all hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900"
                 >
                   <span>{item.label}</span>
                   <ArrowRight className="size-3 text-ink-400" aria-hidden="true" />
@@ -159,16 +165,16 @@ export default function NotFound() {
                 <Link
                   key={card.href}
                   href={card.href}
-                  className="group flex items-start gap-3.5 rounded-2xl border border-ink-200/80 bg-ink-50/40 p-4 transition-all hover:border-emerald-300 hover:bg-white hover:shadow-xs"
+                  className="group flex items-start gap-3.5 rounded-2xl border border-ink-200/80 bg-ink-50/40 p-4 transition-all hover:border-brand-300 hover:bg-white hover:shadow-xs"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/70 transition-colors group-hover:bg-emerald-900 group-hover:text-white">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-200/70 transition-colors group-hover:bg-brand-800 group-hover:text-white">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2 font-display text-sm font-bold text-ink-950 group-hover:text-emerald-900">
+                    <span className="flex items-center justify-between gap-2 font-display text-sm font-bold text-ink-950 group-hover:text-brand-900">
                       <span>{card.title}</span>
                       <ArrowRight
-                        className="size-4 shrink-0 text-ink-400 transition-transform group-hover:translate-x-0.5 group-hover:text-emerald-800"
+                        className="size-4 shrink-0 text-ink-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-800"
                         aria-hidden="true"
                       />
                     </span>

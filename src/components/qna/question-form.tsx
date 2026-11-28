@@ -1,22 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
-  HelpCircle,
+  ArrowRight,
+  CheckCircle2,
+  MessageSquarePlus,
   Send,
   ShieldCheck,
   Sparkles,
-  CheckCircle2,
-  Clock,
-  ArrowRight,
-  MessageSquarePlus,
 } from 'lucide-react';
 
-import { FormMessage, TextAreaField, TextField } from '@/components/forms/field';
+import { CONTROL, FormMessage, TextAreaField, TextField } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { submitAnswer, submitQuestion } from '@/lib/actions';
+import { cn } from '@/lib/cn';
 import { IDLE, type FormState } from '@/lib/form-state';
 
 function SubmitButton({ label, icon: Icon = Send }: { label: string; icon?: typeof Send }) {
@@ -27,11 +26,11 @@ function SubmitButton({ label, icon: Icon = Send }: { label: string; icon?: type
       variant="accent"
       size="md"
       disabled={pending}
-      className="w-full sm:w-auto rounded-xl shadow-md font-bold px-6 py-3 transition-all duration-200"
+      className="w-full rounded-xl px-6 py-3 font-bold shadow-md transition-all duration-200 sm:w-auto"
     >
       {pending ? (
         <span className="flex items-center gap-2">
-          <svg className="size-4 animate-spin text-white" viewBox="0 0 24 24" fill="none">
+          <svg className="size-4 animate-spin text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
           </svg>
@@ -47,35 +46,52 @@ function SubmitButton({ label, icon: Icon = Send }: { label: string; icon?: type
   );
 }
 
-export function AskQuestionForm({
-  streams = [],
+function AskQuestionFormInner({
+  streams,
+  onAskAnother,
 }: {
-  streams?: { name: string; slug: string }[];
+  streams: { name: string; slug: string }[];
+  onAskAnother: () => void;
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(submitQuestion, IDLE);
+  const [stream, setStream] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [authorEmail, setAuthorEmail] = useState('');
+  const successRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      successRef.current?.focus();
+    }
+  }, [state.status]);
 
   if (state.status === 'success') {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6 sm:p-8 text-center animate-fade-in">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-inner">
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        className="rounded-2xl border border-success-500/30 bg-success-50/50 p-6 text-center sm:p-8"
+      >
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-success-50 text-success-700 shadow-inner">
           <CheckCircle2 className="size-7" />
         </div>
-        <h3 className="mt-4 font-display text-lg font-bold text-emerald-950">
-          Question Submitted for Advisor Review!
+        <h3 className="mt-4 font-display text-lg font-bold text-ink-950">
+          Question Submitted for Moderation
         </h3>
-        <p className="mt-2 max-w-lg mx-auto text-xs leading-relaxed text-emerald-800/90 sm:text-sm">
+        <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-ink-700 sm:text-sm">
           {state.message}
         </p>
 
-        <div className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-emerald-900 border border-emerald-200 shadow-2xs">
-          <Clock className="size-3.5 text-emerald-600" />
-          <span>Expected Review Time: 1 to 2 hours</span>
-        </div>
-
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button type="button" variant="outline" size="md" onClick={onAskAnother}>
+            Ask another question
+          </Button>
           <Link
             href="/qna"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow hover:bg-emerald-800 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-800 px-5 py-2.5 text-xs font-bold text-white shadow transition-colors hover:bg-brand-900"
           >
             <span>Explore Community Questions</span>
             <ArrowRight className="size-3.5" />
@@ -87,72 +103,94 @@ export function AskQuestionForm({
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="ask-website">Website</label>
+        <input
+          id="ask-website"
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+        />
+      </div>
+
       <FormMessage status={state.status} message={state.message} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {streams.length > 0 ? (
-          <div className="space-y-1.5">
-            <label htmlFor="stream-select" className="text-xs font-bold text-ink-800">
-              Select Discipline / Stream
+          <div>
+            <label htmlFor="stream-select" className="block text-sm font-semibold text-ink-800">
+              Discipline / Stream
             </label>
-            <select
-              id="stream-select"
-              name="stream"
-              className="w-full rounded-xl border border-ink-250 bg-white px-3.5 py-2.5 text-xs text-ink-900 shadow-2xs focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-            >
-              <option value="">General Agriculture &amp; Allied Admissions</option>
-              {streams.map((s) => (
-                <option key={s.slug} value={s.slug}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <div className="mt-1.5">
+              <select
+                id="stream-select"
+                name="stream"
+                value={stream}
+                onChange={(event) => setStream(event.target.value)}
+                className={cn(CONTROL, 'text-xs sm:text-sm')}
+              >
+                <option value="">General Agriculture &amp; Allied Admissions</option>
+                {streams.map((s) => (
+                  <option key={s.slug} value={s.slug}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         ) : null}
 
-        <div className="space-y-1.5">
-          <label htmlFor="author_name" className="text-xs font-bold text-ink-800">
-            Your Name / Nickname
-          </label>
-          <input
-            id="author_name"
-            name="author_name"
-            type="text"
-            placeholder="e.g. Vikram Verma"
-            className="w-full rounded-xl border border-ink-250 bg-white px-3.5 py-2.5 text-xs text-ink-900 shadow-2xs focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-          />
-        </div>
+        <TextField
+          name="author_name"
+          label="Your Name / Nickname"
+          value={authorName}
+          onChange={(event) => setAuthorName(event.target.value)}
+          maxLength={120}
+          placeholder="e.g. Vikram Verma"
+        />
       </div>
 
       <TextField
         name="title"
         label="Your Question Title"
         required
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        maxLength={200}
         invalid={state.invalid?.includes('title')}
         placeholder="e.g. How do I verify ICAR NAEAB accreditation for a private B.Sc. Agriculture college?"
-        hint="Be concise and specific — clear questions receive faster advisor verification."
+        hint="Be concise and specific so advisors and peers can respond clearly."
       />
 
       <TextAreaField
         name="body"
         label="Context & Specific Details (Optional)"
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        maxLength={4000}
         rows={4}
-        placeholder="Mention your graduation background, marks/GPA, target universities, or career goals so our advisors can give a tailored response."
+        placeholder="Mention your academic background, target universities, or career goals so our advisors can give a tailored response."
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           name="author_email"
-          label="Email Address"
+          label="Email Address (Optional)"
           type="email"
           autoComplete="email"
-          hint="We will notify you immediately once an advisor posts a verified response."
+          value={authorEmail}
+          onChange={(event) => setAuthorEmail(event.target.value)}
+          maxLength={160}
+          invalid={state.invalid?.includes('author_email')}
+          hint="Optional — kept confidential and never shown publicly."
         />
         <div className="flex items-center pt-2">
-          <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-3 text-3xs text-ink-600 leading-relaxed">
-            <span className="font-bold text-ink-800 flex items-center gap-1.5 mb-1">
+          <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-3 text-2xs leading-relaxed text-ink-600">
+            <span className="mb-1 flex items-center gap-1.5 font-bold text-ink-800">
               <ShieldCheck className="size-3.5 text-brand-700" />
-              100% Privacy Guaranteed
+              Privacy Protected
             </span>
             Your email is kept confidential and never displayed publicly on the forum.
           </div>
@@ -160,34 +198,65 @@ export function AskQuestionForm({
       </div>
 
       {/* Moderation Transparency Notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/60 p-3.5 text-2xs text-amber-900 leading-relaxed">
-        <Sparkles className="size-4 text-amber-700 shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50/70 p-3.5 text-2xs leading-relaxed text-brand-900">
+        <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-700" />
         <p>
-          <strong>Quality &amp; Trust Guarantee:</strong> All questions undergo review by our academic panel before going live. This prevents spam and ensures every thread receives an authoritative, source-verified agriculture admission response.
+          <strong>Moderation Review:</strong> Submitted questions are reviewed before publishing to prevent spam and keep discussions clear and helpful.
         </p>
       </div>
 
-      <div className="pt-2 flex items-center justify-between">
+      <div className="flex items-center justify-between pt-2">
         <SubmitButton label="Submit Question for Review" icon={MessageSquarePlus} />
       </div>
     </form>
   );
 }
 
+export function AskQuestionForm({
+  streams = [],
+}: {
+  streams?: { name: string; slug: string }[];
+}) {
+  const [formKey, setFormKey] = useState(0);
+
+  return (
+    <AskQuestionFormInner
+      key={formKey}
+      streams={streams}
+      onAskAnother={() => setFormKey((prev) => prev + 1)}
+    />
+  );
+}
+
 export function AnswerForm({ questionSlug }: { questionSlug: string }) {
   const [state, formAction] = useActionState<FormState, FormData>(submitAnswer, IDLE);
+  const [body, setBody] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [authorEmail, setAuthorEmail] = useState('');
+  const successRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      successRef.current?.focus();
+    }
+  }, [state.status]);
 
   if (state.status === 'success') {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-6 text-center animate-fade-in">
-        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-inner">
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        className="rounded-2xl border border-success-500/30 bg-success-50/50 p-6 text-center"
+      >
+        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-success-50 text-success-700 shadow-inner">
           <CheckCircle2 className="size-6" />
         </div>
-        <h3 className="mt-3 font-display text-base font-bold text-emerald-950">
+        <h3 className="mt-3 font-display text-base font-bold text-ink-950">
           Thank you! Answer Submitted for Moderation.
         </h3>
-        <p className="mt-1.5 text-xs text-emerald-800/90">
-          {state.message} Once verified by our editorial panel, it will be published to this thread.
+        <p className="mt-1.5 text-xs text-ink-700">
+          {state.message} Once reviewed by our editorial panel, it will be published to this thread.
         </p>
       </div>
     );
@@ -196,6 +265,17 @@ export function AnswerForm({ questionSlug }: { questionSlug: string }) {
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="question" value={questionSlug} />
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="answer-website">Website</label>
+        <input
+          id="answer-website"
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+        />
+      </div>
 
       <FormMessage status={state.status} message={state.message} />
 
@@ -203,6 +283,9 @@ export function AnswerForm({ questionSlug }: { questionSlug: string }) {
         name="body"
         label="Your Answer / Insight"
         required
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        maxLength={4000}
         rows={5}
         invalid={state.invalid?.includes('body')}
         placeholder="Share your experience, statutory regulations, or facts to help this student..."
@@ -210,8 +293,25 @@ export function AnswerForm({ questionSlug }: { questionSlug: string }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField name="author_name" label="Your Name / Designation" placeholder="e.g. Ankit (B.Sc. Agriculture Alum)" />
-        <TextField name="author_email" label="Your Email" type="email" placeholder="For reply notifications" />
+        <TextField
+          name="author_name"
+          label="Your Name / Designation"
+          value={authorName}
+          onChange={(event) => setAuthorName(event.target.value)}
+          maxLength={120}
+          placeholder="e.g. Ankit (B.Sc. Agriculture Alum)"
+        />
+        <TextField
+          name="author_email"
+          label="Your Email (Optional)"
+          type="email"
+          autoComplete="email"
+          value={authorEmail}
+          onChange={(event) => setAuthorEmail(event.target.value)}
+          maxLength={160}
+          invalid={state.invalid?.includes('author_email')}
+          placeholder="you@example.com (optional)"
+        />
       </div>
 
       <div className="pt-2">

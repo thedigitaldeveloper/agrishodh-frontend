@@ -47,10 +47,12 @@
   /* --- sage-tinted slate neutrals --------------------------- */
   --color-ink-50: #f7faf8;
   --color-ink-100: #e9f2ec;
+  --color-ink-150: #dfebe4;
   --color-ink-200: #d4e2d9;
+  --color-ink-250: #c8dad0;
   --color-ink-300: #bed2c5;
   --color-ink-400: #8ea598;
-  --color-ink-500: #6d8478;
+  --color-ink-500: #4e6659;
   --color-ink-600: #4d6458;
   --color-ink-700: #374f43;
   --color-ink-800: #254338;
@@ -78,6 +80,8 @@
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
 
   /* --- radii and elevation ------------------------------------------------ */
   --radius-card: 0.875rem;
@@ -426,6 +430,7 @@ dialog:not([open]),
 }
 
 .ag-publication-table table {
+  display: table !important;
   width: 100% !important;
   table-layout: auto !important;
   border-collapse: collapse !important;

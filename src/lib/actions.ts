@@ -12,6 +12,7 @@ import type { FormState } from '@/lib/form-state';
  * losing it.
  */
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const value = (form: FormData, key: string): string =>
   (form.get(key) as string | null)?.trim() ?? '';
@@ -24,12 +25,20 @@ export async function submitEnquiry(
   _previous: FormState,
   form: FormData
 ): Promise<FormState> {
+  // Honeypot: bots that fill hidden fields receive a silent success without hitting the CMS.
+  if (value(form, 'website')) {
+    return {
+      status: 'success',
+      message: 'Thanks — an advisor will be in touch shortly.',
+    };
+  }
+
   const name = value(form, 'name');
   const email = value(form, 'email');
   const phone = value(form, 'phone');
   const city = value(form, 'city');
   const stateVal = value(form, 'state');
-  const program = value(form, 'program') || value(form, 'course');
+  const program = value(form, 'program') || value(form, 'course') || value(form, 'interest');
   const university = value(form, 'university') || value(form, 'targetUniversity');
   const source = value(form, 'source') || 'application-form';
   const rawMessage = value(form, 'message');
@@ -37,10 +46,13 @@ export async function submitEnquiry(
   const invalid: string[] = [];
   if (name.length < 2) invalid.push('name');
   const phoneFirstCallback = source === 'homepage-callback' || source === 'homepage-modal-callback';
-  if ((!phoneFirstCallback || email) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  if ((!phoneFirstCallback || email) && !EMAIL_RE.test(email)) {
     invalid.push('email');
   }
-  if (!/^[+]?\d[\d\s-]{7,18}$/.test(phone)) invalid.push('phone');
+  const phoneDigits = phone.replace(/\D/g, '');
+  if (!/^[+\d\s().-]+$/.test(phone) || phoneDigits.length < 10 || phoneDigits.length > 15) {
+    invalid.push('phone');
+  }
   if (form.get('consent') !== 'on') invalid.push('consent');
 
   if (invalid.length > 0) {
@@ -104,13 +116,27 @@ export async function submitQuestion(
   _previous: FormState,
   form: FormData
 ): Promise<FormState> {
-  const title = value(form, 'title');
-  if (title.length < 10) {
+  if (value(form, 'website')) {
     return {
-      status: 'error',
-      message: 'Please write a question of at least 10 characters.',
-      invalid: ['title'],
+      status: 'success',
+      message: 'Your question has been received! Our academic advisors will review and publish it with verified guidance shortly.',
     };
+  }
+
+  const title = value(form, 'title');
+  const authorEmail = value(form, 'author_email');
+  const invalid: string[] = [];
+  if (title.length < 10) invalid.push('title');
+  if (authorEmail && !EMAIL_RE.test(authorEmail)) invalid.push('author_email');
+
+  if (invalid.length > 0) {
+    const message =
+      invalid.length === 1 && invalid[0] === 'title'
+        ? 'Please write a question of at least 10 characters.'
+        : invalid.length === 1 && invalid[0] === 'author_email'
+          ? 'Please enter a valid email address.'
+          : 'Please check the highlighted fields.';
+    return { status: 'error', message, invalid };
   }
 
   const stream = value(form, 'stream');
@@ -122,7 +148,7 @@ export async function submitQuestion(
       slug: `${slugify(title)}-${Date.now().toString(36)}`,
       body: value(form, 'body') || undefined,
       author_name: value(form, 'author_name') || 'Student Member',
-      author_email: value(form, 'author_email') || undefined,
+      author_email: authorEmail || undefined,
       views: 0,
       ...(stream ? { streams: [stream] } : {}),
     },
@@ -141,22 +167,40 @@ export async function submitAnswer(
   _previous: FormState,
   form: FormData
 ): Promise<FormState> {
-  const body = value(form, 'body');
-  if (body.length < 20) {
+  if (value(form, 'website')) {
     return {
-      status: 'error',
-      message: 'Please write an answer of at least 20 characters.',
-      invalid: ['body'],
+      status: 'success',
+      message: 'Thanks — your answer will appear once it has been reviewed.',
     };
+  }
+
+  const body = value(form, 'body');
+  const question = value(form, 'question');
+  const authorEmail = value(form, 'author_email');
+  const invalid: string[] = [];
+  if (!question) invalid.push('question');
+  if (body.length < 20) invalid.push('body');
+  if (authorEmail && !EMAIL_RE.test(authorEmail)) invalid.push('author_email');
+
+  if (invalid.length > 0) {
+    const message =
+      invalid.length === 1 && invalid[0] === 'body'
+        ? 'Please write an answer of at least 20 characters.'
+        : invalid.length === 1 && invalid[0] === 'author_email'
+          ? 'Please enter a valid email address.'
+          : invalid.length === 1 && invalid[0] === 'question'
+            ? 'Unable to identify the question for this answer. Please refresh and try again.'
+            : 'Please check the highlighted fields.';
+    return { status: 'error', message, invalid };
   }
 
   const result = await submitToCms(
     '/answers',
     {
       body,
-      question: value(form, 'question'),
+      question,
       author_name: value(form, 'author_name') || undefined,
-      author_email: value(form, 'author_email') || undefined,
+      author_email: authorEmail || undefined,
     },
     await forwardedIp()
   );

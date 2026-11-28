@@ -69,6 +69,7 @@ export const metadata: Metadata = buildMetadata({
   description:
     'Compare published university information, programme fees, study modes, approvals and rankings side by side.',
   path: '/compare',
+  noindex: true,
 });
 
 async function comparisonOptions() {
@@ -118,7 +119,7 @@ export default async function ComparePage({
   const dropped = requested.length - chosen.length;
 
   return (
-    <main className="min-h-screen bg-[#f6faf7] pb-10">
+    <div className="min-h-screen bg-[#f6faf7] pb-10">
       {/* Immersive Modern Hero Header */}
       <section className="relative overflow-hidden border-b border-[#d4e2d9] bg-gradient-to-b from-white via-[#e9f2ec]/50 to-[#f6faf7] py-5 lg:py-7">
         <span
@@ -236,7 +237,7 @@ export default async function ComparePage({
           {/* Right Main Comparison Content */}
           <div className="min-w-0">
             {dropped > 0 ? (
-              <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs font-medium text-amber-900">
+              <div className="mb-4 rounded-xl border border-warning-500/30 bg-warning-50 px-4 py-3 text-xs font-medium text-warning-700">
                 {chosen.length === 0
                   ? `None of the ${requested.length} universities from the link are currently listed.`
                   : `Showing ${chosen.length} of the ${requested.length} universities requested (Max ${MAX_COMPARE} simultaneously).`}
@@ -253,7 +254,7 @@ export default async function ComparePage({
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -302,7 +303,7 @@ function CompareEmptyState({
               className="group relative flex flex-col justify-between rounded-2xl border border-[#d4e2d9] bg-[#f6faf7] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#124b3b] hover:bg-white hover:shadow-card-hover"
             >
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f2ec] px-2.5 py-0.5 text-3xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#e9f2ec] px-2.5 py-0.5 text-2xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
                   <Sparkles className="size-2.5 text-[#124b3b]" />
                   Compare universities
                 </span>
@@ -333,7 +334,7 @@ function CompareEmptyState({
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d4e2d9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#183a31] shadow-2xs transition-all hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]"
               >
                 <span>{university.name}</span>
-                <span className="text-3xs text-[#124b3b] font-extrabold">+</span>
+                <span className="text-2xs font-extrabold text-[#124b3b]">+</span>
               </Link>
             </li>
           ))}
@@ -357,6 +358,18 @@ interface CompareRow {
 
 const CHIP_LIMIT = 5;
 
+const isCoreApproval = (name: string) => /\b(?:ICAR|UGC|AICTE|DEB)\b/i.test(name);
+const isNaacApproval = (name: string) => /\bNAAC\b/i.test(name);
+const isRankingTag = (name: string) => /\b(?:NIRF|QS)\b/i.test(name);
+const isOtherStatutoryApproval = (name: string) =>
+  !isCoreApproval(name) && !isNaacApproval(name) && !isRankingTag(name);
+
+function numericRating(rating: number | string | null | undefined): number | null {
+  if (rating === null || rating === undefined || rating === '') return null;
+  const num = Number(rating);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
 const ROWS: CompareRow[] = [
   // 1. Accreditations & Approvals
   {
@@ -365,7 +378,7 @@ const ROWS: CompareRow[] = [
     icon: <ShieldCheck className="size-4 text-[#124b3b]" />,
     render: (u) => (
       <TermChips
-        items={u.approvals.filter((approval) => /\b(?:ICAR|UGC|AICTE|DEB)\b/i.test(approval.name))}
+        items={u.approvals.filter((approval) => isCoreApproval(approval.name))}
         tone="brand"
       />
     ),
@@ -375,7 +388,7 @@ const ROWS: CompareRow[] = [
     label: 'NAAC Accreditation',
     icon: <Award className="size-4 text-[#124b3b]" />,
     render: (u) => {
-      const naac = u.approvals.find((a) => /\bNAAC\b/i.test(a.name));
+      const naac = u.approvals.find((a) => isNaacApproval(a.name));
       return naac ? (
         <Badge tone="brand" className="font-extrabold">
           {naac.name}
@@ -390,9 +403,7 @@ const ROWS: CompareRow[] = [
     label: 'Statutory Approvals',
     icon: <Award className="size-4 text-[#124b3b]" />,
     render: (u) => {
-      const statutory = u.approvals.filter(
-        (a) => !a.name.startsWith('NAAC') && !a.name.includes('NIRF') && !a.name.includes('QS')
-      );
+      const statutory = u.approvals.filter((a) => isOtherStatutoryApproval(a.name));
       return <TermChips items={statutory} tone="neutral" />;
     },
   },
@@ -455,16 +466,18 @@ const ROWS: CompareRow[] = [
     category: 'Institutional Profile',
     label: 'Student Rating',
     icon: <Star className="size-4 text-[#124b3b]" />,
-    render: (u) =>
-      u.rating ? (
+    render: (u) => {
+      const rating = numericRating(u.rating);
+      return rating !== null ? (
         <span className="inline-flex items-center gap-1 font-bold text-[#183a31]">
           <Star className="size-3.5 fill-[#124b3b] text-[#124b3b]" />
-          {u.rating.toFixed(1)}
+          {rating.toFixed(1)}
           <span className="text-2xs font-normal text-[#435c53]">/ 5.0</span>
         </span>
       ) : (
         <span className="text-[#435c53]">—</span>
-      ),
+      );
+    },
   },
 
   // 3. Academics & Modes
@@ -557,15 +570,17 @@ function highlightRows(universities: UniversityDetail[]): CompareRow[] {
 }
 
 function rowHasData(row: CompareRow, universities: UniversityDetail[]): boolean {
-  if (['ICAR Accreditation', 'Study Modes', 'Programme Fees', 'NAAC Accreditation'].includes(row.label)) {
+  if (['ICAR & UGC Status', 'Study Modes', 'Programme Fees', 'NAAC Accreditation'].includes(row.label)) {
     return true;
   }
   return universities.some((u) => {
     if (row.label === 'Ownership Type') return Boolean(u.ownership_type);
     if (row.label === 'Year Established') return Boolean(universityEstablishedYear(u));
     if (row.label === 'Location / State') return Boolean(u.city || u.state);
-    if (row.label === 'Student Rating') return Boolean(u.rating);
-    if (row.label === 'Statutory Approvals') return u.approvals.some((a) => !a.name.startsWith('NAAC'));
+    if (row.label === 'Student Rating') return numericRating(u.rating) !== null;
+    if (row.label === 'Statutory Approvals') {
+      return u.approvals.some((a) => isOtherStatutoryApproval(a.name));
+    }
     if (row.label === 'Rankings & Recognition') return u.rankings && u.rankings.length > 0;
     if (row.label === 'Affiliations') return u.affiliations && u.affiliations.length > 0;
     if (row.label === 'Institute Tier') return u.institute_tiers && u.institute_tiers.length > 0;
@@ -588,8 +603,17 @@ function TermChips({
 }) {
   if (!items || items.length === 0) return <span className="text-[#435c53]">Not published</span>;
 
-  const shown = items.slice(0, CHIP_LIMIT);
-  const rest = items.length - shown.length;
+  const unique: Taxonomy[] = [];
+  const seenNames = new Set<string>();
+  for (const item of items) {
+    const key = item.name.trim().toLowerCase();
+    if (!key || seenNames.has(key)) continue;
+    seenNames.add(key);
+    unique.push(item);
+  }
+
+  const shown = unique.slice(0, CHIP_LIMIT);
+  const rest = unique.length - shown.length;
 
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -600,7 +624,7 @@ function TermChips({
       ))}
       {rest > 0 ? (
         <li>
-          <span className="text-3xs font-bold text-[#435c53]">+{rest} more</span>
+          <span className="text-2xs font-bold text-[#435c53]">+{rest} more</span>
         </li>
       ) : null}
     </ul>
@@ -614,6 +638,7 @@ function CompareTable({
 }: {
   universities: UniversityDetail[];
 }) {
+  const selectedSlugs = universities.map((university) => university.slug);
   const allRows = [...ROWS, ...highlightRows(universities)].filter((row) =>
     rowHasData(row, universities)
   );
@@ -683,16 +708,16 @@ function CompareTable({
                           )}
                         </div>
 
-                        <RemoveButton slug={university.slug} label={university.name} />
+                        <RemoveButton slug={university.slug} label={university.name} selected={selectedSlugs} />
                       </div>
 
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[#e9f2ec] text-3xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
+                          <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[#e9f2ec] text-2xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
                             #{index + 1}
                           </span>
                           {university.tag ? (
-                            <Badge tone="brand" className="text-3xs py-0">
+                            <Badge tone="brand" className="py-0 text-2xs">
                               {university.tag.name}
                             </Badge>
                           ) : null}
@@ -708,7 +733,7 @@ function CompareTable({
                         </h3>
 
                         {location ? (
-                          <p className="mt-1 flex items-center gap-1 text-3xs text-[#435c53]">
+                          <p className="mt-1 flex items-center gap-1 text-2xs text-[#435c53]">
                             <MapPin className="size-2.5 text-[#124b3b] shrink-0" />
                             <span className="truncate">{location}</span>
                           </p>
@@ -716,17 +741,17 @@ function CompareTable({
                       </div>
 
                       {/* Top Header Quick Apply Action */}
-                      <div className="mt-1 pt-2 border-t border-[#e4eee7] flex gap-1.5">
-                        {university.show_apply_button ? (
+                      {university.show_apply_button ? (
+                        <div className="mt-1 flex gap-1.5 border-t border-[#e4eee7] pt-2">
                           <ButtonLink
                             href={`/common-application-form?university=${university.slug}`}
                             size="sm"
-                            className="min-h-11 w-full text-xs font-bold shadow-xs py-2"
+                            className="min-h-11 w-full py-2 text-xs font-bold shadow-xs"
                           >
                             {university.apply_button_text || 'Apply now'}
                           </ButtonLink>
-                        ) : null}
-                      </div>
+                        </div>
+                      ) : null}
                     </div>
                   </th>
                 );
@@ -741,7 +766,7 @@ function CompareTable({
                     <ArrowRightLeft className="size-5" />
                   </div>
                   <p className="text-xs font-bold text-[#183a31]">Add a 2nd University</p>
-                  <p className="mt-1 text-3xs text-[#435c53]">
+                  <p className="mt-1 text-2xs text-[#435c53]">
                     Search using the picker to add another institution side by side.
                   </p>
                 </th>

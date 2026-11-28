@@ -1,15 +1,15 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import {
-  Search,
-  X,
-  Plus,
   ArrowRightLeft,
   MapPin,
+  Plus,
+  Search,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -41,7 +41,6 @@ export function ComparePicker({
   max: number;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
 
@@ -67,8 +66,9 @@ export function ComparePicker({
   const isFull = selected.length >= max;
 
   const add = (slug: string) => {
-    if (isFull) return;
-    const next = new URLSearchParams(searchParams);
+    if (isFull || selected.includes(slug)) return;
+    const next = new URLSearchParams();
+    for (const existing of selected) next.append('u', existing);
     next.append('u', slug);
     setQuery('');
     router.push(`/compare?${next.toString()}`, { scroll: false });
@@ -83,15 +83,15 @@ export function ComparePicker({
     <div className="rounded-2xl border border-[#d4e2d9] bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 border-b border-[#e4eee7] pb-3.5">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#e9f2ec] text-[#124b3b] ring-1 ring-[#cfe2d5]">
             <ArrowRightLeft className="size-4" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-sm font-extrabold tracking-tight text-[#183a31] uppercase">
+            <h2 className="font-display text-sm font-extrabold uppercase tracking-tight text-[#183a31]">
               Compare List
             </h2>
-            <p className="text-3xs font-medium text-[#435c53]">Side-by-side evaluation</p>
+            <p className="text-2xs font-medium text-[#435c53]">Side-by-side evaluation</p>
           </div>
         </div>
 
@@ -118,14 +118,14 @@ export function ComparePicker({
                 className="group relative flex items-center justify-between gap-2 rounded-xl border border-[#cfe2d5] bg-[#e9f2ec]/60 p-2.5 transition-colors hover:border-[#124b3b]"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#124b3b] text-3xs font-black text-white">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#124b3b] text-2xs font-black text-white">
                     #{index + 1}
                   </span>
                   <span className="truncate text-xs font-bold text-[#183a31]">
                     {item.name}
                   </span>
                 </div>
-                <RemoveButton slug={item.slug} label={item.name} />
+                <RemoveButton slug={item.slug} label={item.name} selected={selected} />
               </div>
             );
           }
@@ -138,7 +138,7 @@ export function ComparePicker({
               className="flex min-h-11 w-full items-center justify-between rounded-xl border border-dashed border-[#d4e2d9] bg-[#f6faf7] px-3 py-2.5 text-left text-xs font-medium text-[#435c53] transition-colors hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]"
             >
               <span className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-lg border border-dashed border-[#d4e2d9] bg-white text-3xs font-bold text-[#435c53]">
+                <span className="flex size-6 items-center justify-center rounded-lg border border-dashed border-[#d4e2d9] bg-white text-2xs font-bold text-[#435c53]">
                   {index + 1}
                 </span>
                 <span>+ Add University {index + 1}</span>
@@ -157,7 +157,7 @@ export function ComparePicker({
           <button
             type="button"
             onClick={removeAll}
-            className="inline-flex min-h-9 items-center gap-1 font-bold text-danger-700 transition-colors hover:text-danger-800"
+            className="inline-flex min-h-9 items-center gap-1 font-bold text-danger-700 transition-colors hover:text-danger-500"
           >
             <Trash2 className="size-3" />
             <span>Clear All</span>
@@ -169,14 +169,14 @@ export function ComparePicker({
       <div className="mt-4 border-t border-[#e4eee7] pt-3.5">
         <label
           htmlFor="compare-search"
-          className="mb-1.5 flex items-center justify-between text-2xs font-bold text-[#183a31] uppercase tracking-wide"
+          className="mb-1.5 flex items-center justify-between text-2xs font-bold uppercase tracking-wide text-[#183a31]"
         >
           <span>Find University</span>
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-3xs font-semibold text-[#435c53] hover:text-[#124b3b]"
+              className="text-2xs font-semibold text-[#435c53] hover:text-[#124b3b]"
             >
               Clear search
             </button>
@@ -195,7 +195,7 @@ export function ComparePicker({
             disabled={isFull}
             className="min-h-11 w-full rounded-xl border border-[#d4e2d9] bg-white py-2 pr-9 pl-8 text-xs font-medium text-[#183a31] transition-colors placeholder:text-[#435c53]/65 focus:border-[#124b3b] focus:ring-1 focus:ring-[#124b3b] disabled:cursor-not-allowed disabled:bg-[#f6faf7] disabled:opacity-60"
           />
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 size-3.5 text-[#435c53]" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#435c53]" />
           {query ? (
             <button
               type="button"
@@ -209,7 +209,7 @@ export function ComparePicker({
         </div>
 
         {isFull ? (
-          <p id="compare-limit" className="mt-1.5 text-3xs font-semibold text-[#124b3b]">
+          <p id="compare-limit" className="mt-1.5 text-2xs font-semibold text-[#124b3b]">
             {max} universities chosen. Remove one above to select another.
           </p>
         ) : null}
@@ -217,7 +217,7 @@ export function ComparePicker({
         {/* Quick Picks / Suggestions */}
         {!query && quickPicks.length > 0 && !isFull ? (
           <div className="mt-3">
-            <div className="flex items-center gap-1 text-3xs font-bold text-[#435c53] uppercase tracking-wider">
+            <div className="flex items-center gap-1 text-2xs font-bold uppercase tracking-wider text-[#435c53]">
               <Sparkles className="size-2.5 text-[#124b3b]" />
               <span>Quick Add:</span>
             </div>
@@ -227,10 +227,10 @@ export function ComparePicker({
                   key={pick.slug}
                   type="button"
                   onClick={() => add(pick.slug)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#d4e2d9] bg-[#f6faf7] px-2.5 py-1 text-3xs font-semibold text-[#183a31] transition-colors hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#d4e2d9] bg-[#f6faf7] px-2.5 py-1 text-2xs font-semibold text-[#183a31] transition-colors hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]"
                 >
                   <Plus className="size-2.5 text-[#124b3b]" />
-                  <span className="truncate max-w-[140px]">{pick.name}</span>
+                  <span className="max-w-[140px] truncate">{pick.name}</span>
                 </button>
               ))}
             </div>
@@ -244,7 +244,7 @@ export function ComparePicker({
           </p>
 
           {query && visible.length > 0 ? (
-            <ul className="mt-2.5 max-h-56 overflow-y-auto space-y-1 rounded-xl border border-[#e4eee7] bg-[#f6faf7] p-1.5 scrollbar-none">
+            <ul className="scrollbar-none mt-2.5 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#e4eee7] bg-[#f6faf7] p-1.5">
               {visible.map((option) => (
                 <li key={option.slug}>
                   <button
@@ -256,13 +256,13 @@ export function ComparePicker({
                     <div className="min-w-0 flex-1">
                       <p className="truncate">{option.name}</p>
                       {option.location ? (
-                        <p className="flex items-center gap-1 text-3xs font-normal text-[#435c53]">
+                        <p className="flex items-center gap-1 text-2xs font-normal text-[#435c53]">
                           <MapPin className="size-2.5 shrink-0 text-[#124b3b]" />
                           <span className="truncate">{option.location}</span>
                         </p>
                       ) : null}
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[#e9f2ec] px-2 py-1 text-3xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[#e9f2ec] px-2 py-1 text-2xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
                       <Plus className="size-2.5" />
                       Add
                     </span>
@@ -273,7 +273,7 @@ export function ComparePicker({
           ) : null}
 
           {query && matches.length > visible.length ? (
-            <p className="mt-1.5 px-1 text-3xs text-[#435c53]">
+            <p className="mt-1.5 px-1 text-2xs text-[#435c53]">
               Showing {visible.length} of {matches.length} matches — keep typing to narrow.
             </p>
           ) : null}
@@ -289,13 +289,20 @@ export function ComparePicker({
   );
 }
 
-/** Removes one university, keeping the rest of the query intact. */
-export function RemoveButton({ slug, label }: { slug: string; label: string }) {
+/** Removes one university from the resolved comparison selection. */
+export function RemoveButton({
+  slug,
+  label,
+  selected,
+}: {
+  slug: string;
+  label: string;
+  selected: string[];
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const remove = () => {
-    const kept = searchParams.getAll('u').filter((value) => value !== slug);
+    const kept = selected.filter((value) => value !== slug);
     const next = new URLSearchParams();
     for (const value of kept) next.append('u', value);
     const query = next.toString();

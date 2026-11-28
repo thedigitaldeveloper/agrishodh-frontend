@@ -45,9 +45,9 @@ import {
 import { useSiteSettings } from '@/components/providers/site-settings-provider';
 import { useOptionalEnquiryModal } from '@/components/university/university-enquiry-modal';
 import { submitEnquiry } from '@/lib/actions';
-import { BRAND } from '@/lib/brand';
 import { blocksToText } from '@/lib/cms/blocks';
 import type { FormState } from '@/lib/form-state';
+import { resolveLink } from '@/lib/links';
 import type { Offering, RsHomeData } from '@/components/rs/home-types';
 import type {
   AgricultureProgramme,
@@ -143,7 +143,7 @@ function normalizeStudyLevel(raw?: string | null): StudyLevel {
   if (lower.includes('postgraduate')) return 'Postgraduate';
   if (lower.includes('diploma')) return 'Diploma';
   if (lower.includes('doctoral') || lower.includes('phd') || lower.includes('ph.d')) return 'Doctoral';
-  return value || 'Undergraduate';
+  return value;
 }
 
 function formatProgramFee(fee: number | null | undefined): string | null {
@@ -163,17 +163,15 @@ function normalizeProgram(raw: AgricultureProgramme, index: number): Agriculture
   const rawLevel =
     (typeof raw.level === 'string' ? raw.level : null) ||
     raw.course?.level?.name ||
-    'Undergraduate';
+    '';
   const level = normalizeStudyLevel(rawLevel);
   const duration =
     raw.durationText ||
     raw.duration_text ||
     (typeof raw.duration === 'string' && raw.duration.trim()
       ? raw.duration
-      : raw.duration
-        ? `${raw.duration} years`
-        : raw.programme_content?.duration || 'Check university details');
-  const mode = raw.mode || raw.course_mode?.name || raw.programme_content?.mode || 'On-Campus (Regular)';
+      : raw.programme_content?.duration || '');
+  const mode = raw.mode || raw.course_mode?.name || raw.programme_content?.mode || null;
   const feeLabel = raw.feeLabel || formatProgramFee(raw.fee) || raw.averagePackage || raw.average_package || null;
   const regulator =
     raw.regulator ||
@@ -185,13 +183,10 @@ function normalizeProgram(raw: AgricultureProgramme, index: number): Agriculture
     blocksToText(raw.short_description) ||
     raw.programme_content?.hero?.summary ||
     '';
-  const focus = raw.focus || raw.programme_content?.discipline || raw.stream?.name || 'Agricultural sciences';
-  const subjects =
-    raw.subjects || raw.subjectsSummary || raw.subjects_summary || 'Core agricultural & allied sciences';
-  const practical =
-    raw.practical || raw.practicalTraining || raw.practical_training || 'Laboratory & field studies';
-  const careers =
-    raw.careers || raw.careerOutcomes || raw.career_outcomes || 'Research, extension & agribusiness';
+  const focus = raw.focus || raw.programme_content?.discipline || raw.stream?.name || '';
+  const subjects = raw.subjects || raw.subjectsSummary || raw.subjects_summary || '';
+  const practical = raw.practical || raw.practicalTraining || raw.practical_training || '';
+  const careers = raw.careers || raw.careerOutcomes || raw.career_outcomes || '';
   const source = raw.source || raw.officialSourceUrl || raw.official_source_url || '';
   const topics: ProgrammeTopicItem[] = Array.isArray(raw.topics)
     ? raw.topics
@@ -238,15 +233,15 @@ function normalizeProgramsFromCatalogue(catalogue: Offering[]): AgricultureProgr
       shortName: item.degree || item.program,
       navName: item.degree || item.program,
       level: normalizeStudyLevel(item.level),
-      duration: item.duration || 'Check university details',
-      mode: item.mode || 'On-Campus (Regular)',
+      duration: item.duration || '',
+      mode: item.mode || null,
       feeLabel: formatProgramFee(item.fee),
       regulator: null,
       description: item.summary || '',
-      focus: item.degree || 'Agricultural sciences',
-      subjects: item.syllabus || item.program || 'Core agricultural & allied sciences',
-      practical: 'Laboratory & field studies',
-      careers: 'Research, extension & agribusiness',
+      focus: item.degree || '',
+      subjects: item.syllabus || item.program || '',
+      practical: '',
+      careers: '',
       topics: [],
       source: '',
     });
@@ -302,7 +297,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
 
   const globalEnquiryModal = useOptionalEnquiryModal();
   const siteSettings = useSiteSettings() as DynamicSiteSettings;
-  const brandName = siteSettings.brandName?.trim() || BRAND.name;
+  const brandName = siteSettings.brandName?.trim() || '';
   const rawWa = siteSettings.whatsappNumber || siteSettings.contactPhone || '';
   const waDigits = rawWa.replace(/\D/g, '');
   const fullWa = waDigits.length === 10 ? '91' + waDigits : waDigits;
@@ -348,7 +343,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
     ) ??
     programs[0];
 
-  const [level, setLevel] = useState<StudyLevel>(initialCourse?.level || 'Undergraduate');
+  const [level, setLevel] = useState<StudyLevel>(initialCourse?.level || '');
   const [activeId, setActiveId] = useState<string>(initialCourse?.id || '');
   const [query, setQuery] = useState(initialQuery);
   const [submittedQuery, setSubmittedQuery] = useState(initialQuery);
@@ -391,9 +386,9 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
 
   const officialUniversities = useMemo<OfficialUniversityItem[]>(() => {
     const list = rawUniversities ?? [];
-    return list.slice(0, 5).map(u => {
+    return list.map(u => {
       const parts = u.location ? u.location.split(',').map(s => s.trim()) : [];
-      const state = parts.length > 1 ? parts[parts.length - 1] : parts[0] || 'India';
+      const state = parts.length > 1 ? parts[parts.length - 1] : parts[0] || '';
       const mark = (u.shortMark || u.short_mark)?.trim() || getUniversityInitials(u.name);
       return {
         id: u.slug,
@@ -404,7 +399,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
         source: '/university/' + u.slug,
         href: '/university/' + u.slug,
         external: false,
-        match: [normalise(u.name), normalise(mark), normalise(state)],
+        match: [normalise(u.name), normalise(mark), normalise(state)].filter(Boolean),
         logo: u.cardLogo || u.logo,
         cardLogo: u.cardLogo || u.logo,
         image: u.image,
@@ -530,22 +525,26 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
     };
   }, [dialog]);
 
+  const guidanceSection = home?.guidanceSection ?? null;
+
   const requestGuidance = useCallback(
     (id?: string, sourceTitle?: string, uniSlug?: string) => {
       const matchedCourse = id ? findProgram(id) : undefined;
-      const deskName = siteSettings.counsellingDeskName?.trim() || `${brandName} Admission Desk`;
+      const deskName =
+        siteSettings.counsellingDeskName?.trim() ||
+        (brandName ? `${brandName} Admission Desk` : 'Admission Desk');
       if (globalEnquiryModal) {
         setDialog(null);
         globalEnquiryModal.openModal({
           universitySlug: uniSlug || '',
           universityName: sourceTitle && !matchedCourse ? sourceTitle : deskName,
           programSlug: matchedCourse?.slug || id,
-          programName: matchedCourse?.name || sourceTitle || 'Agriculture & AgriTech Degree Guidance',
+          programName: matchedCourse?.name || sourceTitle || siteSettings.defaultEnquiryProgramLabel || '',
           source: 'application-form',
-          title: sourceTitle ? `Apply / Enquire — ${sourceTitle}` : 'Get Free Admission Guidance',
-          subtitle:
-            siteSettings.counsellingModalSubtitle ||
-            'Compare ICAR-aligned agriculture universities, fee structures, scholarships and eligibility with a personal counsellor.',
+          title: sourceTitle
+            ? `Apply / Enquire — ${sourceTitle}`
+            : siteSettings.counsellingModalTitle || 'Get Admission Guidance',
+          subtitle: siteSettings.counsellingModalSubtitle || guidanceSection?.description || undefined,
         });
         if (matchedCourse?.slug || id) setInterest(matchedCourse?.slug || id || '');
         return;
@@ -562,16 +561,25 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       });
       if (matchedCourse?.slug || id) setInterest(matchedCourse?.slug || id || '');
     },
-    [brandName, findProgram, globalEnquiryModal, siteSettings.counsellingDeskName, siteSettings.counsellingModalSubtitle]
+    [
+      brandName,
+      findProgram,
+      globalEnquiryModal,
+      guidanceSection?.description,
+      siteSettings.counsellingDeskName,
+      siteSettings.counsellingModalSubtitle,
+      siteSettings.counsellingModalTitle,
+      siteSettings.defaultEnquiryProgramLabel,
+    ]
   );
 
   useEffect(() => {
     const handleOpenEnquiry = (event: Event) => {
       const customEvent = event as CustomEvent<{ programmeId?: string; sourceTitle?: string }>;
-      requestGuidance(customEvent.detail?.programmeId, customEvent.detail?.sourceTitle || 'Header Counselling');
+      requestGuidance(customEvent.detail?.programmeId, customEvent.detail?.sourceTitle);
     };
-    window.addEventListener('agrico:open-enquiry', handleOpenEnquiry);
-    return () => window.removeEventListener('agrico:open-enquiry', handleOpenEnquiry);
+    window.addEventListener('agrishodh:open-enquiry', handleOpenEnquiry);
+    return () => window.removeEventListener('agrishodh:open-enquiry', handleOpenEnquiry);
   }, [requestGuidance]);
 
   const chooseCourse = (id: string, scroll = false) => {
@@ -653,7 +661,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
     const cmsPosts = [...(rawNews ?? []), ...(rawArticles ?? []), ...(rawBlogs ?? [])];
     return cmsPosts.slice(0, 9).map(item => ({
       title: item.title,
-      category: item.category || 'Education update',
+      category: item.category || '',
       text: item.summary || '',
       image: item.image || null,
       alt: item.imageAlt || item.title,
@@ -711,30 +719,21 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   const dialogGuide = dialog?.type === 'guide' ? guidesList.find(guide => guide.id === dialog.id) : null;
 
   const comparisonRows = useMemo(() => {
-    const rows = rawComparisonRows ?? [];
-    if (rows.length > 0) {
-      return rows.map(r => {
-        const mappedKey: 'focus' | 'subjects' | 'practical' | 'careers' =
-          r.key === 'subjects_summary' || r.key === 'subjects'
-            ? 'subjects'
-            : r.key === 'practical_training' || r.key === 'practical'
-              ? 'practical'
-              : r.key === 'career_outcomes' || r.key === 'careers'
-                ? 'careers'
-                : 'focus';
-        return {
-          label: r.label,
-          key: mappedKey,
-          icon: (r.icon && ICON_MAP[r.icon]) || Compass,
-        };
-      });
-    }
-    return [
-      { label: 'Study focus', key: 'focus' as const, icon: Compass },
-      { label: 'Core subjects', key: 'subjects' as const, icon: BookOpen },
-      { label: 'Hands-on learning', key: 'practical' as const, icon: UsersRound },
-      { label: 'Career areas', key: 'careers' as const, icon: Layers3 },
-    ];
+    return (rawComparisonRows ?? []).map(r => {
+      const mappedKey: 'focus' | 'subjects' | 'practical' | 'careers' =
+        r.key === 'subjects_summary' || r.key === 'subjects'
+          ? 'subjects'
+          : r.key === 'practical_training' || r.key === 'practical'
+            ? 'practical'
+            : r.key === 'career_outcomes' || r.key === 'careers'
+              ? 'careers'
+              : 'focus';
+      return {
+        label: r.label,
+        key: mappedKey,
+        icon: (r.icon && ICON_MAP[r.icon]) || Compass,
+      };
+    });
   }, [rawComparisonRows]);
 
   const pathwayCourses = useMemo(() => {
@@ -750,9 +749,16 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   const popularSearches = home?.popularSearches ?? [];
   const campusCheckCard = home?.campusCheckCard ?? null;
   const learningSection = home?.learningSection ?? null;
-  const learningPhotoUrl = learningSection?.photoUrl || learningSection?.photo_url || '';
-  const learningPhotoAlt = learningSection?.photoAlt || learningSection?.photo_alt || learningSection?.heading || '';
-  const learningCtaLabel = learningSection?.ctaLabel || learningSection?.cta_label || 'Explore study areas';
+  const rawLearningPhotoUrl =
+    home?.learningPhoto?.src || learningSection?.photoUrl || learningSection?.photo_url || '';
+  const learningPhotoUrl = rawLearningPhotoUrl.replace(/^\/images\/agrico\//, '/images/agrishodh/');
+  const learningPhotoAlt =
+    home?.learningPhoto?.alt ||
+    learningSection?.photoAlt ||
+    learningSection?.photo_alt ||
+    learningSection?.heading ||
+    '';
+  const learningCtaLabel = learningSection?.ctaLabel || learningSection?.cta_label || '';
   const learningPrimarySlug = learningSection?.items?.[0]?.programmeSlug;
   const learningPrimaryCourse = findProgram(learningPrimarySlug) ?? active ?? programs[0];
 
@@ -761,13 +767,17 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   const checklistDescription =
     admissionsSection?.checklistDescription || admissionsSection?.checklist_description || '';
   const checklistItems = admissionsSection?.checklistItems || admissionsSection?.checklist_items || [];
-  const admissionsCtaLabel = admissionsSection?.ctaLabel || admissionsSection?.cta_label || 'Explore admission guides';
+  const admissionsCtaLabel = admissionsSection?.ctaLabel || admissionsSection?.cta_label || '';
   const defaultGuideId =
     guidesList.find(g => g.id === 'counselling')?.id || guidesList[0]?.id || '';
 
-  const guidanceSection = home?.guidanceSection ?? null;
   const guidanceBadgeLabel = guidanceSection?.badgeLabel || guidanceSection?.badge_label || '';
   const guidancePrivacyLabel = guidanceSection?.privacyLabel || guidanceSection?.privacy_label || '';
+  const detailDefaults = home?.detailDefaults ?? null;
+  const universityChecklist =
+    detailDefaults?.universityChecklistItems ??
+    detailDefaults?.admissionSteps?.map(step => step.title) ??
+    [];
 
   const sectionVisibility = home?.sectionVisibility ?? {};
 
@@ -782,7 +792,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         aria-roledescription="carousel"
-        aria-label={`${brandName} homepage hero slider`}
+        aria-label={brandName ? `${brandName} homepage hero slider` : 'Homepage hero slider'}
       >
         <div className="ag-container ag-hero__inner">
           <div className="ag-hero__copy">
@@ -877,7 +887,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                         src={slide.image}
                         alt={slide.alt}
                         fill
-                        priority={i === 0}
+                        preload={i === 0}
                         sizes="(max-width: 900px) 100vw, 48vw"
                         className="ag-hero__slide-img"
                       />
@@ -953,13 +963,21 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
 
       {/* 02 — Help strip */}
       {sectionVisibility.services !== false && serviceItems.length > 0 && (
-        <section className="ag-help-strip" aria-label={`How ${brandName} helps you`}>
+        <section
+          className="ag-help-strip"
+          aria-label={home?.servicesEyebrow || (brandName ? `How ${brandName} helps you` : 'Our services')}
+        >
           <div className="ag-container ag-help-strip__inner">
-            <Eyebrow>
-              How {brandName}
-              <br />
-              helps you
-            </Eyebrow>
+            {home?.servicesEyebrow && (
+              <Eyebrow>
+                {home.servicesEyebrow.split('\n').filter(Boolean).map((line, i) => (
+                  <Fragment key={line + i}>
+                    {i > 0 && <br />}
+                    {line}
+                  </Fragment>
+                ))}
+              </Eyebrow>
+            )}
             {serviceItems.map(item => (
               <a
                 key={item.title}
@@ -993,10 +1011,10 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
           <div className="ag-container">
             <div className="ag-section-heading">
               <div>
-                <Eyebrow>{home?.programsHeader?.eyebrow || 'Programme explorer'}</Eyebrow>
-                <h2 id="ag-programme-title">
-                  {home?.programsHeader?.heading || 'Explore your agriculture degree.'}
-                </h2>
+                {home?.programsHeader?.eyebrow && <Eyebrow>{home.programsHeader.eyebrow}</Eyebrow>}
+                {home?.programsHeader?.heading && (
+                  <h2 id="ag-programme-title">{home.programsHeader.heading}</h2>
+                )}
               </div>
               {levels.length > 0 && (
                 <div className="ag-level-tabs flex-wrap" aria-label="Study level">
@@ -1083,29 +1101,35 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </h3>
                   </div>
 
-                  <div className="ag-uni-meta-line my-2">
-                    <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
-                      {active.level}
-                    </span>
-                    <span className="ag-uni-pill max-w-full whitespace-normal">
-                      {active.duration}
-                    </span>
-                    {active.mode && (
-                      <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
-                        {active.mode}
-                      </span>
-                    )}
-                    {active.feeLabel && (
-                      <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
-                        {active.feeLabel}
-                      </span>
-                    )}
-                    {active.regulator && (
-                      <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
-                        {active.regulator}
-                      </span>
-                    )}
-                  </div>
+                  {(active.level || active.duration || active.mode || active.feeLabel || active.regulator) && (
+                    <div className="ag-uni-meta-line my-2">
+                      {active.level && (
+                        <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
+                          {active.level}
+                        </span>
+                      )}
+                      {active.duration && (
+                        <span className="ag-uni-pill max-w-full whitespace-normal">
+                          {active.duration}
+                        </span>
+                      )}
+                      {active.mode && (
+                        <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
+                          {active.mode}
+                        </span>
+                      )}
+                      {active.feeLabel && (
+                        <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
+                          {active.feeLabel}
+                        </span>
+                      )}
+                      {active.regulator && (
+                        <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
+                          {active.regulator}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {active.description && <p>{active.description}</p>}
                 </div>
@@ -1137,7 +1161,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     <a
                       className="ag-button ag-button--outline min-w-0"
                       href={`https://wa.me/${fullWa}?text=${encodeURIComponent(
-                        `Hi ${brandName}, I would like admission guidance & fee details for ${active.name}.`
+                        `Hi${brandName ? ` ${brandName}` : ''}, I would like admission guidance & fee details for ${active.name}.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1189,10 +1213,10 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
             <div>
               <div className="ag-section-heading">
                 <div>
-                  <Eyebrow>{home?.universitiesHeader?.eyebrow || 'University directory'}</Eyebrow>
-                  <h2 id="ag-universities-title">
-                    {home?.universitiesHeader?.heading || 'Find the right campus for your course.'}
-                  </h2>
+                  {home?.universitiesHeader?.eyebrow && <Eyebrow>{home.universitiesHeader.eyebrow}</Eyebrow>}
+                  {home?.universitiesHeader?.heading && (
+                    <h2 id="ag-universities-title">{home.universitiesHeader.heading}</h2>
+                  )}
                 </div>
               </div>
 
@@ -1217,7 +1241,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                             width={68}
                             height={48}
                             className="ag-university-logo-img"
-                            unoptimized={university.logo.endsWith('.svg') || university.logo.endsWith('.webp')}
+                            unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
                           />
                         </div>
                       ) : (
@@ -1235,9 +1259,11 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                       </div>
 
                       <div className="ag-uni-meta-line">
-                        <span className="ag-uni-location">
-                          <MapPin size={12} /> {university.location || university.state}
-                        </span>
+                        {(university.location || university.state) && (
+                          <span className="ag-uni-location">
+                            <MapPin size={12} /> {university.location || university.state}
+                          </span>
+                        )}
                         {university.establishedYear && (
                           <span className="ag-uni-pill max-w-full whitespace-normal">
                             Est. {university.establishedYear}
@@ -1262,9 +1288,9 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </div>
 
                     <div className="ag-university-links">
-                      <Link href={`${university.href}#programmes`}>Programmes</Link>
+                      <Link href={`${university.href}#programmes-fees`}>Programmes</Link>
                       <Link href={university.href}>Campus profile</Link>
-                      <Link href={`${university.href}#admissions`}>Admissions</Link>
+                      <Link href={`${university.href}#admission-process`}>Admissions</Link>
                     </div>
 
                     <div className="ag-university-actions">
@@ -1279,7 +1305,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                         <a
                           className="ag-uni-wa-btn"
                           href={`https://wa.me/${fullWa}?text=${encodeURIComponent(
-                            `Hi ${brandName}, I would like admission guidance for ${university.name}.`
+                            `Hi${brandName ? ` ${brandName}` : ''}, I would like admission guidance for ${university.name}.`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1295,14 +1321,38 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </div>
                   </article>
                 ))}
-                <div className="ag-directory-footer">
-                  <span>
-                    Featured agriculture universities · {totalUniversityCount} accredited campuses available
-                  </span>
-                  <Link href="/agriculture-colleges" className="ag-inline-button">
-                    Explore all campuses
-                  </Link>
-                </div>
+                {(() => {
+                  const rawDesc = home?.universitiesHeader?.description;
+                  const dirDesc = rawDesc
+                    ? rawDesc.replace(/\{\{?count\}\}?/gi, String(totalUniversityCount))
+                    : '';
+                  const dirCtaLabel = home?.universitiesHeader?.ctaLabel;
+                  const dirCtaResolved = home?.universitiesHeader?.ctaLink
+                    ? resolveLink(home.universitiesHeader.ctaLink)
+                    : null;
+                  if (!dirDesc && !(dirCtaLabel && dirCtaResolved)) return null;
+                  return (
+                    <div className="ag-directory-footer">
+                      {dirDesc && <span>{dirDesc}</span>}
+                      {dirCtaLabel && dirCtaResolved && (
+                        dirCtaResolved.external ? (
+                          <a
+                            href={dirCtaResolved.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="ag-inline-button"
+                          >
+                            {dirCtaLabel}
+                          </a>
+                        ) : (
+                          <Link href={dirCtaResolved.href} className="ag-inline-button">
+                            {dirCtaLabel}
+                          </Link>
+                        )
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {selectedUniversities.length > 0 && (
@@ -1371,7 +1421,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       )}
 
       {/* 05 — Study areas & practical learning (AgriTech) */}
-      {learningSection && (
+      {sectionVisibility.learning !== false && learningSection && (
         <section id="agritech" className="ag-technology" aria-labelledby="ag-technology-title">
           <div className="ag-container ag-technology__grid">
             <div className="ag-technology__copy">
@@ -1409,23 +1459,25 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                 </div>
               )}
               <div className="ag-tech-cta-row">
-                <button
-                  type="button"
-                  className="ag-button ag-button--lime"
-                  onClick={() => {
-                    if (learningPrimaryCourse) chooseCourse(learningPrimaryCourse.id, true);
-                    else scrollToSection('programmes');
-                  }}
-                >
-                  {learningCtaLabel} <ArrowRight size={16} />
-                </button>
+                {learningCtaLabel && (
+                  <button
+                    type="button"
+                    className="ag-button ag-button--lime"
+                    onClick={() => {
+                      if (learningPrimaryCourse) chooseCourse(learningPrimaryCourse.id, true);
+                      else scrollToSection('programmes');
+                    }}
+                  >
+                    {learningCtaLabel} <ArrowRight size={16} />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="ag-tech-enquire-btn"
                   onClick={() =>
                     requestGuidance(
                       learningPrimaryCourse?.slug,
-                      learningPrimaryCourse?.name || learningSection.heading || 'AgriTech & Practical Learning'
+                      learningPrimaryCourse?.name || learningSection.heading
                     )
                   }
                 >
@@ -1453,10 +1505,10 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
           <div className="ag-container">
             <div className="ag-section-heading">
               <div>
-                <Eyebrow>{home?.compareHeader?.eyebrow || 'Make an informed choice'}</Eyebrow>
-                <h2 id="ag-comparison-title">
-                  {home?.compareHeader?.heading || 'Which agriculture pathway fits you?'}
-                </h2>
+                {home?.compareHeader?.eyebrow && <Eyebrow>{home.compareHeader.eyebrow}</Eyebrow>}
+                {home?.compareHeader?.heading && (
+                  <h2 id="ag-comparison-title">{home.compareHeader.heading}</h2>
+                )}
               </div>
               {compareIds.length > 0 && (
                 <button
@@ -1472,66 +1524,71 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
               )}
             </div>
             <div className="ag-comparison__pair">
-              {[leftCourse, rightCourse].map((course, index) => (
-                <article
-                  className={'ag-comparison-card' + (index === 0 ? ' ag-comparison-card--science' : '')}
-                  key={course.id}
-                >
-                  <div className="ag-comparison-card__header">
-                    <div>
-                      <h3>{course.name}</h3>
-                      <p>{course.description}</p>
-                    </div>
-                    <AcademicArt cell={course.topics[0]?.art ?? (index === 0 ? 3 : 4)} />
-                  </div>
-                  <dl className="ag-comparison-facts">
-                    {comparisonRows.map(row => (
-                      <div key={row.key}>
-                        <dt>
-                          <row.icon size={17} />
-                          {row.label}
-                        </dt>
-                        <dd className="break-words">{course[row.key]}</dd>
+              {[leftCourse, rightCourse].map((course, index) => {
+                const populatedRows = comparisonRows.filter(row => Boolean(course[row.key]));
+                return (
+                  <article
+                    className={'ag-comparison-card' + (index === 0 ? ' ag-comparison-card--science' : '')}
+                    key={course.id}
+                  >
+                    <div className="ag-comparison-card__header">
+                      <div>
+                        <h3>{course.name}</h3>
+                        {course.description && <p>{course.description}</p>}
                       </div>
-                    ))}
-                    <div>
-                      <dt>
-                        <ClipboardCheck size={17} />
-                        Eligibility
-                      </dt>
-                      <dd>
-                        <button
-                          type="button"
-                          className="ag-inline-button"
-                          onClick={() => setDialog({ type: 'programme', id: course.id })}
-                        >
-                          View programme requirements
-                        </button>
-                      </dd>
+                      <AcademicArt cell={course.topics[0]?.art ?? (index === 0 ? 3 : 4)} />
                     </div>
-                  </dl>
-                  <div className="ag-comparison-card__action">
-                    <Link href={`/${course.slug}`} className="ag-button">
-                      View programme <ArrowRight size={15} />
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                    <dl className="ag-comparison-facts">
+                      {populatedRows.map(row => (
+                        <div key={row.key}>
+                          <dt>
+                            <row.icon size={17} />
+                            {row.label}
+                          </dt>
+                          <dd className="break-words">{course[row.key]}</dd>
+                        </div>
+                      ))}
+                      <div>
+                        <dt>
+                          <ClipboardCheck size={17} />
+                          Eligibility
+                        </dt>
+                        <dd>
+                          <button
+                            type="button"
+                            className="ag-inline-button"
+                            onClick={() => setDialog({ type: 'programme', id: course.id })}
+                          >
+                            View programme requirements
+                          </button>
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="ag-comparison-card__action">
+                      <Link href={`/${course.slug}`} className="ag-button">
+                        View programme <ArrowRight size={15} />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
               <span className="ag-comparison-connector" aria-hidden="true">
                 <ArrowLeftRight size={20} />
               </span>
             </div>
-            <div className="ag-comparison__footer">
-              <button type="button" className="ag-button ag-button--sage" onClick={openComparison}>
-                Compare these programmes <ArrowRight size={16} />
-              </button>
-            </div>
+            {home?.compareHeader?.ctaLabel && (
+              <div className="ag-comparison__footer">
+                <button type="button" className="ag-button ag-button--sage" onClick={openComparison}>
+                  {home.compareHeader.ctaLabel} <ArrowRight size={16} />
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}
 
       {/* 07 — Admission guidance */}
-      {admissionsSection && (
+      {sectionVisibility.admissions !== false && admissionsSection && (
         <section id="admissions" className="ag-section ag-admissions" aria-labelledby="ag-admissions-title">
           <div className="ag-container ag-admissions__grid">
             <div>
@@ -1600,15 +1657,17 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </button>
                   );
                 })}
-                <TextButton
-                  className="ag-button"
-                  onClick={() => {
-                    if (defaultGuideId) setDialog({ type: 'guide', id: defaultGuideId });
-                    else scrollToSection('guides');
-                  }}
-                >
-                  {admissionsCtaLabel}
-                </TextButton>
+                {admissionsCtaLabel && (
+                  <TextButton
+                    className="ag-button"
+                    onClick={() => {
+                      if (defaultGuideId) setDialog({ type: 'guide', id: defaultGuideId });
+                      else scrollToSection('guides');
+                    }}
+                  >
+                    {admissionsCtaLabel}
+                  </TextButton>
+                )}
               </aside>
             )}
           </div>
@@ -1616,7 +1675,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       )}
 
       {/* 08 — Degree-to-career pathways */}
-      {home?.pathwaySection && pathwayCourses.length > 0 && (
+      {sectionVisibility.pathways !== false && home?.pathwaySection && pathwayCourses.length > 0 && (
         <section id="learning" className="ag-section ag-learning" aria-labelledby="ag-learning-title">
           <div className="ag-container">
             <div className="ag-section-heading">
@@ -1630,12 +1689,15 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
             </div>
 
             <div className="ag-pathway-table" role="table" aria-label="Degree study and career pathways">
-              <div className="ag-pathway-table__head" role="row">
-                <span role="columnheader">Degree programme</span>
-                <span role="columnheader">What you’ll study</span>
-                <span role="columnheader">Explore career areas</span>
-                <span role="columnheader">Actions</span>
-              </div>
+              {(home.pathwaySection.columns?.length ?? 0) > 0 && (
+                <div className="ag-pathway-table__head" role="row">
+                  {home.pathwaySection.columns!.map(col => (
+                    <span role="columnheader" key={col}>
+                      {col}
+                    </span>
+                  ))}
+                </div>
+              )}
               {pathwayCourses.map((course, index) => {
                 const StudyIcon = index === 0 ? Sprout : index === 1 ? Layers3 : Leaf;
                 const CareerIcon = index === 0 ? Leaf : index === 1 ? Waves : UsersRound;
@@ -1645,22 +1707,22 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                       <AcademicArt cell={course.topics[0]?.art ?? 6 + index} />
                       <div className="min-w-0">
                         <h3>{course.shortName}</h3>
-                        <p>{course.description}</p>
+                        {course.description && <p>{course.description}</p>}
                       </div>
                     </div>
                     <div className="ag-pathway-detail" role="cell">
                       <StudyIcon size={27} />
                       <div className="min-w-0">
-                        <h4>{course.subjects}</h4>
-                        <p>{course.practical}</p>
+                        {course.subjects && <h4>{course.subjects}</h4>}
+                        {course.practical && <p>{course.practical}</p>}
                       </div>
                       <ChevronRight size={15} />
                     </div>
                     <div className="ag-pathway-detail" role="cell">
                       <CareerIcon size={25} />
                       <div className="min-w-0">
-                        <h4>{course.careers}</h4>
-                        <p>{course.focus}</p>
+                        {course.careers && <h4>{course.careers}</h4>}
+                        {course.focus && <p>{course.focus}</p>}
                       </div>
                     </div>
                     <div className="ag-pathway-action" role="cell">
@@ -1684,7 +1746,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       )}
 
       {/* 09 — Student guides */}
-      {guidesList.length > 0 && (
+      {sectionVisibility.guides !== false && guidesList.length > 0 && (
         <section id="guides" className="ag-section ag-guides" aria-labelledby="ag-guides-title">
           <div className="ag-container">
             {home?.guidesSection?.eyebrow && <Eyebrow>{home.guidesSection.eyebrow}</Eyebrow>}
@@ -1714,15 +1776,17 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
           <div className="ag-container">
             <div className="ag-section-heading">
               <div>
-                <Eyebrow>{home?.newsHeader?.eyebrow || 'News & updates'}</Eyebrow>
-                <h2 id="ag-updates-title">
-                  {home?.newsHeader?.heading || 'Agriculture education updates.'}
-                </h2>
+                {home?.newsHeader?.eyebrow && <Eyebrow>{home.newsHeader.eyebrow}</Eyebrow>}
+                {home?.newsHeader?.heading && (
+                  <h2 id="ag-updates-title">{home.newsHeader.heading}</h2>
+                )}
               </div>
               <div className="ag-updates-controls">
-                <Link href={home?.newsHeader?.ctaLink || '/articles'} className="ag-text-link">
-                  {home?.newsHeader?.ctaLabel || 'View all'} <ArrowRight size={16} />
-                </Link>
+                {home?.newsHeader?.ctaLabel && home?.newsHeader?.ctaLink && (
+                  <Link href={home.newsHeader.ctaLink} className="ag-text-link">
+                    {home.newsHeader.ctaLabel} <ArrowRight size={16} />
+                  </Link>
+                )}
                 {displayUpdates.length > 1 && (
                   <>
                     <button
@@ -1782,7 +1846,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </div>
                   )}
                   <div className="ag-update-copy">
-                    <span className="ag-tag">{post.category}</span>
+                    {post.category && <span className="ag-tag">{post.category}</span>}
                     <h3>{post.title}</h3>
                     {post.text && <p>{post.text}</p>}
                     <Link className="ag-text-link" href={post.href}>
@@ -1816,8 +1880,8 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       {sectionVisibility.faq !== false && faqList.length > 0 && (
         <section id="faqs" className="ag-section ag-faqs" aria-labelledby="ag-faqs-title">
           <div className="ag-container">
-            <Eyebrow>{home?.faqsHeader?.eyebrow || 'Common questions'}</Eyebrow>
-            <h2 id="ag-faqs-title">{home?.faqsHeader?.heading || 'Find quick answers.'}</h2>
+            {home?.faqsHeader?.eyebrow && <Eyebrow>{home.faqsHeader.eyebrow}</Eyebrow>}
+            {home?.faqsHeader?.heading && <h2 id="ag-faqs-title">{home.faqsHeader.heading}</h2>}
             <div className="ag-faq-list">
               {faqList.map((faq, index) => (
                 <details key={faq.question} open={index === 0}>
@@ -1833,19 +1897,47 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                 </details>
               ))}
             </div>
-            <div className="ag-faq-cta">
-              <div>
-                <strong>Still have questions about agriculture admissions or universities?</strong>
-                <p>Talk directly with our experienced education counsellors.</p>
+            {(home?.faqsHeader?.description || home?.faqsHeader?.ctaLabel) && (
+              <div className="ag-faq-cta">
+                <div>
+                  {home.faqsHeader.badges?.[0] && <strong>{home.faqsHeader.badges[0]}</strong>}
+                  {home.faqsHeader.description && <p>{home.faqsHeader.description}</p>}
+                </div>
+                {home.faqsHeader.ctaLabel && (() => {
+                  const faqCta =
+                    home.faqsHeader.ctaLink && home.faqsHeader.ctaLink !== '#guidance'
+                      ? resolveLink(home.faqsHeader.ctaLink)
+                      : null;
+                  if (faqCta) {
+                    return faqCta.external ? (
+                      <a
+                        href={faqCta.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ag-button ag-button--primary"
+                      >
+                        {home.faqsHeader.ctaLabel} <ArrowRight size={15} />
+                      </a>
+                    ) : (
+                      <Link href={faqCta.href} className="ag-button ag-button--primary">
+                        {home.faqsHeader.ctaLabel} <ArrowRight size={15} />
+                      </Link>
+                    );
+                  }
+                  return (
+                    <button
+                      type="button"
+                      className="ag-button ag-button--primary"
+                      onClick={() =>
+                        requestGuidance(undefined, home.faqsHeader?.heading || home.faqsHeader?.ctaLabel)
+                      }
+                    >
+                      {home.faqsHeader.ctaLabel} <ArrowRight size={15} />
+                    </button>
+                  );
+                })()}
               </div>
-              <button
-                type="button"
-                className="ag-button ag-button--primary"
-                onClick={() => requestGuidance(undefined, 'FAQ Admission Support')}
-              >
-                Request free counselling <ArrowRight size={15} />
-              </button>
-            </div>
+            )}
           </div>
         </section>
       )}
@@ -1854,8 +1946,8 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       {sectionVisibility.callback !== false && (
         <section id="guidance" className="ag-section ag-counselling" aria-labelledby="ag-guidance-title">
           <div className="ag-container">
-            <Eyebrow>{guidanceSection?.eyebrow || 'Admission counselling'}</Eyebrow>
-            <h2 id="ag-guidance-title">{guidanceSection?.heading || 'Talk through your next step.'}</h2>
+            {guidanceSection?.eyebrow && <Eyebrow>{guidanceSection.eyebrow}</Eyebrow>}
+            {guidanceSection?.heading && <h2 id="ag-guidance-title">{guidanceSection.heading}</h2>}
             <div className="ag-counselling__grid">
               <AgricoCallbackForm
                 interest={interest}
@@ -1871,7 +1963,20 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
               </div>
               <div className="ag-counselling__art">
                 {guidanceBadgeLabel && <span className="ag-counselling-label">{guidanceBadgeLabel}</span>}
-                <AcademicArt cell={5} />
+                {home?.guidanceIllustration?.src ? (
+                  <span aria-hidden="true" className="ag-art">
+                    <Image
+                      src={home.guidanceIllustration.src}
+                      alt={home.guidanceIllustration.alt || ''}
+                      width={home.guidanceIllustration.width ?? 418}
+                      height={home.guidanceIllustration.height ?? 306}
+                      className="ag-art__image"
+                      unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(home.guidanceIllustration.src)}
+                    />
+                  </span>
+                ) : (
+                  <AcademicArt cell={5} />
+                )}
               </div>
             </div>
           </div>
@@ -1918,6 +2023,8 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
               catalogue={catalogue}
               programs={programs}
               brandName={brandName}
+              siteSettings={siteSettings}
+              guidanceSection={guidanceSection}
               hasBack={Boolean(previousDialog)}
               onBack={
                 previousDialog
@@ -1948,24 +2055,42 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
               </div>
               <h2 id="ag-dialog-title">{dialogCourse.name}</h2>
               {dialogCourse.description && <p className="ag-dialog-lead">{dialogCourse.description}</p>}
-              <div className="ag-dialog-tags">
-                <span className="ag-tag">{dialogCourse.level}</span>
-                <span className="ag-tag">{dialogCourse.duration}</span>
-                {dialogCourse.mode && <span className="ag-tag ag-tag--accent">{dialogCourse.mode}</span>}
-              </div>
-              <dl className="ag-dialog-facts">
-                {comparisonRows.map(row => (
-                  <div key={row.key}>
-                    <dt>{row.label}</dt>
-                    <dd>{dialogCourse[row.key]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <h3>What to check before applying</h3>
-              <p>
-                Review the detailed ICAR curriculum, practical facilities (RAWE/ELP), eligibility requirements,
-                fees and participating universities on our dedicated programme guide.
-              </p>
+              {(dialogCourse.level || dialogCourse.duration || dialogCourse.mode) && (
+                <div className="ag-dialog-tags">
+                  {dialogCourse.level && <span className="ag-tag">{dialogCourse.level}</span>}
+                  {dialogCourse.duration && <span className="ag-tag">{dialogCourse.duration}</span>}
+                  {dialogCourse.mode && <span className="ag-tag ag-tag--accent">{dialogCourse.mode}</span>}
+                </div>
+              )}
+              {comparisonRows.some(row => Boolean(dialogCourse[row.key])) && (
+                <dl className="ag-dialog-facts">
+                  {comparisonRows
+                    .filter(row => Boolean(dialogCourse[row.key]))
+                    .map(row => (
+                      <div key={row.key}>
+                        <dt>{row.label}</dt>
+                        <dd>{dialogCourse[row.key]}</dd>
+                      </div>
+                    ))}
+                </dl>
+              )}
+              {detailDefaults?.programmeChecklistHeading && (
+                <h3>{detailDefaults.programmeChecklistHeading}</h3>
+              )}
+              {detailDefaults?.programmeChecklistDescription && (
+                <p>{detailDefaults.programmeChecklistDescription}</p>
+              )}
+              {!detailDefaults?.programmeChecklistDescription &&
+                detailDefaults?.admissionSteps &&
+                detailDefaults.admissionSteps.length > 0 && (
+                  <ul>
+                    {detailDefaults.admissionSteps.map(step => (
+                      <li key={step.title}>
+                        <strong>{step.title}:</strong> {step.description}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               <div className="ag-dialog-actions ag-dialog-actions--programme">
                 <Link
                   href={`/${dialogCourse.slug}`}
@@ -2081,20 +2206,24 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th>Study level</th>
-                      {selectedCourses.map(course => (
-                        <td key={course.id}>{course.level}</td>
-                      ))}
-                    </tr>
-                    {comparisonRows.map(row => (
-                      <tr key={row.key}>
-                        <th>{row.label}</th>
+                    {selectedCourses.some(c => Boolean(c.level)) && (
+                      <tr>
+                        <th>Study level</th>
                         {selectedCourses.map(course => (
-                          <td key={course.id}>{course[row.key]}</td>
+                          <td key={course.id}>{course.level || '—'}</td>
                         ))}
                       </tr>
-                    ))}
+                    )}
+                    {comparisonRows
+                      .filter(row => selectedCourses.some(course => Boolean(course[row.key])))
+                      .map(row => (
+                        <tr key={row.key}>
+                          <th>{row.label}</th>
+                          {selectedCourses.map(course => (
+                            <td key={course.id}>{course[row.key] || '—'}</td>
+                          ))}
+                        </tr>
+                      ))}
                     <tr>
                       <th>Programme guide</th>
                       {selectedCourses.map(course => (
@@ -2108,9 +2237,9 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                   </tbody>
                 </table>
               </div>
-              <p className="ag-dialog-note">
-                Use this as a starting point, then check programme-specific details with the university.
-              </p>
+              {detailDefaults?.comparisonNote && (
+                <p className="ag-dialog-note">{detailDefaults.comparisonNote}</p>
+              )}
               <button
                 type="button"
                 className="ag-button ag-button--primary"
@@ -2141,25 +2270,26 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                             width={60}
                             height={42}
                             className="ag-university-logo-img"
-                            unoptimized={
-                              university.logo.endsWith('.svg') || university.logo.endsWith('.webp')
-                            }
+                            unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
                           />
                         </div>
                       ) : (
                         <span className="ag-university-mark">{university.mark}</span>
                       )}
                       <h3>{university.name}</h3>
-                      <p>
-                        <MapPin size={15} />
-                        {university.location || university.state}
-                      </p>
-                      <ul>
-                        <li>Review the programme curriculum</li>
-                        <li>Explore laboratories and campus facilities</li>
-                        <li>Check current fees and eligibility</li>
-                        <li>Confirm the official admission process</li>
-                      </ul>
+                      {(university.location || university.state) && (
+                        <p>
+                          <MapPin size={15} />
+                          {university.location || university.state}
+                        </p>
+                      )}
+                      {universityChecklist.length > 0 && (
+                        <ul>
+                          {universityChecklist.map(item => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      )}
                       <Link href={university.href} className="ag-text-link">
                         View university <ArrowRight size={15} />
                       </Link>
@@ -2196,6 +2326,9 @@ function AgricoCallbackForm({
   brandName: string;
   privacyLabel?: string;
 }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [consent, setConsent] = useState(false);
   const [state, action, pending] = useActionState<FormState, FormData>(submitEnquiry, {
     status: 'idle',
     message: '',
@@ -2210,6 +2343,7 @@ function AgricoCallbackForm({
           courseMatches(selected, item.degree + ' ' + item.fullName)
       )
     : null;
+  const selectValue = offering?.programSlug || selected?.slug || interest;
   const invalid = (field: string) => state.invalid?.includes(field);
 
   if (state.status === 'success') {
@@ -2226,15 +2360,15 @@ function AgricoCallbackForm({
   return (
     <form action={action} className="ag-callback-form" aria-busy={pending}>
       <input type="hidden" name="source" value="homepage-callback" />
-      <input type="hidden" name="program" value={offering?.programSlug || selected?.slug || ''} />
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <input type="hidden" name="university" value="" />
       <input
         type="hidden"
         name="message"
         value={
           selected
-            ? `${brandName} programme interest: ${selected.name}`
-            : `${brandName} agriculture education and admission guidance enquiry.`
+            ? `${brandName ? `${brandName} ` : ''}programme interest: ${selected.name}`
+            : `${brandName ? `${brandName} ` : ''}agriculture education and admission guidance enquiry.`
         }
       />
       <div className="ag-form-grid">
@@ -2248,6 +2382,8 @@ function AgricoCallbackForm({
             required
             minLength={2}
             maxLength={120}
+            value={name}
+            onChange={event => setName(event.target.value)}
             aria-invalid={invalid('name')}
             aria-describedby={invalid('name') ? 'ag-form-status' : undefined}
           />
@@ -2264,6 +2400,8 @@ function AgricoCallbackForm({
             required
             minLength={8}
             maxLength={20}
+            value={phone}
+            onChange={event => setPhone(event.target.value)}
             aria-invalid={invalid('phone')}
             aria-describedby={invalid('phone') ? 'ag-form-status' : undefined}
           />
@@ -2272,8 +2410,8 @@ function AgricoCallbackForm({
           Programme of interest
           <select
             id="ag-programme-interest"
-            name="interest"
-            value={interest}
+            name="program"
+            value={selectValue}
             onChange={event => setInterest(event.target.value)}
           >
             <option value="">Select a programme</option>
@@ -2286,11 +2424,22 @@ function AgricoCallbackForm({
         </label>
       </div>
       <label className="ag-form-consent">
-        <input type="checkbox" name="consent" required aria-invalid={invalid('consent')} />
+        <input
+          type="checkbox"
+          name="consent"
+          checked={consent}
+          onChange={event => setConsent(event.target.checked)}
+          required
+          aria-invalid={invalid('consent')}
+        />
         <span>
           {privacyLabel ||
-            `I agree to be contacted by the ${brandName} team for counselling and guidance.`}{' '}
-          <Link href="/privacy-policy">Privacy policy</Link>
+            (brandName
+              ? `I agree to be contacted by the ${brandName} team for counselling and guidance.`
+              : 'I agree to be contacted for counselling and guidance.')}{' '}
+          <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">
+            Privacy policy
+          </Link>
         </span>
       </label>
       {state.message && (
@@ -2320,6 +2469,8 @@ function AgricoModalEnquiryForm({
   catalogue,
   programs,
   brandName,
+  siteSettings,
+  guidanceSection,
   onClose,
   onBack,
   hasBack,
@@ -2329,11 +2480,22 @@ function AgricoModalEnquiryForm({
   catalogue: Offering[];
   programs: AgricultureProgramme[];
   brandName: string;
+  siteSettings: DynamicSiteSettings;
+  guidanceSection?: DynamicRsHomeData['home'] extends infer H
+    ? H extends { guidanceSection?: infer G }
+      ? G
+      : never
+    : never;
   onClose: () => void;
   onBack?: () => void;
   hasBack?: boolean;
 }) {
   const [interest, setInterest] = useState(initialProgrammeId || '');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [email, setEmail] = useState('');
+  const [consent, setConsent] = useState(false);
   const [state, action, pending] = useActionState<FormState, FormData>(submitEnquiry, {
     status: 'idle',
     message: '',
@@ -2346,7 +2508,26 @@ function AgricoModalEnquiryForm({
           courseMatches(selected, item.degree + ' ' + item.fullName)
       )
     : null;
+  const selectValue = offering?.programSlug || selected?.slug || interest || '';
   const invalid = (field: string) => state.invalid?.includes(field);
+
+  const badgeText =
+    guidanceSection?.badgeLabel ||
+    guidanceSection?.badge_label ||
+    siteSettings.counsellingDeskName?.trim() ||
+    '';
+  const modalTitle = sourceTitle
+    ? `Enquire for ${sourceTitle}`
+    : siteSettings.counsellingModalTitle?.trim() ||
+      guidanceSection?.heading ||
+      'Speak with a Counsellor';
+  const modalSubtitle =
+    siteSettings.counsellingModalSubtitle?.trim() ||
+    guidanceSection?.description ||
+    guidanceSection?.subheading ||
+    '';
+  const privacyLabel =
+    guidanceSection?.privacyLabel || guidanceSection?.privacy_label || '';
 
   if (state.status === 'success') {
     return (
@@ -2357,13 +2538,15 @@ function AgricoModalEnquiryForm({
         <h3>Request Received!</h3>
         <p className="ag-modal-success__lead">{state.message || 'Thanks for reaching out!'}</p>
         <p className="ag-modal-success__desc">
-          A {brandName} agriculture education counsellor will contact you shortly on your provided
-          mobile number to help with your admission questions.
+          {brandName
+            ? `A ${brandName} counsellor will contact you shortly on your provided mobile number to help with your admission questions.`
+            : 'A counsellor will contact you shortly on your provided mobile number to help with your admission questions.'}
         </p>
         <div className="ag-modal-success__details">
           {selected && (
             <div>
-              <strong>Selected Programme:</strong> {selected.name} ({selected.level})
+              <strong>Selected Programme:</strong>{' '}
+              {selected.level ? `${selected.name} (${selected.level})` : selected.name}
             </div>
           )}
           <div>
@@ -2387,29 +2570,26 @@ function AgricoModalEnquiryForm({
       )}
 
       <div className="ag-modal-enquiry__header">
-        <span className="ag-modal-enquiry__badge">
-          <Sprout size={14} /> Free Admission Guidance
-        </span>
-        <h2 id="ag-dialog-title">
-          {sourceTitle ? `Enquire for ${sourceTitle}` : 'Speak with an Agriculture Counsellor'}
-        </h2>
-        <p className="ag-modal-enquiry__sub">
-          Get personalised clarity on curriculum, ICAR recognition, university cut-offs, fee
-          structures, and application timelines.
-        </p>
+        {badgeText && (
+          <span className="ag-modal-enquiry__badge">
+            <Sprout size={14} /> {badgeText}
+          </span>
+        )}
+        <h2 id="ag-dialog-title">{modalTitle}</h2>
+        {modalSubtitle && <p className="ag-modal-enquiry__sub">{modalSubtitle}</p>}
       </div>
 
       <form action={action} className="ag-modal-form" aria-busy={pending}>
         <input type="hidden" name="source" value="homepage-modal-callback" />
-        <input type="hidden" name="program" value={offering?.programSlug || selected?.slug || interest || ''} />
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
         <input type="hidden" name="university" value="" />
         <input
           type="hidden"
           name="message"
           value={
             selected
-              ? `${brandName} modal enquiry: ${selected.name} (${sourceTitle || 'General'})`
-              : `${brandName} agriculture admission enquiry: ${sourceTitle || 'General'}`
+              ? `${brandName ? `${brandName} ` : ''}modal enquiry: ${selected.name} (${sourceTitle || 'General'})`
+              : `${brandName ? `${brandName} ` : ''}admission enquiry: ${sourceTitle || 'General'}`
           }
         />
 
@@ -2422,10 +2602,12 @@ function AgricoModalEnquiryForm({
               name="name"
               type="text"
               autoComplete="name"
-              placeholder="e.g. Rahul Sharma"
+              placeholder="Enter your full name"
               required
               minLength={2}
               maxLength={120}
+              value={name}
+              onChange={e => setName(e.target.value)}
               aria-invalid={invalid('name')}
             />
             {invalid('name') && <span className="ag-field-err">Please enter your full name</span>}
@@ -2442,10 +2624,12 @@ function AgricoModalEnquiryForm({
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="10-digit mobile number"
+                placeholder="Enter your mobile number"
                 required
                 minLength={8}
-                maxLength={15}
+                maxLength={20}
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
                 aria-invalid={invalid('phone')}
               />
             </div>
@@ -2457,15 +2641,17 @@ function AgricoModalEnquiryForm({
           <label className="ag-modal-field ag-modal-field--full">
             <span className="ag-modal-label">Programme of interest</span>
             <select
-              name="interest"
-              value={interest}
+              name="program"
+              value={selectValue}
               onChange={e => setInterest(e.target.value)}
               className="ag-modal-select"
             >
-              <option value="">General Agriculture Guidance</option>
+              <option value="">
+                {siteSettings.defaultEnquiryProgramLabel || 'Select a programme'}
+              </option>
               {programs.map(course => (
                 <option key={course.slug} value={course.slug}>
-                  {course.name} ({course.level})
+                  {course.level ? `${course.name} (${course.level})` : course.name}
                 </option>
               ))}
             </select>
@@ -2478,8 +2664,10 @@ function AgricoModalEnquiryForm({
             <input
               name="city"
               type="text"
-              placeholder="e.g. Ludhiana, Punjab"
+              placeholder="Enter your city or state"
               maxLength={80}
+              value={city}
+              onChange={e => setCity(e.target.value)}
             />
           </label>
 
@@ -2491,7 +2679,9 @@ function AgricoModalEnquiryForm({
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="e.g. student@gmail.com"
+              placeholder="Enter your email address"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
               aria-invalid={invalid('email')}
             />
             {invalid('email') && <span className="ag-field-err">Please enter a valid email</span>}
@@ -2502,13 +2692,17 @@ function AgricoModalEnquiryForm({
           <input
             type="checkbox"
             name="consent"
-            defaultChecked
+            checked={consent}
+            onChange={e => setConsent(e.target.checked)}
             required
             aria-invalid={invalid('consent')}
           />
           <span>
-            I agree to receive counselling assistance &amp; admission updates from {brandName}.{' '}
-            <Link href="/privacy-policy" target="_blank">
+            {privacyLabel ||
+              (brandName
+                ? `I agree to receive counselling assistance & admission updates from ${brandName}.`
+                : 'I agree to receive counselling assistance & admission updates.')}{' '}
+            <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">
               Privacy policy
             </Link>
           </span>

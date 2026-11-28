@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { LogoutButton } from '@/components/auth/auth-forms';
@@ -5,16 +6,22 @@ import { DashboardNav } from '@/components/dashboard/dashboard-nav';
 import { isAdminUser } from '@/lib/auth/admin';
 import { logout } from '@/lib/auth/actions';
 import { getMyMentorProfile, getMyStudentProfile } from '@/lib/auth/dashboard';
+import { safeRedirect } from '@/lib/auth/redirect';
 import { getCurrentUser } from '@/lib/auth/session';
 
 /**
- * The middleware only checks that a session cookie exists. This is where the
- * token is actually verified against the CMS — a deleted or blocked account
- * gets sent back to sign-in even though its cookie is still present.
+ * The proxy only checks that a session/refresh cookie exists (and rotates
+ * expiring tokens). This is where the token is verified against the CMS — a
+ * deleted or blocked account gets sent back to sign-in even though its cookie
+ * is still present.
  */
 export default async function DashboardLayout({ children }: LayoutProps<'/dashboard'>) {
   const user = await getCurrentUser();
-  if (!user) redirect('/login?next=/dashboard');
+  if (!user) {
+    const headerStore = await headers();
+    const next = safeRedirect(headerStore.get('x-agrishodh-next') ?? undefined, '/dashboard');
+    redirect(`/login?next=${encodeURIComponent(next)}`);
+  }
 
   const [mentor, student] = await Promise.all([getMyMentorProfile(), getMyStudentProfile()]);
 

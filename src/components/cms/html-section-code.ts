@@ -12,16 +12,10 @@ const allowedTags = [...sanitizeHtml.defaults.allowedTags,
   'figure', 'figcaption', 'picture', 'source', 'img', 'button', 'details', 'summary',
   'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'col', 'colgroup', 'time', 'small',
   'form', 'label', 'input', 'select', 'option', 'optgroup', 'textarea', 'fieldset', 'legend',
-  'progress', 'meter', 'svg', 'path', 'polyline', 'line', 'circle', 'rect', 'g'];
+  'progress', 'meter'];
 
 const attributes: sanitizeHtml.IOptions['allowedAttributes'] = {
   '*': ['class', 'id', 'title', 'role', 'aria-*', 'data-*', 'style', 'lang', 'dir', 'tabindex'],
-  svg: ['width', 'height', 'viewBox', 'viewbox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'class', 'style', 'aria-*'],
-  path: ['d', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'],
-  polyline: ['points', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'],
-  line: ['x1', 'y1', 'x2', 'y2', 'stroke', 'stroke-width', 'stroke-linecap'],
-  circle: ['cx', 'cy', 'r', 'fill', 'stroke', 'stroke-width'],
-  rect: ['x', 'y', 'width', 'height', 'rx', 'ry', 'fill', 'stroke'],
   a: ['href', 'target', 'rel', 'class', 'id', 'title', 'aria-*', 'data-*', 'style'],
   img: ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'loading', 'class', 'style'],
   source: ['src', 'srcset', 'sizes', 'type', 'media'],
@@ -45,25 +39,80 @@ const attributes: sanitizeHtml.IOptions['allowedAttributes'] = {
   meter: ['value', 'min', 'max', 'low', 'high', 'optimum', 'class', 'id', 'style'],
 };
 
+const SAFE_STYLE_VALUE =
+  /^(?!.*(?:url\s*\(|expression\s*\(|javascript:|behavior\s*:|-moz-binding))[^;{}<>]+$/i;
+
+const SAFE_STYLE_PROPS = [
+  'color', 'background', 'background-color', 'font-size', 'font-weight', 'font-style',
+  'font-family', 'line-height', 'letter-spacing', 'text-align', 'text-decoration',
+  'text-transform', 'white-space', 'word-break', 'overflow-wrap',
+  'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+  'margin-inline', 'margin-block',
+  'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'padding-inline', 'padding-block',
+  'display', 'flex', 'flex-direction', 'flex-wrap', 'flex-grow', 'flex-shrink', 'flex-basis',
+  'align-items', 'align-self', 'justify-content', 'gap', 'row-gap', 'column-gap',
+  'grid', 'grid-template-columns', 'grid-template-rows', 'grid-column', 'grid-row',
+  'width', 'min-width', 'max-width', 'height', 'min-height', 'max-height',
+  'border', 'border-top', 'border-right', 'border-bottom', 'border-left',
+  'border-color', 'border-width', 'border-style', 'border-radius',
+  'border-collapse', 'border-spacing',
+  'box-shadow', 'opacity', 'overflow', 'overflow-x', 'overflow-y',
+  'vertical-align', 'object-fit', 'object-position', 'aspect-ratio',
+  'list-style', 'list-style-type', 'top', 'right', 'bottom', 'left', 'z-index',
+  'visibility', 'cursor', 'box-sizing', 'table-layout',
+];
+
+const allowedStyles: sanitizeHtml.IOptions['allowedStyles'] = {
+  '*': {
+    ...Object.fromEntries(SAFE_STYLE_PROPS.map((prop) => [prop, [SAFE_STYLE_VALUE]])),
+    position: [/^(?:static|relative|absolute|sticky)$/i],
+  },
+};
+
+export type MediaUrlResolver = (url: string | null | undefined) => string | null;
+
+const defaultResolveMediaUrl: MediaUrlResolver = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  if (url.startsWith('/images/') || url.startsWith('/icons/') || url.startsWith('/fonts/')) return url;
+  const cmsOrigin = (process.env.NEXT_PUBLIC_CMS_URL?.trim() || 'http://localhost:1340').replace(/\/+$/, '');
+  return `${cmsOrigin}${url.startsWith('/') ? url : `/${url}`}`;
+};
+
 const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Keep controls as disabled layout examples. Submission must use a platform form. */
-export function sanitizeSectionMarkup(html: string) {
+export function sanitizeSectionMarkup(
+  html: string,
+  resolveMediaUrl: MediaUrlResolver = defaultResolveMediaUrl
+) {
   let rootAttributes: Record<string, string> = {};
   let bodyAttributes: Record<string, string> = {};
   const options: sanitizeHtml.IOptions = {
     allowedTags,
     allowedAttributes: attributes,
+    allowedStyles,
     allowedSchemes: ['http', 'https', 'mailto', 'tel'],
     allowProtocolRelative: false,
     nonTextTags: ['script', 'style', 'head', 'title', 'iframe', 'object', 'embed', 'noscript', 'template'],
     transformTags: {
       html: (tagName, attribs) => { rootAttributes = attribs; return { tagName, attribs: {} }; },
       body: (tagName, attribs) => { bodyAttributes = attribs; return { tagName, attribs: {} }; },
-      form: (_tagName, attribs) => ({ tagName: 'div', attribs: { ...attribs, role: 'group', 'data-rs-static-form': 'true' } }),
+      h1: 'h2',
+      form: (_tagName, attribs) => ({ tagName: 'div', attribs: { ...attribs, role: 'group', 'data-agrishodh-static-form': 'true' } }),
       a: (tagName, attribs): { tagName: string; attribs: Record<string, string> } => {
         try { const host = new URL(attribs.href).hostname.toLowerCase().replace(/^www\./, ''); if (sourcePolicy.disabled_hosts.some(entry => host === entry.hostname || host.endsWith('.' + entry.hostname))) return { tagName: 'span', attribs: { title: 'Historical source link disabled after a domain change' } }; } catch {}
-        return { tagName, attribs: { ...attribs, ...(attribs.target === '_blank' ? { rel: 'noopener noreferrer' } : {}) } };
+        const isBlank = attribs.target?.trim().toLowerCase() === '_blank';
+        return { tagName, attribs: { ...attribs, ...(isBlank ? { target: '_blank', rel: 'noopener noreferrer' } : {}) } };
+      },
+      img: (tagName, attribs) => {
+        const src = attribs.src?.trim();
+        if (src && src.startsWith('/uploads/')) {
+          const resolved = resolveMediaUrl(src);
+          if (resolved) return { tagName, attribs: { ...attribs, src: resolved } };
+        }
+        return { tagName, attribs };
       },
       button: (tagName, attribs) => ({ tagName, attribs: { ...attribs, type: 'button', disabled: '' } }),
       input: (tagName, attribs) => ({ tagName, attribs: { ...attribs, disabled: '' } }),
@@ -88,7 +137,8 @@ export function scopeSectionCss(css: string, scopeId: string) {
   const scope = `[data-rs-html-section="${scopeId}"]`;
   const documentRoot = `${scope} [${ROOT_ATTRIBUTE}]`;
   try {
-    const root = postcss.parse(css.replace(/<\/style/gi, ''));
+    const root = postcss.parse(css);
+    root.walkComments((comment) => { comment.remove(); });
     const animationNames = new Map<string, string>();
     root.walkAtRules((rule) => {
       const name = rule.name.toLowerCase();
@@ -110,8 +160,18 @@ export function scopeSectionCss(css: string, scopeId: string) {
       }
     });
     root.walkDecls((declaration) => {
-      if (!/^(?:-\w+-)?animation(?:-name)?$/i.test(declaration.prop)) return;
       const parsed = valueParser(declaration.value);
+      let hasUnsafeFn = /(?:url|expression)\s*\(/i.test(declaration.value);
+      parsed.walk((node) => {
+        if (node.type === 'function' && /^(?:url|expression)$/i.test(node.value)) {
+          hasUnsafeFn = true;
+        }
+      });
+      if (hasUnsafeFn) {
+        declaration.remove();
+        return;
+      }
+      if (!/^(?:-\w+-)?animation(?:-name)?$/i.test(declaration.prop)) return;
       parsed.walk((node) => {
         if ((node.type === 'word' || node.type === 'string') && animationNames.has(node.value)) {
           node.value = animationNames.get(node.value)!;
@@ -146,7 +206,7 @@ export function scopeSectionCss(css: string, scopeId: string) {
         });
       }).processSync(rule.selector);
     });
-    return root.toString();
+    return root.toString().replace(/<\/style/gi, '\\3c /style');
   } catch {
     return '';
   }

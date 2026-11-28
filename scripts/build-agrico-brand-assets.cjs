@@ -1,7 +1,18 @@
 /* Rasterize our existing code-native Agrico identity; no external image edits. */
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require('C:/Users/DELL/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const { chromium } = (() => {
+  const candidates = [
+    process.env.PLAYWRIGHT_MODULE,
+    'playwright',
+    'playwright-core',
+    path.join(require('node:os').homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try { return require(candidate); } catch {}
+  }
+  throw new Error('Playwright module not found. Set PLAYWRIGHT_MODULE or install playwright.');
+})();
 const root = path.resolve(__dirname, '..');
 const target = path.join(root, 'public/branding');
 const mark = '<svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg"><g color="#124B3B"><path d="M21 36c-5-5-11-7-18-6V9c7-1 13 1 18 6m0 21c5-5 11-7 18-6V9c-7-1-13 1-18 6v21Z" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M7 13v13c5 0 9 2 11 4M35 13v13c-5 0-9 2-11 4" stroke="currentColor" stroke-width="1.5"/><path d="M21 14V6m0 3c-5 0-7-3-7-7 5 0 7 3 7 7Zm1-3c0-4 3-6 7-6 0 4-3 7-7 7" fill="currentColor"/></g></svg>';

@@ -17,6 +17,7 @@ export interface EnquiryFormProps {
   courseName?: string;
   submitLabel?: string;
   compact?: boolean;
+  onSuccessNavigate?: () => void;
 }
 const errors: Record<string, string> = {
   name: 'Enter your full name (at least 2 characters).',
@@ -27,7 +28,7 @@ const errors: Record<string, string> = {
 const fields = [
   { name: 'name', label: 'Student full name', type: 'text', auto: 'name', placeholder: 'e.g. Aarav Verma', max: 120, required: true, icon: User },
   { name: 'phone', label: 'Mobile number', type: 'tel', auto: 'tel', placeholder: '10-digit mobile number', max: 20, required: true, icon: Phone },
-  { name: 'email', label: 'Email ID', type: 'email', auto: 'email', placeholder: 'you@example.com', max: 180, required: true, icon: Mail },
+  { name: 'email', label: 'Email ID', type: 'email', auto: 'email', placeholder: 'Enter your email address', max: 180, required: true, icon: Mail },
   { name: 'city', label: 'State / City', type: 'text', auto: 'address-level2', placeholder: 'e.g. Hisar, Haryana', max: 80, required: false, icon: MapPin },
 ] as const;
 
@@ -38,6 +39,7 @@ export function EnquiryForm({
   courseName,
   submitLabel = 'Request Free Guidance',
   compact = false,
+  onSuccessNavigate,
 }: EnquiryFormProps) {
   const id = useId();
   const settings = useSiteSettings();
@@ -47,7 +49,7 @@ export function EnquiryForm({
   const summary = useRef<HTMLDivElement>(null);
   const success = useRef<HTMLDivElement>(null);
   const [values, setValues] = useState({ name: '', phone: '', email: '', city: '', message: '' });
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [state, action, pending] = useActionState<FormState, FormData>(submitEnquiry, IDLE);
   const [dismissed, setDismissed] = useState<{ state: FormState; fields: string[] } | null>(null);
   const invalid = (field: string) =>
@@ -81,7 +83,7 @@ export function EnquiryForm({
         </span>
         <h3>Enquiry Registered with {deskName}</h3>
         <p>{state.message}</p>
-        <Link href="/#universities" className="ag-lead-success__link">
+        <Link href="/#universities" className="ag-lead-success__link" onClick={() => onSuccessNavigate?.()}>
           Browse ICAR &amp; partner campuses
           <ArrowRight size={15} aria-hidden="true" />
         </Link>
@@ -92,6 +94,7 @@ export function EnquiryForm({
   return (
     <form ref={form} className="ag-lead-form w-full min-w-0" action={action} noValidate aria-busy={pending}>
       <input type="hidden" name="source" value={source} />
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       {universitySlug ? <input type="hidden" name="university" value={universitySlug} /> : null}
       {programSlug ? (
         <input type="hidden" name="program" value={programSlug} />

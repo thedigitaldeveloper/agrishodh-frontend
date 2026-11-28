@@ -71,6 +71,8 @@ export async function getStandalonePage(slug: string): Promise<StandalonePage | 
   }, null);
 }
 
+const DEDICATED_STATIC_SLUGS = new Set(['about-us', 'contact-us', 'editorial-policy']);
+
 export async function getStandaloneSlugs(): Promise<string[]> {
   return cmsFetchOptional(async () => {
     const [legals, masters] = await Promise.all([
@@ -86,10 +88,17 @@ export async function getStandaloneSlugs(): Promise<string[]> {
       ),
     ]);
 
-    const legalSlugs = (legals.data ?? []).map((entry) => entry.slug).filter(Boolean);
+    const legalSlugs = (legals.data ?? [])
+      .map((entry) => entry.slug)
+      .filter((slug) => Boolean(slug) && !DEDICATED_STATIC_SLUGS.has(slug));
     const masterSlugs = (masters.data ?? [])
       .map((entry) => entry.slug)
-      .filter((slug) => Boolean(slug) && !slug.startsWith('agriculture-colleges-'));
+      .filter(
+        (slug) =>
+          Boolean(slug) &&
+          !slug.startsWith('agriculture-colleges-') &&
+          !DEDICATED_STATIC_SLUGS.has(slug)
+      );
 
     return [...new Set([...legalSlugs, ...masterSlugs])];
   }, []);

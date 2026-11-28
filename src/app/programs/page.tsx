@@ -16,7 +16,7 @@ import {
   one,
   type SearchParams,
 } from '@/components/ui/pagination';
-import { listPrograms } from '@/lib/cms/repositories/program';
+import { getProgramBySlug, listPrograms } from '@/lib/cms/repositories/program';
 import { listRsOfferings } from '@/lib/cms/repositories/rs-catalogue';
 import { listTaxonomy } from '@/lib/cms/repositories/taxonomy';
 import { cn } from '@/lib/cn';
@@ -61,17 +61,18 @@ export default async function ProgramsPage({
 
   const isOfferingView = Boolean(program);
 
-  const [offeringResult, programResult, streams, courses, modes, levels] = await Promise.all([
+  const [offeringResult, programResult, selectedProgram, streams, courses, modes, levels] = await Promise.all([
     isOfferingView
       ? listRsOfferings({ page, stream, course, program, mode, level, search: query, pageSize: 12 })
       : Promise.resolve(null),
     !isOfferingView
       ? listPrograms({ page, stream, course, mode, level, search: query, pageSize: 12 })
       : Promise.resolve(null),
-    listTaxonomy('streams', 20),
-    listTaxonomy('courses', 20),
-    listTaxonomy('course-modes', 10),
-    listTaxonomy('levels', 10),
+    program ? getProgramBySlug(program) : Promise.resolve(null),
+    listTaxonomy('streams', 100),
+    listTaxonomy('courses', 100),
+    listTaxonomy('course-modes', 100),
+    listTaxonomy('levels', 100),
   ]);
 
   const offerings = offeringResult?.offerings ?? [];
@@ -84,8 +85,14 @@ export default async function ProgramsPage({
   };
 
   const courseLabel = courses.find((term) => term.slug === course)?.name ?? course;
-  const programLabel =
-    offerings.find((offering) => offering.programSlug === program)?.degree ?? program;
+  const programLabel = program
+    ? (selectedProgram?.full_name ||
+        selectedProgram?.name ||
+        offerings.find((offering) => offering.programSlug === program)?.fullName ||
+        offerings.find((offering) => offering.programSlug === program)?.program ||
+        program)
+    : undefined;
+  const paramsWithoutProgram: SearchParams = program ? { ...params, program: undefined } : params;
 
   const applied = [
     ...(query ? [{ param: 'q', label: 'Search', display: query }] : []),
@@ -175,8 +182,8 @@ export default async function ProgramsPage({
         {hasFilters ? (
           <FilterPanel activeCount={facets.length}>
             <FilterGroup basePath={BASE} title="Level" param="level" active={level} options={levels} current={params} />
-            <FilterGroup basePath={BASE} title="Stream" param="stream" active={stream} options={streams} current={params} />
-            <FilterGroup basePath={BASE} title="Course" param="course" active={course} options={courses} current={params} />
+            <FilterGroup basePath={BASE} title="Stream" param="stream" active={stream} options={streams} current={paramsWithoutProgram} />
+            <FilterGroup basePath={BASE} title="Course" param="course" active={course} options={courses} current={paramsWithoutProgram} />
             <FilterGroup basePath={BASE} title="Mode" param="mode" active={mode} options={modes} current={params} />
           </FilterPanel>
         ) : null}

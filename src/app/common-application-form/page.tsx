@@ -7,7 +7,7 @@ import {
 } from '@/components/forms/common-application-form';
 import { durationLabel } from '@/components/program/program-facts';
 import { getProgramBySlug, listAllPrograms } from '@/lib/cms/repositories/program';
-import { getUniversityBySlug, listUniversities } from '@/lib/cms/repositories/university';
+import { getUniversityBySlug, listUniversities, type UniversityCard } from '@/lib/cms/repositories/university';
 import { SITE_NAME } from '@/lib/env';
 import { buildMetadata } from '@/lib/metadata';
 
@@ -16,6 +16,21 @@ export const metadata: Metadata = buildMetadata({
   description: `Send a unified admission enquiry through ${SITE_NAME} for agriculture and allied degree programmes across universities.`,
   path: '/common-application-form',
 });
+
+async function listAllUniversities(): Promise<UniversityCard[]> {
+  const all: UniversityCard[] = [];
+  let page = 1;
+
+  while (true) {
+    const { universities, pagination } = await listUniversities({ page, pageSize: 100 });
+    if (!universities || universities.length === 0) break;
+    all.push(...universities);
+    if (page >= (pagination?.pageCount ?? 1) || page >= 100) break;
+    page++;
+  }
+
+  return all;
+}
 
 export default async function ApplicationFormPage({
   searchParams,
@@ -26,31 +41,35 @@ export default async function ApplicationFormPage({
   const universitySlug = typeof params.university === 'string' ? params.university : undefined;
   const programSlug = typeof params.program === 'string' ? params.program : undefined;
 
-  const [university, program, universityResult, programs] = await Promise.all([
+  const [university, program, allUniversities, programs] = await Promise.all([
     universitySlug ? getUniversityBySlug(universitySlug) : null,
     programSlug ? getProgramBySlug(programSlug) : null,
-    listUniversities({ pageSize: 100 }),
+    listAllUniversities(),
     listAllPrograms(),
   ]);
 
-  const availableUniversities: AvailableUniversity[] = universityResult.universities.map((item) => ({
-    id: item.documentId,
-    name: item.name,
-    shortName: item.name,
-    slug: item.slug,
-    naac: item.approvals.find((approval) => /naac|icar|ugc/i.test(approval.name))?.name ?? 'ICAR / UGC',
-    nirf: item.rankings[0]?.name,
-    ugcApproved: true,
-  }));
+  const availableUniversities: AvailableUniversity[] = allUniversities.map((item) => {
+    const approvalNames = item.approvals.map((approval) => approval.name).filter(Boolean);
+    return {
+      id: item.documentId,
+      name: item.name,
+      shortName: item.name,
+      slug: item.slug,
+      naac: item.approvals.find((approval) => /naac|icar|ugc/i.test(approval.name))?.name ?? '',
+      nirf: item.rankings[0]?.name,
+      ugcApproved: item.approvals.some((approval) => /\bugc\b/i.test(approval.name)),
+      approvals: approvalNames,
+    };
+  });
 
   const availablePrograms: AvailableProgram[] = programs.map((item) => ({
     id: item.documentId,
     name: item.full_name || item.name,
     shortName: item.name,
     slug: item.slug,
-    stream: item.stream?.name || 'Agriculture & Allied Sciences',
-    level: item.course?.level?.name || 'Undergraduate',
-    duration: durationLabel(item) || item.duration_text || '4 Years',
+    stream: item.stream?.name || '',
+    level: item.course?.level?.name || '',
+    duration: durationLabel(item) || item.duration_text || '',
     specializations: [],
     popular: item.tag?.slug === 'popular',
   }));

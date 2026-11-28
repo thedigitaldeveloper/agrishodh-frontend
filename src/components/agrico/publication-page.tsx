@@ -1,16 +1,29 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Award, BookOpen, Building2, Calendar, ChevronRight, MapPin, ShieldCheck, Star } from 'lucide-react';
-import { DetailAskButton, DetailLeadForm, DetailNavigation, DetailProvider } from './detail-client';
+import { DetailAdmissionPanel, DetailAskButton, DetailLeadForm, DetailNavigation, DetailProvider } from './detail-client';
 import { mediaUrl, resolveImage } from '@/lib/cms/media';
 import type { UniversityDetail } from '@/lib/cms/repositories/university';
-import { SITE_NAME, SITE_URL } from '@/lib/env';
+import { SITE_URL } from '@/lib/env';
 import { isPermittedSourceLink } from '@/lib/agrico/source-links';
+import { JsonLdGraph } from '@/lib/seo/json-ld';
+import { breadcrumbSchema, faqSchema } from '@/lib/seo/schemas';
 import { AgricoPublicationContent, PublicationCards, type PublicationDocument } from './publication-body';
 export { PublicationCards } from './publication-body';
 import { HtmlSection, type HtmlSectionBlock } from '@/components/cms/html-section';
 import './detail.css';
 import './publication.css';
+
+function safeAbsoluteUrl(src: string | undefined | null): string | undefined {
+  if (!src) return undefined;
+  try {
+    return new URL(src, SITE_URL).toString();
+  } catch {
+    return undefined;
+  }
+}
+
+const isSvgOrIco = (src: string) => /\.(?:svg|ico)(?:[?#]|$)/i.test(src);
 
 function cleanOwnershipBadge(ownership?: string | null, kind?: string | null) {
   if (!ownership) return kind === 'private_university' ? 'Private University' : 'Private College';
@@ -57,7 +70,8 @@ export function AgricoPublicationPage({
       ? { src: cmsPhoto.src, alt: cmsPhoto.alt, width: cmsPhoto.width, height: cmsPhoto.height, caption: undefined }
       : undefined;
 
-  const nav = doc.tabs || doc.toc.map(item => ({ id: item.id, label: item.title, href: '#' + item.id }));
+  const tocItems = doc.toc.filter(item => item.id && item.id !== 'sources-review');
+  const nav = doc.tabs || tocItems.map(item => ({ id: item.id, label: item.title, href: '#' + item.id }));
   const parent = isUniversity || doc.kind === 'State'
     ? { title: 'Universities & colleges', path: '/agriculture-colleges' }
     : {
@@ -66,42 +80,55 @@ export function AgricoPublicationPage({
       };
   const canonical = SITE_URL + doc.path;
   const extraReading = htmlBlock ? doc.related_posts.filter(post => !htmlBlock.code?.html?.includes(post.path || post.href || '')) : [];
-  const entityUrl = SITE_URL + (doc.parent_path || doc.path);
+  const entityPath = doc.parent_path || doc.path;
+  const entityUrl = SITE_URL + entityPath;
 
-  const locationLabel = [doc.identity?.city || university?.city, doc.identity?.state || university?.state].filter(Boolean).join(', ');
+  const city = doc.identity?.city || university?.city;
+  const state = doc.identity?.state || university?.state;
+  const locationLabel = [city, state].filter(Boolean).join(', ');
   const establishedYear = doc.identity?.established || university?.establish || university?.established_year || null;
   const ownershipLabel = cleanOwnershipBadge(university?.ownership_type?.name || doc.identity?.ownership, doc.identity?.kind);
   const parentUni = doc.identity?.parent_university
     ? doc.identity.parent_university.split(',')[0].trim()
     : university?.affiliations?.[0]?.name || null;
 
-  const cmsApprovals = (university?.approvals || []).map(a => a.name).filter(Boolean);
-  const approvalBadges = cmsApprovals.length > 0
-    ? [...new Set(['ICAR Accredited', ...cmsApprovals])].slice(0, 4)
-    : doc.identity?.kind === 'private_university'
-      ? ['ICAR Accredited', 'UGC Recognised']
-      : ['ICAR Accredited'];
-
+  const approvalBadges = [...new Set((university?.approvals || []).map(a => a.name).filter(Boolean))].slice(0, 4);
   const cmsRankings = (university?.rankings || []).map(r => r.name).filter(Boolean);
   const ratingValue = university?.rating && Number.isFinite(Number(university.rating)) && Number(university.rating) > 0
     ? Number(university.rating).toFixed(1)
     : null;
 
-  const breadcrumbItems = [
-    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE_URL },
-    { '@type': 'ListItem', position: 2, name: parent.title, item: SITE_URL + parent.path },
+  const courseTab = doc.tabs?.find(tab => ['course-fee', 'courses', 'fees'].includes(tab.id));
+  const hasCoursesSection = tocItems.some(item => item.id === 'courses');
+  const courseCtaHref = courseTab
+    ? doc.tab_slug === courseTab.id
+      ? tocItems.some(item => item.id === 'programme-fee-table')
+        ? '#programme-fee-table'
+        : hasCoursesSection
+          ? '#courses'
+          : courseTab.href
+      : courseTab.href
+    : hasCoursesSection
+      ? '#courses'
+      : null;
+
+  const photoAbsUrl = photo ? safeAbsoluteUrl(photo.src) : undefined;
+  const logoAbsUrl = logo ? safeAbsoluteUrl(logo.src) : undefined;
+
+  const crumbs = [
+    { name: 'Home', path: '/' },
+    { name: parent.title, path: parent.path },
     ...(doc.parent_path
       ? [
-          { '@type': 'ListItem', position: 3, name: institutionName, item: entityUrl },
-          { '@type': 'ListItem', position: 4, name: doc.tab_label, item: canonical },
+          { name: institutionName, path: doc.parent_path },
+          { name: doc.tab_label || doc.title, path: doc.path },
         ]
-      : [{ '@type': 'ListItem', position: 3, name: doc.title, item: canonical }]),
+      : [{ name: doc.title, path: doc.path }]),
   ];
 
-  const schema = [
-    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: breadcrumbItems },
+  const schemaItems: (Record<string, unknown> | null)[] = [
+    breadcrumbSchema(crumbs),
     {
-      '@context': 'https://schema.org',
       '@type': doc.kind === 'State' ? 'CollectionPage' : 'WebPage',
       '@id': canonical + '#webpage',
       url: canonical,
@@ -110,56 +137,67 @@ export function AgricoPublicationPage({
       inLanguage: 'en-IN',
       isPartOf: { '@id': SITE_URL + '/#website' },
       ...(isUniversity ? { about: { '@id': entityUrl + '#institution' } } : {}),
-      ...(photo
+      ...(photoAbsUrl
         ? {
             primaryImageOfPage: {
               '@type': 'ImageObject',
-              url: new URL(photo.src, SITE_URL).toString(),
-              width: photo.width,
-              height: photo.height,
-              caption: photo.caption,
+              url: photoAbsUrl,
+              width: photo?.width,
+              height: photo?.height,
+              caption: photo?.caption,
             },
           }
         : {}),
     },
     isUniversity
       ? {
-          '@context': 'https://schema.org',
           '@type': 'CollegeOrUniversity',
           '@id': entityUrl + '#institution',
           name: institutionName,
           url: entityUrl,
           sameAs: doc.identity?.website && isPermittedSourceLink(doc.identity.website) ? doc.identity.website : undefined,
-          logo: logo ? new URL(logo.src, SITE_URL).toString() : undefined,
-          address: {
-            '@type': 'PostalAddress',
-            addressLocality: doc.identity?.city || university?.city,
-            addressRegion: doc.identity?.state || university?.state,
-            addressCountry: 'IN',
-          },
+          logo: logoAbsUrl,
+          ...(city || state
+            ? {
+                address: {
+                  '@type': 'PostalAddress',
+                  ...(city ? { addressLocality: city } : {}),
+                  ...(state ? { addressRegion: state } : {}),
+                  addressCountry: 'IN',
+                },
+              }
+            : {}),
         }
       : doc.kind !== 'State'
         ? {
-            '@context': 'https://schema.org',
             '@type': doc.kind === 'News' ? 'NewsArticle' : 'Article',
             headline: doc.title,
             description: doc.description,
             mainEntityOfPage: canonical + '#webpage',
-            ...(photo ? { image: [new URL(photo.src, SITE_URL).toString()] } : {}),
+            ...(photoAbsUrl ? { image: [photoAbsUrl] } : {}),
             ...(doc.published_on ? { datePublished: doc.published_on } : {}),
             dateModified: doc.reviewed_on,
             author: { '@type': 'Organization', name: doc.byline, url: SITE_URL + '/editorial-policy' },
             publisher: { '@id': SITE_URL + '/#organization' },
           }
         : null,
-  ].filter(Boolean);
+    faqSchema(doc.faqs || []),
+  ];
+
+  const programOfferings = (university?.program_fees ?? [])
+    .filter(row => row.program?.name)
+    .map(row => ({ name: row.program!.name, slug: row.program!.slug }));
+  const admissionCourses =
+    programOfferings.length > 0
+      ? programOfferings
+      : (university?.courses ?? []).map(course => ({ name: course.name }));
 
   return (
     <DetailProvider
       context={isUniversity ? { universityName: institutionName, universitySlug: university?.slug || doc.slug } : {}}
       kind={isUniversity ? 'university' : 'editorial'}
     >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
+      <JsonLdGraph items={schemaItems} />
       <section className={'ag-detail-hero ag-publication-hero ' + (isUniversity ? 'ag-detail-hero--university' : '')}>
         <div className="ag-container min-w-0">
           <nav className="ag-detail-crumbs" aria-label="Breadcrumb">
@@ -182,7 +220,7 @@ export function AgricoPublicationPage({
                 {isUniversity
                   ? doc.tab_label && doc.tab_slug !== 'overview'
                     ? `${doc.tab_label} · ${ownershipLabel}`
-                    : `${ownershipLabel} · ICAR Accredited`
+                    : ownershipLabel
                   : doc.eyebrow ||
                     (doc.kind === 'Articles'
                       ? 'Agriculture study guide'
@@ -196,7 +234,7 @@ export function AgricoPublicationPage({
               <div className="ag-detail-university-identity">
                 {logo && (
                   <span className={logo.background === 'dark' ? 'ag-publication-logo-dark' : ''}>
-                    <Image src={logo.src} width={80} height={80} alt={logo.alt} unoptimized={logo.src.endsWith('.svg')} />
+                    <Image src={logo.src} width={80} height={80} alt={logo.alt} unoptimized={isSvgOrIco(logo.src)} />
                   </span>
                 )}
                 <h1 className="min-w-0">{isUniversity ? institutionName : doc.title}</h1>
@@ -227,23 +265,25 @@ export function AgricoPublicationPage({
                     )}
                   </div>
 
-                  <div className="ag-uni-hero-badges" aria-label="Accreditations, affiliations and rankings">
-                    {approvalBadges.map(badge => (
-                      <span key={badge} className="ag-uni-badge ag-uni-badge--accreditation">
-                        <ShieldCheck size={13} /> {badge}
-                      </span>
-                    ))}
-                    {parentUni && (
-                      <span className="ag-uni-badge ag-uni-badge--affiliation">
-                        <Award size={13} /> Affiliated to {parentUni}
-                      </span>
-                    )}
-                    {cmsRankings.map(rank => (
-                      <span key={rank} className="ag-uni-badge ag-uni-badge--ranking">
-                        <Award size={13} /> {rank}
-                      </span>
-                    ))}
-                  </div>
+                  {(approvalBadges.length > 0 || parentUni || cmsRankings.length > 0) && (
+                    <div className="ag-uni-hero-badges" aria-label="Accreditations, affiliations and rankings">
+                      {approvalBadges.map(badge => (
+                        <span key={badge} className="ag-uni-badge ag-uni-badge--accreditation">
+                          <ShieldCheck size={13} /> {badge}
+                        </span>
+                      ))}
+                      {parentUni && (
+                        <span className="ag-uni-badge ag-uni-badge--affiliation">
+                          <Award size={13} /> Affiliated to {parentUni}
+                        </span>
+                      )}
+                      {cmsRankings.map(rank => (
+                        <span key={rank} className="ag-uni-badge ag-uni-badge--ranking">
+                          <Award size={13} /> {rank}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -263,16 +303,18 @@ export function AgricoPublicationPage({
               <div className="ag-detail-hero__actions">
                 <DetailAskButton>{isUniversity ? 'Get admission guidance' : 'Discuss your study options'}</DetailAskButton>
                 {isUniversity ? (
-                  <Link className="ag-text-link" href={doc.tab_slug === 'course-fee' ? '#programme-fee-table' : (doc.parent_path || doc.path) + '/course-fee'}>
-                    Explore courses &amp; fees
-                    <ArrowRight size={16} />
-                  </Link>
-                ) : (
-                  <a className="ag-text-link" href={'#' + doc.toc[0]?.id}>
+                  courseCtaHref ? (
+                    <Link className="ag-text-link" href={courseCtaHref}>
+                      Explore courses &amp; fees
+                      <ArrowRight size={16} />
+                    </Link>
+                  ) : null
+                ) : tocItems.length > 0 ? (
+                  <a className="ag-text-link" href={'#' + tocItems[0].id}>
                     Start reading
                     <ArrowRight size={16} />
                   </a>
-                )}
+                ) : null}
               </div>
             </div>
 
@@ -284,7 +326,7 @@ export function AgricoPublicationPage({
                   fill
                   preload
                   sizes="(max-width:760px) 100vw, 38vw"
-                  unoptimized={photo.src.endsWith('.svg')}
+                  unoptimized={isSvgOrIco(photo.src)}
                 />
               </div>
             )}
@@ -293,11 +335,13 @@ export function AgricoPublicationPage({
         </div>
       </section>
 
-      <DetailNavigation links={nav} current={doc.tab_slug} label={isUniversity ? 'University pages' : 'Article sections'} />
+      {nav.length > 0 && (
+        <DetailNavigation links={nav} current={doc.tab_slug} label={isUniversity ? 'University pages' : 'Article sections'} />
+      )}
 
       <div className="ag-container ag-publication-layout min-w-0">
         {htmlBlock ? (
-          <div className="ag-publication-body min-w-0 max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto">
+          <div className="ag-publication-body min-w-0 max-w-full">
             <HtmlSection block={htmlBlock} />
             {!!extraReading.length && (
               <section className="ag-publication-section">
@@ -310,12 +354,34 @@ export function AgricoPublicationPage({
           <AgricoPublicationContent doc={doc} />
         )}
         <aside className="ag-publication-sidebar min-w-0 max-w-full">
-          <div className="ag-detail-enquiry-card">
-            <p className="ag-eyebrow">Personal guidance</p>
-            <h2>Plan your next step.</h2>
-            <p>{isUniversity ? institutionName : 'Discuss programmes, eligibility and your university shortlist.'}</p>
-            <DetailLeadForm />
-          </div>
+          {isUniversity && university ? (
+            <>
+              <DetailAdmissionPanel
+                name={university.name}
+                universitySlug={university.slug}
+                universityName={university.name}
+                courses={admissionCourses}
+                showApply={university.show_apply_button}
+                applyLabel={university.apply_button_text || `Apply to ${university.name}`}
+                brochure={university.brochure}
+                whatsapp={university.whatsapp_number || undefined}
+                phone={university.toll_free_number}
+              />
+              <details className="rs-pd-inline-callback">
+                <summary>Request a quick callback instead</summary>
+                <div className="rs-pd-inline-callback-body">
+                  <DetailLeadForm />
+                </div>
+              </details>
+            </>
+          ) : (
+            <div className="ag-detail-enquiry-card">
+              <p className="ag-eyebrow">Personal guidance</p>
+              <h2>Plan your next step.</h2>
+              <p>{isUniversity ? institutionName : 'Discuss programmes, eligibility and your university shortlist.'}</p>
+              <DetailLeadForm />
+            </div>
+          )}
           <div className="ag-detail-shortlist-tip">
             <BookOpen size={28} />
             <h3>Choose with clear information.</h3>

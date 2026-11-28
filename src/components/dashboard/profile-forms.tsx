@@ -58,14 +58,14 @@ export function StudentProfileForm({
     <form action={formAction} className="space-y-5">
       <FormMessage status={state.status} message={state.message} />
 
-      <TextField
-        name="full_name"
-        label="Full name"
-        defaultValue={profile?.full_name ?? ''}
-        autoComplete="name"
-      />
-
       <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          name="full_name"
+          label="Full name"
+          defaultValue={profile?.full_name ?? ''}
+          autoComplete="name"
+        />
+
         <TextField
           name="phone"
           label="Phone"
@@ -78,11 +78,21 @@ export function StudentProfileForm({
               : 'Kept private; only advisors you book see it.'
           }
         />
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           name="city"
           label="City"
           defaultValue={profile?.city ?? ''}
           autoComplete="address-level2"
+        />
+
+        <TextField
+          name="state"
+          label="State"
+          defaultValue={profile?.state ?? ''}
+          autoComplete="address-level1"
         />
       </div>
 
@@ -150,7 +160,7 @@ export function MentorProfileForm({ profile }: { profile: MentorOwnProfile }) {
           start: (slot.start_time ?? '10:00').slice(0, 5),
           end: (slot.end_time ?? '17:00').slice(0, 5),
         }))
-      : [{ id: 0, day: 'monday', start: '10:00', end: '17:00' }]
+      : []
   );
   const nextRowId = useRef(rows.length);
 
@@ -202,53 +212,59 @@ export function MentorProfileForm({ profile }: { profile: MentorOwnProfile }) {
       <fieldset className="border-t border-ink-100 pt-5">
         <legend className="text-sm font-semibold text-ink-800">Weekly availability (IST)</legend>
 
-        <div className="mt-3 space-y-3">
-          {rows.map((row, index) => {
-            // Every row carries the same three names, so the position is the
-            // only thing that tells one apart from another out loud.
-            const window = `window ${index + 1}`;
+        {rows.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-500">
+            No weekly availability windows set yet. Add a window to open booking slots.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {rows.map((row, index) => {
+              // Every row carries the same three names, so the position is the
+              // only thing that tells one apart from another out loud.
+              const window = `window ${index + 1}`;
 
-            return (
-              <div key={row.id} className="flex flex-wrap items-center gap-2">
-                <select
-                  name="day_of_week"
-                  defaultValue={row.day}
-                  aria-label={`Day, ${window}`}
-                  className={cn(CONTROL, 'w-36')}
-                >
-                  {DAYS.map((day) => (
-                    <option key={day} value={day}>
-                      {day.charAt(0).toUpperCase() + day.slice(1)}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="time"
-                  name="start_time"
-                  defaultValue={row.start}
-                  aria-label={`Start time, ${window}`}
-                  className={cn(CONTROL, 'w-32')}
-                />
-                <span className="text-sm text-ink-500">to</span>
-                <input
-                  type="time"
-                  name="end_time"
-                  defaultValue={row.end}
-                  aria-label={`End time, ${window}`}
-                  className={cn(CONTROL, 'w-32')}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setRows(rows.filter((other) => other.id !== row.id))}
-                >
-                  Remove<span className="sr-only"> {window}</span>
-                </Button>
-              </div>
-            );
-          })}
-        </div>
+              return (
+                <div key={row.id} className="flex flex-wrap items-center gap-2">
+                  <select
+                    name="day_of_week"
+                    defaultValue={row.day}
+                    aria-label={`Day, ${window}`}
+                    className={cn(CONTROL, 'w-36')}
+                  >
+                    {DAYS.map((day) => (
+                      <option key={day} value={day}>
+                        {day.charAt(0).toUpperCase() + day.slice(1)}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="time"
+                    name="start_time"
+                    defaultValue={row.start}
+                    aria-label={`Start time, ${window}`}
+                    className={cn(CONTROL, 'w-32')}
+                  />
+                  <span className="text-sm text-ink-500">to</span>
+                  <input
+                    type="time"
+                    name="end_time"
+                    defaultValue={row.end}
+                    aria-label={`End time, ${window}`}
+                    className={cn(CONTROL, 'w-32')}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRows(rows.filter((other) => other.id !== row.id))}
+                  >
+                    Remove<span className="sr-only"> {window}</span>
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         <Button
           type="button"

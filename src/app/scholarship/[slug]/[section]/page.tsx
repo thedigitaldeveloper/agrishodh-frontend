@@ -1,6 +1,7 @@
-import { cmsNotFound } from '@/lib/cms/health';
+import { permanentRedirect } from 'next/navigation';
 
 import { ScholarshipDetailView } from '@/components/scholarship/scholarship-detail-view';
+import { cmsNotFound } from '@/lib/cms/health';
 import { getContentSection } from '@/lib/cms/repositories/content';
 import { getScholarshipBySlug } from '@/lib/cms/repositories/scholarship';
 import { buildMetadata } from '@/lib/metadata';
@@ -23,7 +24,11 @@ export async function generateMetadata({ params }: PageProps<'/scholarship/[slug
   ]);
 
   if (!scholarship || !section) {
-    return buildMetadata({ title: 'Not found', path: `/scholarship/${slug}/${sectionSlug}` });
+    return buildMetadata({
+      title: 'Not found',
+      path: `/scholarship/${slug}/${sectionSlug}`,
+      noindex: true,
+    });
   }
 
   const label = section.display_name || section.name || sectionSlug;
@@ -40,6 +45,9 @@ export default async function ScholarshipSectionPage({
   params,
 }: PageProps<'/scholarship/[slug]/[section]'>) {
   const { slug, section: sectionSlug } = await params;
+  if (sectionSlug.toLowerCase() === 'overview') {
+    permanentRedirect(`/scholarship/${slug}`);
+  }
 
   const [scholarship, section] = await Promise.all([
     getScholarshipBySlug(slug),

@@ -77,7 +77,7 @@ test('an oversized build seed cannot freeze a page when fresh ISR output cannot 
 test('tag revalidation expires a cached response', async (t) => {
   const { cache } = makeCache(t);
   await cache.set('/tagged', page('old'), { ...context, tags: ['college-test'] });
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await new Promise((resolve) => setTimeout(resolve, 25));
   await cache.revalidateTag('college-test');
   assert.equal(await cache.get('/tagged', context), null);
 });

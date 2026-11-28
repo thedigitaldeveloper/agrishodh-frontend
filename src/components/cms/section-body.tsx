@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -11,12 +12,16 @@ import {
 } from 'lucide-react';
 
 import { getCardTheme } from '@/components/cms/card-theme';
-import { FaqAccordion } from '@/components/cms/faq-accordion';
-import { RichText } from '@/components/cms/rich-text';
 import { CustomSection, isCustomSection } from '@/components/cms/custom-section';
+import { safeMapEmbedUrl, safeVideoEmbedUrl } from '@/components/cms/dynamic-zone';
+import { FaqAccordion } from '@/components/cms/faq-accordion';
 import { HtmlSection, isHtmlSection } from '@/components/cms/html-section';
+import { RichText } from '@/components/cms/rich-text';
 import { EmptyState } from '@/components/ui/empty-state';
+import { UniversityFeeTable } from '@/components/university/university-fee-table';
+import { isPermittedSourceLink } from '@/lib/agrico/source-links';
 import { blocksToText } from '@/lib/cms/blocks';
+import { resolveImage } from '@/lib/cms/media';
 import {
   answeredFaqs,
   isBulletList,
@@ -36,8 +41,65 @@ import {
   type NotificationBlock,
   type StepsSectionBlock,
 } from '@/lib/cms/repositories/content';
+import type { ProgramCard } from '@/lib/cms/repositories/program';
+import type { Taxonomy } from '@/lib/cms/repositories/university';
+import type { DynamicZoneComponent, Media } from '@/lib/cms/types';
+import { resolveLink } from '@/lib/links';
 import { JsonLdGraph } from '@/lib/seo/json-ld';
 import { faqSchema } from '@/lib/seo/schemas';
+
+interface TitleDescriptionBlock extends DynamicZoneComponent {
+  __component: 'common.title-description';
+  name?: string | null;
+  description?: string | null;
+  type?: string | null;
+}
+
+interface GalleryItem {
+  id?: number;
+  desktop_image?: Media | null;
+  mobile_image?: Media | null;
+}
+
+interface ImagesBlock extends DynamicZoneComponent {
+  __component: 'college.images';
+  images?: GalleryItem[] | null;
+}
+
+interface CampusTourBlock extends DynamicZoneComponent {
+  __component: 'college.campus-tour';
+  video?: {
+    id?: number;
+    name?: string | null;
+    description?: string | null;
+    embedded_video_link?: string | null;
+  } | null;
+  googlemap?: {
+    id?: number;
+    name?: string | null;
+    link?: string | null;
+    description?: string | null;
+  } | null;
+}
+
+export interface SectionFeeTableContext {
+  programs: Array<ProgramCard & { feeNote?: string | null }>;
+  universityName: string;
+  universitySlug: string;
+  universityModes?: Taxonomy[] | null;
+}
+
+function isTitleDescription(block: DynamicZoneComponent): block is TitleDescriptionBlock {
+  return block.__component === 'common.title-description';
+}
+
+function isImagesBlock(block: DynamicZoneComponent): block is ImagesBlock {
+  return block.__component === 'college.images';
+}
+
+function isCampusTour(block: DynamicZoneComponent): block is CampusTourBlock {
+  return block.__component === 'college.campus-tour';
+}
 
 /** Section badge metadata based on section_key or slug */
 function getSectionBadge(section: ContentSection | null): { label: string; Icon: LucideIcon } {
@@ -48,7 +110,7 @@ function getSectionBadge(section: ContentSection | null): { label: string; Icon:
   if (key.includes('placement')) return { label: 'Career & Placements', Icon: Briefcase };
   if (key.includes('approval')) return { label: 'Statutory Accreditations', Icon: ShieldCheck };
   if (key.includes('faq')) return { label: 'FAQs & Help', Icon: HelpCircle };
-  return { label: 'Program Overview', Icon: Building2 };
+  return { label: 'Overview', Icon: Building2 };
 }
 
 /**
@@ -57,9 +119,18 @@ function getSectionBadge(section: ContentSection | null): { label: string; Icon:
 export function SectionBody({
   section,
   heading,
+  feeTable,
+  emitFaqJsonLd,
 }: {
   section: ContentSection | null;
   heading?: string | null;
+  feeTable?: SectionFeeTableContext | null;
+  /**
+   * Callers that already emit `faqSchema()` in a page-level `<JsonLdGraph>`
+   * pass `false` here so `FAQPage` markup is never duplicated. When omitted,
+   * only heading-bearing section views (such as university detail tabs) emit it.
+   */
+  emitFaqJsonLd?: boolean;
 }) {
   const blocks = section?.content ?? [];
 
@@ -76,6 +147,7 @@ export function SectionBody({
     .map((faq) => ({ question: faq.title, answer: blocksToText(faq.description) }))
     .filter((faq) => faq.answer);
 
+  const shouldEmitFaq = emitFaqJsonLd ?? heading !== undefined;
   const hasFaqSection = blocks.some(isFaqSection);
   const isFaqTab = (section?.secondary_slug || section?.slug || '').toLowerCase().includes('faq');
   const badge = getSectionBadge(section);
@@ -124,6 +196,10 @@ export function SectionBody({
             );
           }
 
+          if (isTitleDescription(block)) {
+            return <TitleDescriptionRenderer key={`${block.__component}-${block.id}`} block={block} />;
+          }
+
           if (isStepsSection(block)) {
             return <StepsSectionRenderer key={`${block.__component}-${block.id}`} block={block} />;
           }
@@ -141,11 +217,19 @@ export function SectionBody({
           }
 
           if (isFeeStructure(block)) {
-            return <FeeStructureRenderer key={`${block.__component}-${block.id}`} block={block} />;
+            return <FeeStructureRenderer key={`${block.__component}-${block.id}`} block={block} feeTable={feeTable} />;
           }
 
           if (isFeatured(block)) {
             return <FeaturedRenderer key={`${block.__component}-${block.id}`} block={block} />;
+          }
+
+          if (isImagesBlock(block)) {
+            return <ImagesRenderer key={`${block.__component}-${block.id}`} block={block} />;
+          }
+
+          if (isCampusTour(block)) {
+            return <CampusTourRenderer key={`${block.__component}-${block.id}`} block={block} />;
           }
 
           if (isFaqSection(block)) {
@@ -156,7 +240,7 @@ export function SectionBody({
         })}
       </div>
 
-      <JsonLdGraph items={[faqSchema(faqs)]} />
+      {shouldEmitFaq && faqs.length > 0 ? <JsonLdGraph items={[faqSchema(faqs)]} /> : null}
     </div>
   );
 }
@@ -327,7 +411,13 @@ function NotificationRenderer({ block }: { block: NotificationBlock }) {
 }
 
 /** 5. CMS Template: Fee Structure Section (college.fee-structure) */
-function FeeStructureRenderer({ block }: { block: FeeStructureBlock }) {
+function FeeStructureRenderer({
+  block,
+  feeTable,
+}: {
+  block: FeeStructureBlock;
+  feeTable?: SectionFeeTableContext | null;
+}) {
   return (
     <section className="space-y-4">
       {block.name ? (
@@ -336,8 +426,28 @@ function FeeStructureRenderer({ block }: { block: FeeStructureBlock }) {
         </h3>
       ) : null}
       {block.description ? <RichText content={block.description} /> : null}
+      {block.show_program_table && feeTable && feeTable.programs.length > 0 ? (
+        <UniversityFeeTable
+          programs={feeTable.programs}
+          universityName={feeTable.universityName}
+          universitySlug={feeTable.universitySlug}
+          universityModes={feeTable.universityModes}
+          embedded
+        />
+      ) : null}
     </section>
   );
+}
+
+function safeFeaturedLink(raw: string | null | undefined) {
+  const trimmed = raw?.trim();
+  if (!trimmed || /^(?:javascript|data|vbscript):/i.test(trimmed)) return null;
+  const resolved = resolveLink(trimmed);
+  if (!resolved) return null;
+  if (resolved.external && /^https?:/i.test(resolved.href) && !isPermittedSourceLink(resolved.href)) {
+    return null;
+  }
+  return resolved;
 }
 
 /** 6. CMS Template: Featured Cards Grid (college.featured) */
@@ -356,6 +466,7 @@ function FeaturedRenderer({ block }: { block: FeaturedBlock }) {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card) => {
             const theme = getCardTheme(card.name || '');
+            const link = safeFeaturedLink(card.link);
 
             return (
               <div
@@ -384,18 +495,138 @@ function FeaturedRenderer({ block }: { block: FeaturedBlock }) {
                     </p>
                   ) : null}
                 </div>
-                {card.link ? (
-                  <Link
-                    href={card.link}
-                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-brand-800 hover:text-brand-950 hover:underline"
-                  >
-                    <span>Learn more</span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
+                {link ? (
+                  link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-brand-800 hover:text-brand-950 hover:underline"
+                    >
+                      <span>Learn more</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-brand-800 hover:text-brand-950 hover:underline"
+                    >
+                      <span>Learn more</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )
                 ) : null}
               </div>
             );
           })}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** 7. CMS Template: Title & Description Block (common.title-description) */
+function TitleDescriptionRenderer({ block }: { block: TitleDescriptionBlock }) {
+  if (!block.name && !block.description) return null;
+
+  return (
+    <section className="space-y-2.5">
+      {block.name ? (
+        <h3 className="font-display text-base sm:text-lg font-bold text-ink-900 border-l-4 border-brand-700 pl-3">
+          {block.name}
+        </h3>
+      ) : null}
+      {block.description ? (
+        <p className="text-base leading-relaxed text-ink-800/90 whitespace-pre-line">
+          {block.description}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** 8. CMS Template: Campus Images Gallery (college.images) */
+function ImagesRenderer({ block }: { block: ImagesBlock }) {
+  const images = (block.images ?? [])
+    .map((item, idx) => {
+      const resolved = resolveImage(item.desktop_image ?? item.mobile_image, `Campus image ${idx + 1}`);
+      return resolved ? { key: item.id ?? idx, ...resolved } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  if (images.length === 0) return null;
+
+  return (
+    <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {images.map((img) => (
+        <div
+          key={img.key}
+          className="overflow-hidden rounded-2xl border border-ink-200/90 bg-white shadow-xs"
+        >
+          <Image
+            src={img.src}
+            alt={img.alt}
+            width={img.width ?? 800}
+            height={img.height ?? 500}
+            sizes="(min-width: 1024px) 24rem, (min-width: 640px) 45vw, 100vw"
+            className="h-52 w-full object-cover"
+          />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** 9. CMS Template: Campus Tour Video & Map (college.campus-tour) */
+function CampusTourRenderer({ block }: { block: CampusTourBlock }) {
+  const videoSrc = safeVideoEmbedUrl(block.video?.embedded_video_link);
+  const mapSrc = safeMapEmbedUrl(block.googlemap?.link);
+  if (!videoSrc && !mapSrc) return null;
+
+  return (
+    <section className="space-y-6">
+      {videoSrc ? (
+        <div className="space-y-3">
+          {block.video?.name ? (
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink-900 border-l-4 border-brand-700 pl-3">
+              {block.video.name}
+            </h3>
+          ) : null}
+          <div className="aspect-video w-full overflow-hidden rounded-2xl border border-ink-200/90 bg-ink-900">
+            <iframe
+              src={videoSrc}
+              title={block.video?.name ?? 'Campus tour video'}
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture"
+              allowFullScreen
+              className="size-full border-0"
+            />
+          </div>
+          {block.video?.description ? (
+            <p className="text-sm text-ink-600">{block.video.description}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {mapSrc ? (
+        <div className="space-y-3">
+          {block.googlemap?.name ? (
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink-900 border-l-4 border-brand-700 pl-3">
+              {block.googlemap.name}
+            </h3>
+          ) : null}
+          <div className="aspect-16/9 w-full overflow-hidden rounded-2xl border border-ink-200/90">
+            <iframe
+              src={mapSrc}
+              title={block.googlemap?.name ?? 'Campus map'}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="size-full border-0"
+            />
+          </div>
+          {block.googlemap?.description ? (
+            <p className="text-sm text-ink-600">{block.googlemap.description}</p>
+          ) : null}
         </div>
       ) : null}
     </section>
