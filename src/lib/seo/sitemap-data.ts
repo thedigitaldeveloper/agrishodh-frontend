@@ -103,7 +103,6 @@ const STATIC_ROUTES: SitemapUrl[] = [
   { loc: abs('/exams'), changeFrequency: 'daily', priority: 0.8 },
   { loc: abs('/scholarships'), changeFrequency: 'weekly', priority: 0.8 },
   { loc: abs('/qna'), changeFrequency: 'daily', priority: 0.7 },
-  { loc: abs('/mentors'), changeFrequency: 'monthly', priority: 0.6 },
   { loc: abs('/articles'), changeFrequency: 'daily', priority: 0.7 },
   { loc: abs('/news'), changeFrequency: 'daily', priority: 0.7 },
   { loc: abs('/blogs'), changeFrequency: 'weekly', priority: 0.6 },
@@ -240,11 +239,6 @@ export async function buildSegment(segment: SitemapSegment): Promise<SitemapUrl[
     case 'qna': {
       const entries = await getQuestionEntries();
       return entryUrls(entries, '/qna', 0.65, 'weekly');
-    }
-
-    case 'mentors': {
-      const entries = await fetchAllSlugEntries('/mentor-profiles', 'mentor-profile');
-      return entryUrls(entries, '/mentors', 0.6, 'monthly');
     }
 
     case 'pages': {

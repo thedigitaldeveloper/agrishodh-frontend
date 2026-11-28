@@ -12,21 +12,32 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-import { CONTROL, FormMessage, TextAreaField, TextField } from '@/components/forms/field';
+import { FormMessage, SelectField, TextAreaField, TextField } from '@/components/forms/field';
 import { Button } from '@/components/ui/button';
 import { submitAnswer, submitQuestion } from '@/lib/actions';
 import { cn } from '@/lib/cn';
 import { IDLE, type FormState } from '@/lib/form-state';
 
-function SubmitButton({ label, icon: Icon = Send }: { label: string; icon?: typeof Send }) {
+function SubmitButton({
+  label,
+  icon: Icon = Send,
+  fullWidth = false,
+}: {
+  label: string;
+  icon?: typeof Send;
+  fullWidth?: boolean;
+}) {
   const { pending } = useFormStatus();
   return (
     <Button
       type="submit"
-      variant="accent"
+      variant="primary"
       size="md"
       disabled={pending}
-      className="w-full rounded-xl px-6 py-3 font-bold shadow-md transition-all duration-200 sm:w-auto"
+      className={cn(
+        'rounded-xl bg-[#124B3B] px-5 py-3 font-bold text-white shadow-sm transition-all duration-200 hover:bg-[#0E3C2F]',
+        fullWidth ? 'w-full' : 'w-full sm:w-auto'
+      )}
     >
       {pending ? (
         <span className="flex items-center gap-2">
@@ -39,7 +50,7 @@ function SubmitButton({ label, icon: Icon = Send }: { label: string; icon?: type
       ) : (
         <span className="flex items-center gap-2">
           <span>{label}</span>
-          <Icon className="size-4" />
+          <Icon className="size-4" aria-hidden="true" />
         </span>
       )}
     </Button>
@@ -73,36 +84,41 @@ function AskQuestionFormInner({
         ref={successRef}
         tabIndex={-1}
         role="status"
-        className="rounded-2xl border border-success-500/30 bg-success-50/50 p-6 text-center sm:p-8"
+        className="rounded-2xl border border-[#D6E2DB] bg-[#E9F2EC]/60 p-6 text-center"
       >
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-success-50 text-success-700 shadow-inner">
-          <CheckCircle2 className="size-7" />
+        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#DCE9BB] text-[#124B3B] shadow-2xs">
+          <CheckCircle2 className="size-6" />
         </div>
-        <h3 className="mt-4 font-display text-lg font-bold text-ink-950">
+        <h3 className="mt-3.5 font-sans text-base font-bold text-[#183A31]">
           Question Submitted for Moderation
         </h3>
-        <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-ink-700 sm:text-sm">
+        <p className="mx-auto mt-1.5 text-xs leading-relaxed text-[#4F655E]">
           {state.message}
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" variant="outline" size="md" onClick={onAskAnother}>
+        <div className="mt-5 flex flex-col gap-2">
+          <Button type="button" variant="outline" size="md" onClick={onAskAnother} className="w-full">
             Ask another question
           </Button>
           <Link
             href="/qna"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-800 px-5 py-2.5 text-xs font-bold text-white shadow transition-colors hover:bg-brand-900"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#124B3B] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#0E3C2F]"
           >
             <span>Explore Community Questions</span>
-            <ArrowRight className="size-3.5" />
+            <ArrowRight className="size-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
     );
   }
 
+  const streamOptions = [
+    { value: '', label: 'General Agriculture & Allied' },
+    ...streams.map((item) => ({ value: item.slug, label: item.name })),
+  ];
+
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form action={formAction} className="space-y-4" noValidate>
       <div className="sr-only" aria-hidden="true">
         <label htmlFor="ask-website">Website</label>
         <input
@@ -117,40 +133,24 @@ function AskQuestionFormInner({
 
       <FormMessage status={state.status} message={state.message} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {streams.length > 0 ? (
-          <div>
-            <label htmlFor="stream-select" className="block text-sm font-semibold text-ink-800">
-              Discipline / Stream
-            </label>
-            <div className="mt-1.5">
-              <select
-                id="stream-select"
-                name="stream"
-                value={stream}
-                onChange={(event) => setStream(event.target.value)}
-                className={cn(CONTROL, 'text-xs sm:text-sm')}
-              >
-                <option value="">General Agriculture &amp; Allied Admissions</option>
-                {streams.map((s) => (
-                  <option key={s.slug} value={s.slug}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        ) : null}
-
-        <TextField
-          name="author_name"
-          label="Your Name / Nickname"
-          value={authorName}
-          onChange={(event) => setAuthorName(event.target.value)}
-          maxLength={120}
-          placeholder="e.g. Vikram Verma"
+      {streams.length > 0 ? (
+        <SelectField
+          name="stream"
+          label="Discipline / Stream"
+          value={stream}
+          onChange={(event) => setStream(event.target.value)}
+          options={streamOptions}
         />
-      </div>
+      ) : null}
+
+      <TextField
+        name="author_name"
+        label="Your Name / Nickname"
+        value={authorName}
+        onChange={(event) => setAuthorName(event.target.value)}
+        maxLength={120}
+        placeholder="e.g. Vikram Verma"
+      />
 
       <TextField
         name="title"
@@ -160,7 +160,7 @@ function AskQuestionFormInner({
         onChange={(event) => setTitle(event.target.value)}
         maxLength={200}
         invalid={state.invalid?.includes('title')}
-        placeholder="e.g. How do I verify ICAR NAEAB accreditation for a private B.Sc. Agriculture college?"
+        placeholder="e.g. How do I verify ICAR accreditation for B.Sc. Agriculture?"
         hint="Be concise and specific so advisors and peers can respond clearly."
       />
 
@@ -170,43 +170,40 @@ function AskQuestionFormInner({
         value={body}
         onChange={(event) => setBody(event.target.value)}
         maxLength={4000}
-        rows={4}
-        placeholder="Mention your academic background, target universities, or career goals so our advisors can give a tailored response."
+        rows={3}
+        placeholder="Mention your academic background, target universities, or entrance exam details."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          name="author_email"
-          label="Email Address (Optional)"
-          type="email"
-          autoComplete="email"
-          value={authorEmail}
-          onChange={(event) => setAuthorEmail(event.target.value)}
-          maxLength={160}
-          invalid={state.invalid?.includes('author_email')}
-          hint="Optional — kept confidential and never shown publicly."
-        />
-        <div className="flex items-center pt-2">
-          <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-3 text-2xs leading-relaxed text-ink-600">
-            <span className="mb-1 flex items-center gap-1.5 font-bold text-ink-800">
-              <ShieldCheck className="size-3.5 text-brand-700" />
-              Privacy Protected
-            </span>
-            Your email is kept confidential and never displayed publicly on the forum.
-          </div>
-        </div>
-      </div>
+      <TextField
+        name="author_email"
+        label="Email Address (Optional)"
+        type="email"
+        autoComplete="email"
+        value={authorEmail}
+        onChange={(event) => setAuthorEmail(event.target.value)}
+        maxLength={160}
+        invalid={state.invalid?.includes('author_email')}
+        placeholder="you@example.com"
+        hint="Kept confidential and never displayed publicly."
+      />
 
-      {/* Moderation Transparency Notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50/70 p-3.5 text-2xs leading-relaxed text-brand-900">
-        <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-700" />
-        <p>
-          <strong>Moderation Review:</strong> Submitted questions are reviewed before publishing to prevent spam and keep discussions clear and helpful.
+      <div className="space-y-2 rounded-xl border border-[#D6E2DB] bg-[#E9F2EC]/65 p-3 text-[11px] leading-relaxed text-[#4F655E]">
+        <p className="flex items-start gap-2">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[#124B3B]" aria-hidden="true" />
+          <span>
+            <strong className="text-[#183A31]">Privacy Protected:</strong> Your email stays private and is only used if an advisor needs to follow up.
+          </span>
+        </p>
+        <p className="flex items-start gap-2">
+          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[#124B3B]" aria-hidden="true" />
+          <span>
+            <strong className="text-[#183A31]">Moderation Review:</strong> Questions are verified before publishing to keep discussions accurate.
+          </span>
         </p>
       </div>
 
-      <div className="flex items-center justify-between pt-2">
-        <SubmitButton label="Submit Question for Review" icon={MessageSquarePlus} />
+      <div className="pt-1">
+        <SubmitButton label="Submit Question for Review" icon={MessageSquarePlus} fullWidth />
       </div>
     </form>
   );
@@ -247,15 +244,15 @@ export function AnswerForm({ questionSlug }: { questionSlug: string }) {
         ref={successRef}
         tabIndex={-1}
         role="status"
-        className="rounded-2xl border border-success-500/30 bg-success-50/50 p-6 text-center"
+        className="rounded-2xl border border-[#D6E2DB] bg-[#E9F2EC]/60 p-6 text-center"
       >
-        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-success-50 text-success-700 shadow-inner">
+        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#DCE9BB] text-[#124B3B] shadow-2xs">
           <CheckCircle2 className="size-6" />
         </div>
-        <h3 className="mt-3 font-display text-base font-bold text-ink-950">
+        <h3 className="mt-3 font-sans text-base font-bold text-[#183A31]">
           Thank you! Answer Submitted for Moderation.
         </h3>
-        <p className="mt-1.5 text-xs text-ink-700">
+        <p className="mt-1.5 text-xs text-[#4F655E]">
           {state.message} Once reviewed by our editorial panel, it will be published to this thread.
         </p>
       </div>

@@ -136,6 +136,10 @@ function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function isRemovedNavHref(href: string): boolean {
+  return /^\/mentors(?:[/?#]|$)/i.test(href) || /:\/\/[^/]+\/mentors(?:[/?#]|$)/i.test(href);
+}
+
 function parseStringList(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((item) => {
@@ -159,7 +163,7 @@ function parseLinkList(raw: unknown): SiteFooterLinkItem[] {
     const rec = item as Record<string, unknown>;
     const label = str(rec.label);
     const href = str(rec.href);
-    return label && href ? [{ label, href }] : [];
+    return label && href && !isRemovedNavHref(href) ? [{ label, href }] : [];
   });
 }
 
@@ -170,7 +174,7 @@ function parseHeaderNav(raw: unknown): SiteHeaderNavItem[] {
     const rec = item as Record<string, unknown>;
     const label = str(rec.label);
     const href = str(rec.href);
-    if (!label || !href) return [];
+    if (!label || !href || isRemovedNavHref(href)) return [];
     const subItems = parseLinkList(rec.items);
     return [subItems.length > 0 ? { label, href, items: subItems } : { label, href }];
   });
@@ -192,7 +196,7 @@ function parseResourceLink(raw: unknown): SiteFooterResourceLink | null {
   const rec = raw as Record<string, unknown>;
   const label = str(rec.label);
   const href = str(rec.href);
-  return label && href ? { label, href } : null;
+  return label && href && !isRemovedNavHref(href) ? { label, href } : null;
 }
 
 /**

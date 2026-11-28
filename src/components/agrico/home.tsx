@@ -19,6 +19,7 @@ import {
   ArrowRight,
   BookOpen,
   Building2,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -58,6 +59,12 @@ import type {
   ProgrammeTopicItem,
   StudyLevel,
 } from './home-data';
+import {
+  HomeCommunitySplit,
+  HomeCompareTray,
+  HomeExamsHub,
+  HomeScholarshipsSpotlight,
+} from './home-platform-sections';
 import { GuideArt } from './guide-art';
 import { AcademicArt } from './academic-art';
 
@@ -153,6 +160,30 @@ function formatProgramFee(fee: number | null | undefined): string | null {
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(fee);
+}
+
+function formatPostDate(iso?: string | null): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    const trimmed = iso.trim();
+    return trimmed || null;
+  }
+  return parsed.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function ownershipBucket(raw?: string | null): string | null {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  if (/central/i.test(value)) return 'Central';
+  if (/deemed/i.test(value)) return 'Deemed';
+  if (/state|public|government/i.test(value)) return 'State Public';
+  if (/private/i.test(value)) return 'Private';
+  return value;
 }
 
 function normalizeProgram(raw: AgricultureProgramme, index: number): AgricultureProgramme {
@@ -282,7 +313,19 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   const rawPrograms = dynData?.programs;
   const rawCatalogue = dynData?.catalogue;
   const rawUniversities = dynData?.universities;
+  const rawAllUniversities = dynData?.allUniversities;
   const rawUniversityOptions = dynData?.universityOptions;
+  const rawStateDirectories = dynData?.stateDirectories;
+  const rawExams = dynData?.exams;
+  const rawScholarships = dynData?.scholarships;
+  const stateDirectories = useMemo(() => rawStateDirectories ?? [], [rawStateDirectories]);
+  const exams = useMemo(() => rawExams ?? [], [rawExams]);
+  const totalExamCount = dynData?.totalExamCount ?? exams.length;
+  const scholarships = useMemo(() => rawScholarships ?? [], [rawScholarships]);
+  const totalScholarshipCount = dynData?.totalScholarshipCount ?? scholarships.length;
+  const questions = dynData?.questions ?? [];
+  const totalQuestionCount = dynData?.totalQuestionCount ?? questions.length;
+  const testimonials = dynData?.testimonials ?? [];
   const rawSlides = dynData?.slides;
   const rawNews = dynData?.news;
   const rawArticles = dynData?.articles;
@@ -347,6 +390,11 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   const [activeId, setActiveId] = useState<string>(initialCourse?.id || '');
   const [query, setQuery] = useState(initialQuery);
   const [submittedQuery, setSubmittedQuery] = useState(initialQuery);
+  const [heroSearchOpen, setHeroSearchOpen] = useState(false);
+  const [uniQuery, setUniQuery] = useState('');
+  const [uniState, setUniState] = useState('All');
+  const [uniOwnership, setUniOwnership] = useState('All');
+  const [showAllCampuses, setShowAllCampuses] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [selectedUniversities, setSelectedUniversities] = useState<string[]>([]);
   const [interest, setInterest] = useState('');
@@ -354,6 +402,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   const [dialog, setDialog] = useState<DialogContent | null>(null);
   const [previousDialog, setPreviousDialog] = useState<DialogContent | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const heroSearchRef = useRef<HTMLFormElement>(null);
 
   const activeLevel = levels.includes(level) ? level : levels[0] || level;
   const visibleCourses = useMemo(() => {
@@ -388,7 +437,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
     const list = rawUniversities ?? [];
     return list.map(u => {
       const parts = u.location ? u.location.split(',').map(s => s.trim()) : [];
-      const state = parts.length > 1 ? parts[parts.length - 1] : parts[0] || '';
+      const state = (u.state || '').trim() || (parts.length > 1 ? parts[parts.length - 1] : parts[0] || '');
       const mark = (u.shortMark || u.short_mark)?.trim() || getUniversityInitials(u.name);
       return {
         id: u.slug,
@@ -414,33 +463,125 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
     });
   }, [rawUniversities]);
 
+  const allDirectoryUniversities = useMemo<OfficialUniversityItem[]>(() => {
+    const list = rawAllUniversities && rawAllUniversities.length > 0 ? rawAllUniversities : null;
+    if (!list) return officialUniversities;
+    return list.map(u => {
+      const parts = u.location ? u.location.split(',').map(s => s.trim()) : [];
+      const state = (u.state || '').trim() || (parts.length > 1 ? parts[parts.length - 1] : parts[0] || '');
+      const mark = (u.shortMark || u.short_mark)?.trim() || getUniversityInitials(u.name);
+      return {
+        id: u.slug,
+        mark,
+        name: u.name,
+        state,
+        location: u.location || state,
+        source: '/university/' + u.slug,
+        href: '/university/' + u.slug,
+        external: false,
+        match: [normalise(u.name), normalise(mark), normalise(state)].filter(Boolean),
+        logo: u.cardLogo || u.logo,
+        cardLogo: u.cardLogo || u.logo,
+        image: u.image,
+        degrees: u.degrees,
+        ownership: u.ownership,
+        approvals: u.approvals,
+        rankings: u.rankings,
+        establishedYear: u.establishedYear,
+        rating: u.rating,
+        programmeCount: u.programmeCount,
+      };
+    });
+  }, [rawAllUniversities, officialUniversities]);
+
   const allUniversityOptions = useMemo<OfficialUniversityItem[]>(() => {
-    const opts = rawUniversityOptions ?? [];
-    if (opts.length > 0) {
-      const featuredMap = new Map(officialUniversities.map(u => [u.id, u]));
-      return opts.map(u => {
-        const featured = featuredMap.get(u.slug);
-        if (featured) return featured;
-        const mark = getUniversityInitials(u.name);
-        return {
-          id: u.slug,
-          mark,
-          name: u.name,
-          state: '',
-          location: '',
-          source: '/university/' + u.slug,
-          href: '/university/' + u.slug,
-          external: false,
-          match: [normalise(u.name), normalise(mark)],
-        };
-      });
+    if (allDirectoryUniversities.length > 0) {
+      const fullMap = new Map(allDirectoryUniversities.map(u => [u.id, u]));
+      const opts = rawUniversityOptions ?? [];
+      if (opts.length === 0) return allDirectoryUniversities;
+      const merged = [...allDirectoryUniversities];
+      for (const u of opts) {
+        if (!fullMap.has(u.slug)) {
+          const mark = getUniversityInitials(u.name);
+          merged.push({
+            id: u.slug,
+            mark,
+            name: u.name,
+            state: '',
+            location: '',
+            source: '/university/' + u.slug,
+            href: '/university/' + u.slug,
+            external: false,
+            match: [normalise(u.name), normalise(mark)],
+          });
+        }
+      }
+      return merged;
     }
     return officialUniversities;
-  }, [rawUniversityOptions, officialUniversities]);
+  }, [rawUniversityOptions, allDirectoryUniversities, officialUniversities]);
 
   const totalUniversityCount =
     dynData?.totalUniversityCount ??
-    (rawUniversityOptions?.length || officialUniversities.length);
+    (rawUniversityOptions?.length || allDirectoryUniversities.length);
+
+  const availableStates = useMemo(() => {
+    const set = new Set<string>();
+    for (const u of allDirectoryUniversities) {
+      if (u.state?.trim()) set.add(u.state.trim());
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [allDirectoryUniversities]);
+
+  const availableOwnerships = useMemo(() => {
+    const order = ['State Public', 'Central', 'Private', 'Deemed'];
+    const present = new Set<string>();
+    for (const u of allDirectoryUniversities) {
+      const bucket = ownershipBucket(u.ownership);
+      if (bucket) present.add(bucket);
+    }
+    return ['All', ...order.filter(item => present.has(item))];
+  }, [allDirectoryUniversities]);
+
+  const filteredUniversities = useMemo(() => {
+    const q = normalise(uniQuery);
+    return allDirectoryUniversities.filter(u => {
+      if (uniState !== 'All' && u.state.trim().toLowerCase() !== uniState.toLowerCase()) {
+        return false;
+      }
+      if (uniOwnership !== 'All' && ownershipBucket(u.ownership) !== uniOwnership) {
+        return false;
+      }
+      if (q) {
+        const haystack = normalise(
+          [
+            u.name,
+            u.mark,
+            u.location,
+            u.state,
+            u.ownership || '',
+            ...(u.approvals ?? []),
+            ...(u.degrees ?? []),
+          ].join(' ')
+        );
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allDirectoryUniversities, uniQuery, uniState, uniOwnership]);
+
+  const visibleUniversities = useMemo(
+    () => (showAllCampuses ? filteredUniversities : filteredUniversities.slice(0, 6)),
+    [filteredUniversities, showAllCampuses]
+  );
+
+  const compareTrayUniversities = useMemo(() => {
+    const byId = new Map(allDirectoryUniversities.map(u => [u.id, u]));
+    return selectedUniversities
+      .map(id => byId.get(id))
+      .filter((u): u is OfficialUniversityItem => Boolean(u))
+      .map(u => ({ id: u.id, name: u.name, mark: u.mark }));
+  }, [allDirectoryUniversities, selectedUniversities]);
 
   const [leftCourse, rightCourse] = selectedCourses;
 
@@ -598,6 +739,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
 
   const findProgrammes = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setHeroSearchOpen(false);
     setSubmittedQuery(query.trim());
     if (!query.trim()) {
       if (active) chooseCourse(active.id, true);
@@ -615,8 +757,33 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
     const university = allUniversityOptions.find(item =>
       normalise(`${item.name} ${item.mark} ${item.state}`).includes(text)
     );
-    scrollToSection(university ? 'universities' : 'programmes');
+    if (university) {
+      scrollToSection('universities');
+      return;
+    }
+    const examMatch = exams.find(item =>
+      normalise(`${item.name} ${item.full_name || ''} ${item.conducting_body || ''}`).includes(text)
+    );
+    if (examMatch) {
+      scrollToSection('exams');
+      return;
+    }
+    const scholarshipMatch = scholarships.find(item =>
+      normalise(`${item.name} ${item.provider || ''} ${item.state || ''}`).includes(text)
+    );
+    scrollToSection(scholarshipMatch ? 'scholarships' : 'programmes');
   };
+
+  useEffect(() => {
+    if (!heroSearchOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (heroSearchRef.current && !heroSearchRef.current.contains(event.target as Node)) {
+        setHeroSearchOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [heroSearchOpen]);
 
   const toggleComparison = (id: string) => {
     if (compareIds.includes(id)) {
@@ -640,9 +807,44 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
   };
 
   const toggleUniversity = (id: string) =>
-    setSelectedUniversities(current =>
-      current.includes(id) ? current.filter(value => value !== id) : [...current, id]
+    setSelectedUniversities(current => {
+      if (current.includes(id)) return current.filter(value => value !== id);
+      if (current.length >= 3) {
+        setAnnouncement('You can compare up to 3 universities at once. Remove one to add another.');
+        return current;
+      }
+      return [...current, id];
+    });
+
+  const liveSearchMatches = useMemo(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return null;
+    const text = normalise(trimmed);
+    if (!text) return null;
+    const matchedCourses = programs.filter(course =>
+      normalise(`${course.name} ${course.shortName} ${course.navName} ${course.subjects} ${course.focus}`).includes(text)
     );
+    const matchedUniversities = allUniversityOptions.filter(university =>
+      normalise(`${university.name} ${university.mark} ${university.state} ${university.location}`).includes(text)
+    );
+    const matchedExams = exams.filter(exam =>
+      normalise(`${exam.name} ${exam.full_name || ''} ${exam.conducting_body || ''}`).includes(text)
+    );
+    const matchedScholarships = scholarships.filter(item =>
+      normalise(`${item.name} ${item.provider || ''} ${item.state || ''} ${item.summary || ''}`).includes(text)
+    );
+    return {
+      courses: matchedCourses,
+      universities: matchedUniversities,
+      exams: matchedExams,
+      scholarships: matchedScholarships,
+      total:
+        matchedCourses.length +
+        matchedUniversities.length +
+        matchedExams.length +
+        matchedScholarships.length,
+    };
+  }, [query, programs, allUniversityOptions, exams, scholarships]);
 
   const searchMatches = useMemo(() => {
     if (!submittedQuery) return null;
@@ -654,14 +856,21 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       universities: allUniversityOptions.filter(university =>
         normalise(`${university.name} ${university.mark} ${university.state}`).includes(text)
       ),
+      exams: exams.filter(exam =>
+        normalise(`${exam.name} ${exam.full_name || ''} ${exam.conducting_body || ''}`).includes(text)
+      ),
+      scholarships: scholarships.filter(item =>
+        normalise(`${item.name} ${item.provider || ''} ${item.state || ''}`).includes(text)
+      ),
     };
-  }, [submittedQuery, programs, allUniversityOptions]);
+  }, [submittedQuery, programs, allUniversityOptions, exams, scholarships]);
 
   const displayUpdates = useMemo(() => {
     const cmsPosts = [...(rawNews ?? []), ...(rawArticles ?? []), ...(rawBlogs ?? [])];
     return cmsPosts.slice(0, 9).map(item => ({
       title: item.title,
       category: item.category || '',
+      date: formatPostDate(item.date),
       text: item.summary || '',
       image: item.image || null,
       alt: item.imageAlt || item.title,
@@ -809,20 +1018,109 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
             )}
             {home?.heroDescription && <p className="ag-hero__description">{home.heroDescription}</p>}
 
-            <form onSubmit={findProgrammes} className="ag-finder" role="search">
+            <form
+              ref={heroSearchRef}
+              onSubmit={findProgrammes}
+              className="ag-finder"
+              role="search"
+              onKeyDown={event => {
+                if (event.key === 'Escape') setHeroSearchOpen(false);
+              }}
+            >
               <div className="ag-finder__control">
                 <Search size={20} aria-hidden="true" className="ag-finder__icon" />
                 <input
-                  aria-label="Search programmes, universities or interests"
+                  aria-label="Search programmes, universities, exams or scholarships"
                   placeholder={home?.heroSearchPlaceholder || 'Search programmes, universities…'}
                   value={query}
-                  onChange={event => setQuery(event.target.value)}
+                  onFocus={() => setHeroSearchOpen(true)}
+                  onChange={event => {
+                    setQuery(event.target.value);
+                    setHeroSearchOpen(true);
+                  }}
                   maxLength={120}
                 />
                 <button className="ag-button" type="submit">
                   {home?.heroCtaLabel || 'Find programmes'} <ArrowRight size={16} />
                 </button>
               </div>
+
+              {heroSearchOpen && liveSearchMatches && (
+                <div className="ag-finder-dropdown" role="region" aria-label="Live search suggestions">
+                  {liveSearchMatches.total === 0 ? (
+                    <div className="ag-finder-dropdown__empty">
+                      No exact matches for <strong>“{query.trim()}”</strong>. Press Enter to search all programmes.
+                    </div>
+                  ) : (
+                    <>
+                      {liveSearchMatches.courses.length > 0 && (
+                        <div className="ag-finder-group">
+                          <span className="ag-finder-group__title">Programmes</span>
+                          {liveSearchMatches.courses.slice(0, 4).map(course => (
+                            <Link
+                              key={course.id}
+                              href={`/${course.slug}`}
+                              className="ag-finder-item"
+                              onClick={() => setHeroSearchOpen(false)}
+                            >
+                              <span>{course.name}</span>
+                              <small>{[course.level, course.duration].filter(Boolean).join(' · ')}</small>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {liveSearchMatches.universities.length > 0 && (
+                        <div className="ag-finder-group">
+                          <span className="ag-finder-group__title">Universities &amp; Campuses</span>
+                          {liveSearchMatches.universities.slice(0, 4).map(u => (
+                            <Link
+                              key={u.id}
+                              href={u.href}
+                              className="ag-finder-item"
+                              onClick={() => setHeroSearchOpen(false)}
+                            >
+                              <span>{u.name}</span>
+                              <small>{u.location || u.state || 'Campus profile'}</small>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {liveSearchMatches.exams.length > 0 && (
+                        <div className="ag-finder-group">
+                          <span className="ag-finder-group__title">Entrance Exams</span>
+                          {liveSearchMatches.exams.slice(0, 3).map(exam => (
+                            <Link
+                              key={exam.documentId || exam.slug}
+                              href={`/exams/${exam.slug}`}
+                              className="ag-finder-item"
+                              onClick={() => setHeroSearchOpen(false)}
+                            >
+                              <span>{exam.name}</span>
+                              <small>{[exam.exam_level, exam.exam_mode].filter(Boolean).join(' · ') || 'Exam details'}</small>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {liveSearchMatches.scholarships.length > 0 && (
+                        <div className="ag-finder-group">
+                          <span className="ag-finder-group__title">Scholarships</span>
+                          {liveSearchMatches.scholarships.slice(0, 3).map(item => (
+                            <Link
+                              key={item.documentId || item.slug}
+                              href={`/scholarship/${item.slug}`}
+                              className="ag-finder-item"
+                              onClick={() => setHeroSearchOpen(false)}
+                            >
+                              <span>{item.name}</span>
+                              <small>{item.benefit_amount || item.state || 'Scholarship'}</small>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </form>
 
             {popularSearches.length > 0 && (
@@ -856,6 +1154,26 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                 )}
               </div>
             )}
+
+            {(() => {
+              const proofItems = [
+                programs.length > 0 ? `${programs.length} Verified Programmes` : null,
+                totalUniversityCount > 0 ? `${totalUniversityCount} Agriculture Campuses` : null,
+                totalExamCount > 0 ? `${totalExamCount} Entrance Exams` : null,
+                totalScholarshipCount > 0 ? `${totalScholarshipCount} Scholarships` : null,
+              ].filter((item): item is string => Boolean(item));
+              if (proofItems.length === 0) return null;
+              return (
+                <div className="ag-hero__proof" aria-label="Platform directory counts">
+                  {proofItems.map((item, idx) => (
+                    <Fragment key={item}>
+                      {idx > 0 && <span className="ag-hero__proof-dot" aria-hidden="true">·</span>}
+                      <span>{item}</span>
+                    </Fragment>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
           {heroSlides.length > 0 && currentSlide && (
@@ -901,29 +1219,36 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     {currentSlide.tag && (
                       <span className="ag-hero__slide-tag">{currentSlide.tag}</span>
                     )}
-                    {currentSlide.heading && (
-                      currentSlide.href ? (
+                    {(() => {
+                      const normalizedHero = normalise(home?.heroHeading || '');
+                      const rawHeading = currentSlide.heading || '';
+                      const isDuplicateHeading = Boolean(
+                        normalizedHero && rawHeading && normalise(rawHeading) === normalizedHero
+                      );
+                      const slideHeadline = isDuplicateHeading
+                        ? (currentSlide.eyebrow || currentSlide.tag || 'Campus Research & Labs')
+                        : rawHeading.replace(/\n/g, ' ');
+                      if (!slideHeadline) return null;
+                      return currentSlide.href ? (
                         currentSlide.href.startsWith('#') ? (
                           <a
                             href={currentSlide.href}
                             className="ag-hero__slide-headline hover:underline"
                           >
-                            {currentSlide.heading.replace(/\n/g, ' ')}
+                            {slideHeadline}
                           </a>
                         ) : (
                           <Link
                             href={currentSlide.href}
                             className="ag-hero__slide-headline hover:underline"
                           >
-                            {currentSlide.heading.replace(/\n/g, ' ')}
+                            {slideHeadline}
                           </Link>
                         )
                       ) : (
-                        <div className="ag-hero__slide-headline">
-                          {currentSlide.heading.replace(/\n/g, ' ')}
-                        </div>
-                      )
-                    )}
+                        <div className="ag-hero__slide-headline">{slideHeadline}</div>
+                      );
+                    })()}
                   </div>
 
                   {heroSlides.length > 1 && (
@@ -1035,7 +1360,10 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
             {searchMatches && (
               <div className="ag-search-results" role="status">
                 <span>
-                  {searchMatches.courses.length + searchMatches.universities.length ? (
+                  {searchMatches.courses.length +
+                  searchMatches.universities.length +
+                  searchMatches.exams.length +
+                  searchMatches.scholarships.length ? (
                     <>
                       Results for <strong>“{submittedQuery}”</strong>
                     </>
@@ -1052,11 +1380,23 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                       <ArrowDown size={13} />
                     </button>
                   ))}
-                  {searchMatches.universities.map(university => (
-                    <a key={university.id} href="#universities">
+                  {searchMatches.universities.slice(0, 4).map(university => (
+                    <Link key={university.id} href={university.href}>
                       {university.mark}
-                      <ArrowDown size={13} />
-                    </a>
+                      <ArrowRight size={13} />
+                    </Link>
+                  ))}
+                  {searchMatches.exams.slice(0, 3).map(exam => (
+                    <Link key={exam.documentId || exam.slug} href={`/exams/${exam.slug}`}>
+                      {exam.name}
+                      <ArrowRight size={13} />
+                    </Link>
+                  ))}
+                  {searchMatches.scholarships.slice(0, 3).map(item => (
+                    <Link key={item.documentId || item.slug} href={`/scholarship/${item.slug}`}>
+                      {item.name}
+                      <ArrowRight size={13} />
+                    </Link>
                   ))}
                   <button
                     type="button"
@@ -1074,18 +1414,24 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
 
             <div className="ag-programme-explorer">
               <div className="ag-degree-index" aria-label="Select a degree programme">
-                {visibleCourses.map(course => (
-                  <button
-                    type="button"
-                    key={course.id}
-                    className={active.id === course.id ? 'is-active' : ''}
-                    aria-pressed={active.id === course.id}
-                    onClick={() => chooseCourse(course.id)}
-                  >
-                    <span className="min-w-0 break-words">{course.navName}</span>
-                    <ChevronRight size={18} />
-                  </button>
-                ))}
+                <div className="ag-degree-index__list">
+                  {visibleCourses.map(course => (
+                    <button
+                      type="button"
+                      key={course.id}
+                      className={active.id === course.id ? 'is-active' : ''}
+                      aria-pressed={active.id === course.id}
+                      onClick={() => chooseCourse(course.id)}
+                    >
+                      <span className="min-w-0 break-words">{course.navName}</span>
+                      <ChevronRight size={18} />
+                    </button>
+                  ))}
+                </div>
+                <Link href="/programs" className="ag-degree-index__all">
+                  <span>Browse all {programs.length} programmes</span>
+                  <ArrowRight size={14} />
+                </Link>
               </div>
 
               <article
@@ -1101,35 +1447,48 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </h3>
                   </div>
 
-                  {(active.level || active.duration || active.mode || active.feeLabel || active.regulator) && (
-                    <div className="ag-uni-meta-line my-2">
-                      {active.level && (
-                        <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
-                          {active.level}
-                        </span>
-                      )}
-                      {active.duration && (
-                        <span className="ag-uni-pill max-w-full whitespace-normal">
-                          {active.duration}
-                        </span>
-                      )}
-                      {active.mode && (
-                        <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
-                          {active.mode}
-                        </span>
-                      )}
-                      {active.feeLabel && (
-                        <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
-                          {active.feeLabel}
-                        </span>
-                      )}
-                      {active.regulator && (
-                        <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
-                          {active.regulator}
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  {(() => {
+                    const formattedFee = formatProgramFee(active.fee);
+                    const feeDisplay = formattedFee
+                      ? `Indicative fee: ${formattedFee}`
+                      : active.averagePackage
+                        ? `Avg. package: ${active.averagePackage}`
+                        : active.feeLabel
+                          ? `Indicative fee: ${active.feeLabel}`
+                          : null;
+                    if (!active.level && !active.duration && !active.mode && !feeDisplay && !active.regulator) {
+                      return null;
+                    }
+                    return (
+                      <div className="ag-uni-meta-line my-2">
+                        {active.level && (
+                          <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
+                            {active.level}
+                          </span>
+                        )}
+                        {active.duration && (
+                          <span className="ag-uni-pill max-w-full whitespace-normal">
+                            {active.duration}
+                          </span>
+                        )}
+                        {active.mode && (
+                          <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
+                            {active.mode}
+                          </span>
+                        )}
+                        {feeDisplay && (
+                          <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
+                            {feeDisplay}
+                          </span>
+                        )}
+                        {active.regulator && (
+                          <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
+                            {active.regulator}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {active.description && <p>{active.description}</p>}
                 </div>
@@ -1207,7 +1566,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
       )}
 
       {/* 04 — University directory */}
-      {sectionVisibility.universities !== false && officialUniversities.length > 0 && (
+      {sectionVisibility.universities !== false && allDirectoryUniversities.length > 0 && (
         <section id="universities" className="ag-section ag-universities" aria-labelledby="ag-universities-title">
           <div className="ag-container ag-university-layout">
             <div>
@@ -1218,206 +1577,339 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     <h2 id="ag-universities-title">{home.universitiesHeader.heading}</h2>
                   )}
                 </div>
+                <Link href="/agriculture-colleges" className="ag-text-link">
+                  All {totalUniversityCount} Colleges <ArrowRight size={15} />
+                </Link>
+              </div>
+
+              <div className="ag-university-toolbar" role="region" aria-label="Filter universities">
+                <div className="ag-university-toolbar__controls">
+                  <div className="ag-directory-search">
+                    <Search size={15} aria-hidden="true" />
+                    <input
+                      type="search"
+                      aria-label="Filter campuses by name, city, approval or degree"
+                      placeholder="Filter by campus, city or ICAR…"
+                      value={uniQuery}
+                      onChange={event => {
+                        setUniQuery(event.target.value);
+                        setShowAllCampuses(false);
+                      }}
+                    />
+                    {uniQuery && (
+                      <button
+                        type="button"
+                        className="ag-clear-btn"
+                        aria-label="Clear campus search"
+                        onClick={() => setUniQuery('')}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  {availableStates.length > 0 && (
+                    <div className="ag-select-wrap ag-uni-state-wrap">
+                      <select
+                        aria-label="Filter campuses by state"
+                        value={uniState}
+                        onChange={event => {
+                          setUniState(event.target.value);
+                          setShowAllCampuses(false);
+                        }}
+                      >
+                        <option value="All">All States ({availableStates.length})</option>
+                        {availableStates.map(state => (
+                          <option key={state} value={state}>
+                            {state}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className="ag-select-chevron" aria-hidden="true" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="ag-university-toolbar__pills">
+                  {availableOwnerships.length > 1 && (
+                    <div className="ag-state-pills" role="group" aria-label="Filter by ownership">
+                      {availableOwnerships.map(option => (
+                        <button
+                          key={option}
+                          type="button"
+                          className={'ag-state-pill' + (uniOwnership === option ? ' is-active' : '')}
+                          aria-pressed={uniOwnership === option}
+                          onClick={() => {
+                            setUniOwnership(option);
+                            setShowAllCampuses(false);
+                          }}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <span className="ag-directory-count" aria-live="polite">
+                    Showing {visibleUniversities.length} of {filteredUniversities.length} campuses
+                  </span>
+                </div>
               </div>
 
               <div className="ag-university-directory">
-                {officialUniversities.map(university => (
-                  <article className="ag-university-row" key={university.id}>
-                    <label className="ag-university-select">
-                      <input
-                        type="checkbox"
-                        aria-label={'Compare ' + university.name}
-                        checked={selectedUniversities.includes(university.id)}
-                        onChange={() => toggleUniversity(university.id)}
-                      />
-                    </label>
-
-                    <div className="ag-university-brand">
-                      {university.logo ? (
-                        <div className="ag-university-logo-box">
-                          <Image
-                            src={university.logo}
-                            alt={university.name + ' logo'}
-                            width={68}
-                            height={48}
-                            className="ag-university-logo-img"
-                            unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
-                          />
-                        </div>
-                      ) : (
-                        <span className="ag-university-mark" aria-hidden="true">
-                          {university.mark}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="ag-university-row__identity min-w-0">
-                      <div className="ag-uni-title-line">
-                        <h3 className="break-words">
-                          <Link href={university.href}>{university.name}</Link>
-                        </h3>
-                      </div>
-
-                      <div className="ag-uni-meta-line">
-                        {(university.location || university.state) && (
-                          <span className="ag-uni-location">
-                            <MapPin size={12} /> {university.location || university.state}
-                          </span>
-                        )}
-                        {university.establishedYear && (
-                          <span className="ag-uni-pill max-w-full whitespace-normal">
-                            Est. {university.establishedYear}
-                          </span>
-                        )}
-                        {university.ownership && (
-                          <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
-                            {university.ownership}
-                          </span>
-                        )}
-                        {university.approvals && university.approvals.length > 0 && (
-                          <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
-                            {university.approvals.slice(0, 2).join(' · ')}
-                          </span>
-                        )}
-                        {university.degrees && university.degrees.length > 0 && (
-                          <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
-                            {university.degrees.slice(0, 2).join(', ')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="ag-university-links">
-                      <Link href={`${university.href}#programmes-fees`}>Programmes</Link>
-                      <Link href={university.href}>Campus profile</Link>
-                      <Link href={`${university.href}#admission-process`}>Admissions</Link>
-                    </div>
-
-                    <div className="ag-university-actions">
-                      <button
-                        type="button"
-                        className="ag-button ag-button--outline ag-uni-enquire-btn"
-                        onClick={() => requestGuidance(undefined, university.name, university.id)}
-                      >
-                        Apply / Enquire
-                      </button>
-                      {fullWa ? (
-                        <a
-                          className="ag-uni-wa-btn"
-                          href={`https://wa.me/${fullWa}?text=${encodeURIComponent(
-                            `Hi${brandName ? ` ${brandName}` : ''}, I would like admission guidance for ${university.name}.`
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Chat on WhatsApp about ${university.name}`}
-                          title="Chat on WhatsApp"
-                        >
-                          <MessageCircle size={14} />
-                        </a>
-                      ) : null}
-                      <Link href={university.href} className="ag-university-view">
-                        View <ArrowRight size={15} />
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-                {(() => {
-                  const rawDesc = home?.universitiesHeader?.description;
-                  const dirDesc = rawDesc
-                    ? rawDesc.replace(/\{\{?count\}\}?/gi, String(totalUniversityCount))
-                    : '';
-                  const dirCtaLabel = home?.universitiesHeader?.ctaLabel;
-                  const dirCtaResolved = home?.universitiesHeader?.ctaLink
-                    ? resolveLink(home.universitiesHeader.ctaLink)
-                    : null;
-                  if (!dirDesc && !(dirCtaLabel && dirCtaResolved)) return null;
-                  return (
-                    <div className="ag-directory-footer">
-                      {dirDesc && <span>{dirDesc}</span>}
-                      {dirCtaLabel && dirCtaResolved && (
-                        dirCtaResolved.external ? (
-                          <a
-                            href={dirCtaResolved.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ag-inline-button"
-                          >
-                            {dirCtaLabel}
-                          </a>
-                        ) : (
-                          <Link href={dirCtaResolved.href} className="ag-inline-button">
-                            {dirCtaLabel}
-                          </Link>
-                        )
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {selectedUniversities.length > 0 && (
-                <div className="ag-university-selection" role="status">
-                  <span>
-                    {selectedUniversities.length}{' '}
-                    {selectedUniversities.length === 1 ? 'university' : 'universities'} selected
-                  </span>
-                  <button
-                    type="button"
-                    className="ag-text-link"
-                    onClick={() => setDialog({ type: 'universities' })}
-                    disabled={selectedUniversities.length < 2}
-                  >
-                    Compare selected <ArrowRight size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    className="ag-inline-button"
-                    onClick={() => setSelectedUniversities([])}
-                  >
-                    Clear
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {campusCheckCard && (
-              <aside className="ag-campus-check">
-                {campusCheckCard.heading && <h3>{campusCheckCard.heading}</h3>}
-                {campusCheckCard.description && <p>{campusCheckCard.description}</p>}
-                {(campusCheckCard.items ?? []).map(item => {
-                  const Icon = (item.icon && ICON_MAP[item.icon]) || BookOpen;
-                  if (item.action === 'link' && item.href) {
-                    return (
-                      <a key={item.label} href={item.href}>
-                        <Icon size={23} />
-                        <span>{item.label}</span>
-                        <ArrowRight size={15} />
-                      </a>
-                    );
-                  }
-                  return (
+                {visibleUniversities.length === 0 ? (
+                  <div className="ag-directory-empty">
+                    <p>No published campuses match the selected filters.</p>
                     <button
-                      key={item.label}
                       type="button"
+                      className="ag-button ag-button--outline"
                       onClick={() => {
-                        const targetId = item.guideId || defaultGuideId;
-                        if (targetId && guidesList.some(g => g.id === targetId)) {
-                          setDialog({ type: 'guide', id: targetId });
-                        } else {
-                          scrollToSection('guides');
-                        }
+                        setUniQuery('');
+                        setUniState('All');
+                        setUniOwnership('All');
+                        setShowAllCampuses(false);
                       }}
                     >
-                      <Icon size={23} />
-                      <span>{item.label}</span>
-                      <ArrowRight size={15} />
+                      Reset directory filters
                     </button>
-                  );
-                })}
+                  </div>
+                ) : (
+                  visibleUniversities.map(university => {
+                    const isSelectedForCompare = selectedUniversities.includes(university.id);
+                    return (
+                      <article className="ag-university-row" key={university.id}>
+                        <label className="ag-university-select">
+                          <input
+                            type="checkbox"
+                            aria-label={'Compare ' + university.name}
+                            checked={isSelectedForCompare}
+                            onChange={() => toggleUniversity(university.id)}
+                          />
+                        </label>
+
+                        <div className="ag-university-brand">
+                          {university.logo ? (
+                            <div className="ag-university-logo-box">
+                              <Image
+                                src={university.logo}
+                                alt={university.name + ' logo'}
+                                width={68}
+                                height={48}
+                                className="ag-university-logo-img"
+                                unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
+                              />
+                            </div>
+                          ) : (
+                            <span className="ag-university-mark" aria-hidden="true">
+                              {university.mark}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="ag-university-row__identity min-w-0">
+                          <div className="ag-uni-title-line">
+                            <h3 className="break-words">
+                              <Link href={university.href}>{university.name}</Link>
+                            </h3>
+                          </div>
+
+                          <div className="ag-uni-meta-line">
+                            {(university.location || university.state) && (
+                              <span className="ag-uni-location">
+                                <MapPin size={12} /> {university.location || university.state}
+                              </span>
+                            )}
+                            {university.establishedYear && (
+                              <span className="ag-uni-pill max-w-full whitespace-normal">
+                                Est. {university.establishedYear}
+                              </span>
+                            )}
+                            {university.ownership && (
+                              <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
+                                {university.ownership}
+                              </span>
+                            )}
+                            {university.approvals && university.approvals.length > 0 && (
+                              <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
+                                {university.approvals.slice(0, 2).join(' · ')}
+                              </span>
+                            )}
+                            {university.degrees && university.degrees.length > 0 && (
+                              <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
+                                {university.degrees.slice(0, 2).join(', ')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="ag-university-links">
+                          <Link href={`${university.href}#programmes-fees`}>Programmes</Link>
+                          <Link href={university.href}>Campus profile</Link>
+                          <Link href={`${university.href}#admission-process`}>Admissions</Link>
+                        </div>
+
+                        <div className="ag-university-actions">
+                          <button
+                            type="button"
+                            className={'ag-uni-compare-btn' + (isSelectedForCompare ? ' is-added' : '')}
+                            aria-pressed={isSelectedForCompare}
+                            onClick={() => toggleUniversity(university.id)}
+                          >
+                            {isSelectedForCompare ? (
+                              <>
+                                Added <Check size={12} />
+                              </>
+                            ) : (
+                              <>
+                                <Plus size={12} /> Compare
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="ag-button ag-button--outline ag-uni-enquire-btn"
+                            onClick={() => requestGuidance(undefined, university.name, university.id)}
+                          >
+                            Apply / Enquire
+                          </button>
+                          {fullWa ? (
+                            <a
+                              className="ag-uni-wa-btn"
+                              href={`https://wa.me/${fullWa}?text=${encodeURIComponent(
+                                `Hi${brandName ? ` ${brandName}` : ''}, I would like admission guidance for ${university.name}.`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Chat on WhatsApp about ${university.name}`}
+                              title="Chat on WhatsApp"
+                            >
+                              <MessageCircle size={14} />
+                            </a>
+                          ) : null}
+                          <Link href={university.href} className="ag-university-view">
+                            View <ArrowRight size={15} />
+                          </Link>
+                        </div>
+                      </article>
+                    );
+                  })
+                )}
+
+                <div className="ag-directory-footer">
+                  <div className="ag-directory-footer__left">
+                    {filteredUniversities.length > 6 && (
+                      <button
+                        type="button"
+                        className="ag-inline-button"
+                        onClick={() => setShowAllCampuses(prev => !prev)}
+                      >
+                        {showAllCampuses
+                          ? 'Show top 6 campuses'
+                          : `Show all ${filteredUniversities.length} matching`}
+                      </button>
+                    )}
+                    {home?.universitiesHeader?.description && (
+                      <span>
+                        {home.universitiesHeader.description.replace(
+                          /\{\{?count\}\}?/gi,
+                          String(totalUniversityCount)
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <Link href="/agriculture-colleges" className="ag-inline-button">
+                    All {totalUniversityCount} Colleges <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {(campusCheckCard || stateDirectories.length > 0) && (
+              <aside className="ag-discovery-rail" aria-label="Campus discovery tools">
+                {campusCheckCard && (
+                  <div className="ag-campus-check">
+                    {campusCheckCard.heading && <h3>{campusCheckCard.heading}</h3>}
+                    {campusCheckCard.description && <p>{campusCheckCard.description}</p>}
+                    {(campusCheckCard.items ?? []).map(item => {
+                      const Icon = (item.icon && ICON_MAP[item.icon]) || BookOpen;
+                      if (item.action === 'link' && item.href) {
+                        return (
+                          <a key={item.label} href={item.href}>
+                            <Icon size={21} />
+                            <span>{item.label}</span>
+                            <ArrowRight size={15} />
+                          </a>
+                        );
+                      }
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => {
+                            const targetId = item.guideId || defaultGuideId;
+                            if (targetId && guidesList.some(g => g.id === targetId)) {
+                              setDialog({ type: 'guide', id: targetId });
+                            } else {
+                              scrollToSection('guides');
+                            }
+                          }}
+                        >
+                          <Icon size={21} />
+                          <span>{item.label}</span>
+                          <ArrowRight size={15} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {stateDirectories.length > 0 && (
+                  <div className="ag-rail-card">
+                    <h3>Explore Colleges by State</h3>
+                    <p>Browse state-wise ICAR &amp; agricultural university directories.</p>
+                    <div className="ag-rail-state-grid">
+                      {stateDirectories.slice(0, 8).map(item => (
+                        <Link key={item.slug} href={item.href} className="ag-rail-state-link">
+                          <span>{item.stateName}</span>
+                          {item.count > 0 && <small>({item.count})</small>}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="ag-rail-card ag-rail-card--compare">
+                  <div className="ag-rail-compare-head">
+                    <ArrowLeftRight size={18} aria-hidden="true" />
+                    <h3>Side-by-Side Compare</h3>
+                  </div>
+                  <p>Compare ICAR approvals, fees, ownership and study modes across up to 3 campuses.</p>
+                  <Link
+                    href={
+                      selectedUniversities.length >= 2
+                        ? `/compare?${selectedUniversities.map(u => `u=${encodeURIComponent(u)}`).join('&')}`
+                        : '/compare'
+                    }
+                    className="ag-button ag-button--sage ag-rail-compare-btn"
+                  >
+                    {selectedUniversities.length >= 2
+                      ? `Compare ${selectedUniversities.length} Selected`
+                      : 'Open Compare Tool'}{' '}
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
               </aside>
             )}
           </div>
         </section>
+      )}
+
+      {/* 04B — Entrance Exams Hub */}
+      {sectionVisibility.exams !== false && exams.length > 0 && (
+        <HomeExamsHub
+          exams={exams}
+          totalExamCount={totalExamCount}
+          header={home?.examsHeader}
+        />
       )}
 
       {/* 05 — Study areas & practical learning (AgriTech) */}
@@ -1587,6 +2079,15 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
         </section>
       )}
 
+      {/* 06B — Scholarships & Fellowships */}
+      {sectionVisibility.scholarships !== false && scholarships.length > 0 && (
+        <HomeScholarshipsSpotlight
+          scholarships={scholarships}
+          totalScholarshipCount={totalScholarshipCount}
+          header={home?.scholarshipsHeader}
+        />
+      )}
+
       {/* 07 — Admission guidance */}
       {sectionVisibility.admissions !== false && admissionsSection && (
         <section id="admissions" className="ag-section ag-admissions" aria-labelledby="ag-admissions-title">
@@ -1707,7 +2208,17 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                       <AcademicArt cell={course.topics[0]?.art ?? 6 + index} />
                       <div className="min-w-0">
                         <h3>{course.shortName}</h3>
-                        {course.description && <p>{course.description}</p>}
+                        {(course.duration || course.stream?.name || course.level) && (
+                          <div className="ag-pathway-tags">
+                            {course.duration && <span className="ag-uni-pill">{course.duration}</span>}
+                            {(course.stream?.name || course.level) && (
+                              <span className="ag-uni-pill ag-uni-pill--accent">
+                                {course.stream?.name || course.level}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {course.description && <p className="ag-pathway-desc">{course.description}</p>}
                       </div>
                     </div>
                     <div className="ag-pathway-detail" role="cell">
@@ -1716,7 +2227,6 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                         {course.subjects && <h4>{course.subjects}</h4>}
                         {course.practical && <p>{course.practical}</p>}
                       </div>
-                      <ChevronRight size={15} />
                     </div>
                     <div className="ag-pathway-detail" role="cell">
                       <CareerIcon size={25} />
@@ -1769,6 +2279,17 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
           </div>
         </section>
       )}
+
+      {/* 09B — Peer Q&A & Student Voices */}
+      <HomeCommunitySplit
+        questions={questions}
+        totalQuestionCount={totalQuestionCount}
+        testimonials={testimonials}
+        qnaHeader={home?.qnaHeader}
+        testimonialsHeader={home?.testimonialsHeader}
+        showQna={sectionVisibility.qna !== false}
+        showTestimonials={sectionVisibility.testimonials !== false}
+      />
 
       {/* 10 — News & updates carousel */}
       {sectionVisibility.news !== false && displayUpdates.length > 0 && (
@@ -1838,15 +2359,19 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                       />
                     </div>
                   ) : (
-                    <div
-                      className="ag-update-image flex items-center justify-center bg-[#edf4e9] text-[#124b3b]"
-                      aria-hidden="true"
-                    >
-                      <BookOpen size={32} strokeWidth={1.5} />
+                    <div className="ag-update-cover" aria-hidden="true">
+                      <div className="ag-update-cover__top">
+                        <span className="ag-update-cover__cat">{post.category || 'Update'}</span>
+                        <span className="ag-update-cover__badge">Editorial</span>
+                      </div>
+                      {post.date && <span className="ag-update-cover__date">{post.date}</span>}
                     </div>
                   )}
                   <div className="ag-update-copy">
-                    {post.category && <span className="ag-tag">{post.category}</span>}
+                    <div className="ag-update-copy__meta">
+                      {post.category && <span className="ag-tag">{post.category}</span>}
+                      {post.date && <time className="ag-update-date">{post.date}</time>}
+                    </div>
                     <h3>{post.title}</h3>
                     {post.text && <p>{post.text}</p>}
                     <Link className="ag-text-link" href={post.href}>
@@ -1891,7 +2416,6 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                       <Minus className="ag-faq-minus" size={15} />
                     </span>
                     <span className="min-w-0 break-words">{faq.question}</span>
-                    <ChevronDown size={17} className="ag-faq-chevron" />
                   </summary>
                   <p>{faq.answer}</p>
                 </details>
@@ -2255,7 +2779,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
               <Eyebrow>Your university shortlist</Eyebrow>
               <h2 id="ag-dialog-title">Compare your university options.</h2>
               <div className="ag-university-modal-grid">
-                {officialUniversities
+                {allDirectoryUniversities
                   .filter(university => selectedUniversities.includes(university.id))
                   .map(university => (
                     <article key={university.id}>
@@ -2307,6 +2831,12 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
           )}
         </div>
       </dialog>
+
+      <HomeCompareTray
+        selected={compareTrayUniversities}
+        onRemove={toggleUniversity}
+        onClear={() => setSelectedUniversities([])}
+      />
     </div>
   );
 }
@@ -2408,19 +2938,22 @@ function AgricoCallbackForm({
         </label>
         <label htmlFor="ag-programme-interest" className="ag-form-wide">
           Programme of interest
-          <select
-            id="ag-programme-interest"
-            name="program"
-            value={selectValue}
-            onChange={event => setInterest(event.target.value)}
-          >
-            <option value="">Select a programme</option>
-            {programs.map(course => (
-              <option key={course.slug} value={course.slug}>
-                {course.name}
-              </option>
-            ))}
-          </select>
+          <div className="ag-select-wrap">
+            <select
+              id="ag-programme-interest"
+              name="program"
+              value={selectValue}
+              onChange={event => setInterest(event.target.value)}
+            >
+              <option value="">Select a programme</option>
+              {programs.map(course => (
+                <option key={course.slug} value={course.slug}>
+                  {course.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} className="ag-select-chevron" aria-hidden="true" />
+          </div>
         </label>
       </div>
       <label className="ag-form-consent">

@@ -259,12 +259,13 @@ export interface DynamicHomeSlide extends HomeSlide {
   tag?: string | null;
 }
 
-export interface DynamicRsHomeData extends Omit<RsHomeData, 'home' | 'universities' | 'slides'> {
+export interface DynamicRsHomeData extends Omit<RsHomeData, 'home' | 'universities' | 'allUniversities' | 'slides'> {
   home: DynamicHomePageData | null;
   programs?: AgricultureProgramme[];
   totalUniversityCount?: number;
   seo?: Seo | null;
   universities: DynamicHomeUniversity[];
+  allUniversities?: DynamicHomeUniversity[];
   slides: DynamicHomeSlide[];
   news: HomePost[];
   blogs: HomePost[];

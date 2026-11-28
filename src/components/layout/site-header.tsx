@@ -34,7 +34,6 @@ export const getRsNavigation = cache(async (): Promise<RsNavigationData> => {
     resources: [
       { label: 'Entrance exams', href: '/exams' },
       { label: 'Scholarships', href: '/scholarships' },
-      { label: 'Admission mentors', href: '/mentors' },
       { label: 'Questions & answers', href: '/qna' },
     ],
     student: [

@@ -774,7 +774,7 @@ export function CommonApplicationForm({
                 Step 3: Student Profile &amp; Contact Details
               </h2>
               <p className="mt-1 text-xs text-ink-600">
-                Provide your contact details so our certified academic mentor can verify eligibility and share official university brochures.
+                Provide your contact details so our certified admission counsellor can verify eligibility and share official university brochures.
               </p>
             </div>
 

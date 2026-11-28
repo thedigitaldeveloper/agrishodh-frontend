@@ -1,93 +1,115 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { MapPin, Star, ArrowRight, GraduationCap, Sparkles } from 'lucide-react';
+import { ArrowRight, Globe, MapPin } from 'lucide-react';
 
 import { resolveThumbnail } from '@/lib/cms/media';
 import type { ScholarshipCard as Scholarship } from '@/lib/cms/repositories/scholarship';
 
+function buildProviderMonogram(provider: string | null | undefined, fallbackName: string): string {
+  const source = (provider || fallbackName).trim();
+  const words = source
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !/^(?:of|for|and|the|in|to|at|on|under|by)$/i.test(w));
+
+  if (words.length === 0) return source.slice(0, 2).toUpperCase() || 'SC';
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return words
+    .slice(0, 3)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
 export function ScholarshipCard({ scholarship }: { scholarship: Scholarship }) {
   const href = `/scholarship/${scholarship.slug}`;
   const logo = resolveThumbnail(scholarship.logo, 96, scholarship.name);
-  const location = [scholarship.city, scholarship.state].filter(Boolean).join(', ');
-  const rating = typeof scholarship.rating === 'number' && Number.isFinite(scholarship.rating) && scholarship.rating >= 0 && scholarship.rating <= 5 ? scholarship.rating : null;
+  const scopeLabel = scholarship.state?.trim() || 'All India';
+  const isAllIndia = !scholarship.state?.trim() || /^all india$/i.test(scholarship.state.trim());
+  const providerName = scholarship.provider?.trim() || null;
+  const monogram = buildProviderMonogram(providerName, scholarship.name);
+  const summaryText =
+    scholarship.summary?.trim() ||
+    (scholarship.full_name && scholarship.full_name !== scholarship.name ? scholarship.full_name : null);
 
   return (
-    <article className="group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-ink-200/90 bg-white p-4.5 sm:p-5 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-400 hover:shadow-card-hover">
+    <article className="group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#D6E2DB] bg-white p-5 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-[#124B3B] hover:shadow-card-hover">
       <div>
-        {/* Top Header: Logo + State / Aid Type Badges (Fixed height slot) */}
-        <div className="flex items-start justify-between gap-2.5 min-h-[56px]">
-          <div className="flex size-13 sm:size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-100 bg-white p-1.5 shadow-2xs transition-transform duration-300 group-hover:scale-105">
+        {/* Top Header: Provider Monogram Crest / Logo + Geographic Scope Pill */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             {logo ? (
-              <Image
-                src={logo.src}
-                alt=""
-                width={logo.width ?? 64}
-                height={logo.height ?? 64}
-                className="size-full object-contain"
-              />
+              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#D6E2DB] bg-white p-1.5 shadow-2xs">
+                <Image
+                  src={logo.src}
+                  alt=""
+                  width={logo.width ?? 64}
+                  height={logo.height ?? 64}
+                  className="size-full object-contain"
+                />
+              </div>
             ) : (
               <div
                 aria-hidden="true"
-                className="flex size-full items-center justify-center rounded-lg bg-gradient-to-br from-brand-600 to-brand-800 font-display text-lg font-bold text-white shadow-inner"
+                className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[#D6E2DB] bg-[#E9F2EC] font-sans text-xs font-extrabold tracking-tight text-[#124B3B] shadow-2xs transition-colors group-hover:bg-[#124B3B] group-hover:text-white"
               >
-                <GraduationCap className="size-6" />
+                {monogram}
               </div>
             )}
+
+            <div className="min-w-0">
+              {providerName ? (
+                <p className="line-clamp-2 text-xs font-semibold leading-snug text-[#4F655E]">
+                  {providerName}
+                </p>
+              ) : (
+                <p className="text-xs font-semibold text-[#4F655E]">Financial Aid Scheme</p>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1">
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-2xs font-bold text-brand-800 ring-1 ring-brand-200/80 ring-inset">
-              <Sparkles className="size-2.5 text-brand-600 sm:size-3" />
-              <span>Financial Aid</span>
-            </span>
-
-            {scholarship.state ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-ink-50 px-2 py-0.5 text-2xs font-medium text-ink-600 ring-1 ring-ink-200/60 ring-inset max-w-[120px] truncate">
-                {scholarship.state}
-              </span>
-            ) : null}
-          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D6E2DB] bg-[#E9F2EC] px-2.5 py-0.5 text-[11px] font-bold text-[#124B3B]">
+            {isAllIndia ? (
+              <Globe className="size-3 shrink-0 text-[#124B3B]" aria-hidden="true" />
+            ) : (
+              <MapPin className="size-3 shrink-0 text-[#124B3B]" aria-hidden="true" />
+            )}
+            <span className="max-w-[7.5rem] truncate">{scopeLabel}</span>
+          </span>
         </div>
 
-        {/* Scholarship Name & Subtitle - Fixed Slot Heights for Strict Uniformity */}
-        <div className="mt-3.5 sm:mt-4">
-          <h3 className="line-clamp-2 h-10 sm:h-11 font-display text-sm sm:text-base font-bold text-ink-900 leading-snug transition-colors group-hover:text-brand-800">
+        {/* Scholarship Name */}
+        <div className="mt-4">
+          <h3 className="line-clamp-2 font-sans text-base font-bold leading-snug text-[#183A31] transition-colors group-hover:text-[#124B3B]">
             <Link href={href} className="before:absolute before:inset-0">
               {scholarship.name}
             </Link>
           </h3>
-          {scholarship.full_name && scholarship.full_name !== scholarship.name ? (
-            <p className="mt-1 line-clamp-1 h-4 text-xs text-ink-500">{scholarship.full_name}</p>
-          ) : (
-            <div className="mt-1 h-4" />
-          )}
         </div>
 
-        {/* Location & Rating Strip - Fixed Height */}
-        <div className="mt-3 flex h-5 items-center justify-between gap-2 text-xs text-ink-600">
-          {location ? (
-            <span className="flex min-w-0 items-center gap-1">
-              <MapPin className="size-3 shrink-0 text-ink-400" />
-              <span className="truncate">{location}</span>
-            </span>
-          ) : null}
-
-          {rating !== null ? (
-            <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-2xs font-bold text-brand-600">
-              <Star className="size-3 fill-brand-400 text-brand-400" />
-              <span>{rating.toFixed(1)}</span>
-              <span className="text-ink-400">/ 5</span>
-            </span>
-          ) : null}
+        {/* Prominent Benefit Amount Highlight Box */}
+        <div className="mt-3.5 rounded-xl border border-[#c5d996] bg-[#DCE9BB] px-3.5 py-2.5">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-[#124B3B]">
+            Fellowship / Benefit
+          </p>
+          <p className="mt-0.5 text-sm font-semibold leading-snug text-[#183A31]">
+            {scholarship.benefit_amount?.trim() || 'View scholarship & fee support details'}
+          </p>
         </div>
+
+        {/* 2–3 line clamped summary */}
+        {summaryText ? (
+          <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#4F655E]">
+            {summaryText}
+          </p>
+        ) : null}
       </div>
 
       {/* Action Bar Footer */}
-      <div className="mt-4 sm:mt-5 border-t border-ink-100 pt-3 sm:pt-3.5">
-        <div className="flex items-center justify-between text-xs font-semibold text-brand-800 transition-colors group-hover:text-brand-900">
-          <span>View Eligibility & Apply</span>
-          <span className="flex size-5.5 sm:size-6 items-center justify-center rounded-full bg-brand-50 text-brand-700 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-brand-800 group-hover:text-white">
-            <ArrowRight className="size-2.5 sm:size-3" />
+      <div className="mt-4 border-t border-[#D6E2DB]/80 pt-3">
+        <div className="flex items-center justify-between text-xs font-semibold text-[#124B3B] transition-colors group-hover:text-[#0E3C2F]">
+          <span>View Eligibility &amp; Apply</span>
+          <span className="flex size-6 items-center justify-center rounded-full bg-[#E9F2EC] text-[#124B3B] transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-[#124B3B] group-hover:text-white">
+            <ArrowRight className="size-3" aria-hidden="true" />
           </span>
         </div>
       </div>

@@ -43,10 +43,6 @@ export const MODELS = [
   // any other content change, so the listing and detail pages refresh with it.
   'question',
   'answer',
-  // The public mentor directory. Student profiles and bookings are absent by
-  // design: they are per-user reads that never enter a shared cache, so they
-  // have no tag to invalidate.
-  'mentor-profile',
   'testimonial',
   // Contact details rendered into every WhatsApp CTA, enquiry modal and the
   // footer, so an edit drops GLOBAL_TAG rather than a page-level tag.
@@ -106,7 +102,7 @@ export function revalidationTags(model: Model, slug?: string): string[] {
     tags.push(collectionTag('question'));
   }
   if (
-    ['university', 'program', 'course', 'blog', 'mentor-profile', 'testimonial', 'examination', 'scheme'].includes(
+    ['university', 'program', 'course', 'blog', 'testimonial', 'examination', 'scheme'].includes(
       model
     )
   ) {
@@ -118,7 +114,7 @@ export function revalidationTags(model: Model, slug?: string): string[] {
     tags.push(GLOBAL_TAG);
   }
   if (model === 'stream' || model === 'tag') {
-    for (const owner of ['mentor-profile', 'question', 'blog', 'scheme'] as const) {
+    for (const owner of ['question', 'blog', 'scheme'] as const) {
       tags.push(collectionTag(owner));
     }
   }
@@ -134,7 +130,7 @@ export const isModel = (value: string): value is Model => MODEL_SET.has(value);
 
 /**
  * Content types that fire webhooks but have nothing cached to invalidate:
- * leads, bookings and private profiles are read per-user with `no-store`.
+ * leads and private profiles are read per-user with `no-store`.
  *
  * They are listed rather than lumped in with unknown models so a webhook for
  * one is acknowledged instead of rejected. Every enquiry would otherwise show
@@ -143,7 +139,6 @@ export const isModel = (value: string): value is Model => MODEL_SET.has(value);
  */
 const UNCACHED_MODELS = new Set<string>([
   'enquiry',
-  'session-booking',
   'student-profile',
 ]);
 

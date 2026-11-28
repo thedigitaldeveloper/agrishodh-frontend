@@ -11,7 +11,6 @@ export const LISTING_PATHS = [
   'programs',
   'exams',
   'scholarships',
-  'mentors',
   'articles',
   'blogs',
   'news',

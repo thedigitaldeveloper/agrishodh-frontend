@@ -5,12 +5,15 @@ import { resolveImage } from '../media';
 import { collectionTag } from '../tags';
 import { getHomePageData, type HomeOfferingSelection } from './home';
 import { BLOG_SECTIONS, listBlogs, type BlogCard } from './blog';
-import { listMentors, type MentorCard } from './mentor';
+import { listExams } from './exam';
+import { listStateDirectoryPages } from './page';
+import { listQuestions } from './qna';
+import { listScholarships } from './scholarship';
 import { listTestimonials, type TestimonialCard } from './testimonial';
 import type { ProgramCard } from './program';
-import { getRsCatalogue, type CatalogueProgram } from './rs-catalogue';
+import { getRsCatalogue, type CatalogueProgram, type CatalogueUniversity } from './rs-catalogue';
 import type { AgricultureProgramme } from '@/components/agrico/home-data';
-import type { Offering, RsHomeData } from '@/components/rs/home-types';
+import type { HomeUniversity, Offering, RsHomeData } from '@/components/rs/home-types';
 
 function resolveSelection(selection: HomeOfferingSelection | null | undefined, catalogue: Offering[]) {
   return selection
@@ -123,20 +126,91 @@ async function curatedRecords<T extends { documentId: string }>(path: string, id
   }, []);
 }
 
+function toHomeUniversity(university: CatalogueUniversity, catalogue: Offering[]): HomeUniversity {
+  const image = resolveImage(university.image);
+  const universityOfferings = catalogue.filter(item => item.universitySlug === university.slug);
+  const rating = university.rating == null ? NaN : Number(university.rating);
+  const cmsLogo = resolveImage(university.logo)?.src || null;
+  const cmsCardLogo = resolveImage(university.card_logo)?.src || null;
+  const finalLogo = cmsLogo || cmsCardLogo || null;
+  const state = university.state || '';
+  const location = [university.city, university.state].filter(Boolean).join(', ');
+  const ownership = university.ownership_type?.name || '';
+  const establishedYear = university.established_year ? String(university.established_year) : university.establish?.slice(0, 4) || '';
+  const degrees = [
+    ...new Set(
+      universityOfferings.length > 0
+        ? universityOfferings.map(item => item.degree)
+        : (university.programs ?? []).map(p => p.short_name || p.name).filter(Boolean)
+    ),
+  ];
+
+  return {
+    id: university.documentId,
+    name: university.name,
+    slug: university.slug,
+    shortMark: university.short_mark || null,
+    short_mark: university.short_mark || null,
+    location,
+    state,
+    logo: finalLogo,
+    cardLogo: cmsCardLogo || finalLogo,
+    image: image?.src || null,
+    imageAlt: image?.alt || university.name,
+    degrees,
+    ownership,
+    approvals: (university.approvals ?? []).map(item => item.name).filter(Boolean),
+    rankings: (university.rankings ?? []).map(item => item.name).filter(Boolean),
+    modes: [...new Set([...(university.course_modes ?? []).map(item => item.name), ...universityOfferings.map(item => item.mode)].filter(Boolean))],
+    establishedYear,
+    rating: Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : null,
+    programmeCount: universityOfferings.length || (university.programs ?? []).length,
+    highlights: (university.highlights ?? [])
+      .filter((h): h is { id: number; key: string; value: string } => Boolean(h?.key && h?.value))
+      .map(h => ({ key: h.key, value: h.value })),
+  };
+}
+
+function universityPriorityScore(university: HomeUniversity): number {
+  const approvals = university.approvals ?? [];
+  const hasIcar = approvals.some(item => /\bicar\b/i.test(item));
+  const hasApprovals = approvals.length > 0;
+  const isPublicOrCentral = /\b(public|central|state|government)\b/i.test(university.ownership || '');
+  const hasLogo = Boolean(university.logo || university.cardLogo);
+  return (hasIcar ? 8 : 0) + (hasApprovals ? 4 : 0) + (isPublicOrCentral ? 2 : 0) + (hasLogo ? 1 : 0);
+}
+
 export async function getRsHomeData(): Promise<RsHomeData> {
   const home = await getHomePageData();
   const feed = async (section: 'news' | 'blogs', ids: string[]) => home.sectionVisibility[section] === false ? [] : home.sectionDisplay[section] === 'curated'
     ? (await curatedRecords<BlogCard>('/blogs', ids, 'blog')).filter(item => item.type && (BLOG_SECTIONS[section] as readonly string[]).includes(item.type))
     : cmsFetchOptional(async () => (await listBlogs({ section, pageSize: 6 })).posts, []);
-  const [catalogueData, news, blogs, mentors, testimonials, articles] = await Promise.all([
+  const [
+    catalogueData,
+    news,
+    blogs,
+    testimonials,
+    articles,
+    examList,
+    scholarshipList,
+    questionList,
+    rawStateDirectories,
+  ] = await Promise.all([
     getRsCatalogue(),
     feed('news', home.selectedNews),
     feed('blogs', home.selectedBlogs),
-    home.sectionVisibility.mentors !== true ? [] : home.sectionDisplay.mentors === 'curated' ? curatedRecords<MentorCard>('/mentor-profiles', home.selectedMentors, 'mentor-profile') : cmsFetchOptional(async () => (await listMentors({ pageSize: 6 })).mentors, []),
-    home.sectionVisibility.testimonials !== true ? [] : home.sectionDisplay.testimonials === 'curated' ? curatedRecords<TestimonialCard>('/testimonials', home.selectedTestimonials, 'testimonial') : listTestimonials(9),
+    home.sectionVisibility.testimonials === false
+      ? []
+      : home.sectionDisplay.testimonials === 'curated'
+        ? curatedRecords<TestimonialCard>('/testimonials', home.selectedTestimonials, 'testimonial')
+        : listTestimonials(6),
     home.sectionVisibility.news === false || home.sectionVisibility.articles === false
       ? []
       : cmsFetchOptional(async () => (await listBlogs({ section: 'articles', pageSize: 6 })).posts, []),
+    listExams({ pageSize: 8 }),
+    listScholarships({ pageSize: 6 }),
+    listQuestions({ pageSize: 4 }),
+    listStateDirectoryPages(),
   ]);
   const { programs: validPrograms, universities: validUniversities, offerings: catalogue } = catalogueData;
   const universityMap = new Map(validUniversities.map(university => [university.slug, university]));
@@ -166,6 +240,40 @@ export async function getRsHomeData(): Promise<RsHomeData> {
       })
     : validUniversities;
 
+  const featuredOrder = new Map(home.featuredUniversities.map((item, index) => [item.slug, index]));
+  const mappedAllUniversities = validUniversities.map(university => toHomeUniversity(university, catalogue));
+  const allUniversities = [...mappedAllUniversities].sort((a, b) => {
+    const featuredA = featuredOrder.get(a.slug);
+    const featuredB = featuredOrder.get(b.slug);
+    if (featuredA !== undefined && featuredB !== undefined) return featuredA - featuredB;
+    if (featuredA !== undefined) return -1;
+    if (featuredB !== undefined) return 1;
+    const priorityDiff = universityPriorityScore(b) - universityPriorityScore(a);
+    if (priorityDiff !== 0) return priorityDiff;
+    return a.name.localeCompare(b.name);
+  });
+
+  const stateCounts = new Map<string, number>();
+  for (const university of validUniversities) {
+    const key = university.state?.trim().toLowerCase();
+    if (key) stateCounts.set(key, (stateCounts.get(key) ?? 0) + 1);
+  }
+  const stateDirectories = rawStateDirectories.map(entry => {
+    const match = entry.name?.match(/^(?:Private )?agriculture colleges(?: and universities)? in (.+)$/i);
+    const stateName = match?.[1]?.trim() || entry.title || entry.stateSlug.replace(/-/g, ' ');
+    const count =
+      stateCounts.get(stateName.toLowerCase()) ??
+      stateCounts.get(entry.stateSlug.replace(/-/g, ' ').toLowerCase()) ??
+      0;
+    return {
+      name: entry.name,
+      slug: entry.slug,
+      stateName,
+      count,
+      href: entry.path,
+    };
+  });
+
   return {
     home,
     seo: home.seo,
@@ -173,49 +281,10 @@ export async function getRsHomeData(): Promise<RsHomeData> {
     programmeChoices: [...new Set(validPrograms.map(program => program.course?.name?.trim() || program.name.trim()))],
     programs: mergedPrograms,
     offerings: selectedOfferings(home.featuredOfferings, catalogue),
-    universities: targetUniversities.map(university => {
-      const image = resolveImage(university.image);
-      const universityOfferings = catalogue.filter(item => item.universitySlug === university.slug);
-      const rating = university.rating == null ? NaN : Number(university.rating);
-      const cmsLogo = resolveImage(university.logo)?.src || null;
-      const cmsCardLogo = resolveImage(university.card_logo)?.src || null;
-      const finalLogo = cmsLogo || cmsCardLogo || null;
-      const location = [university.city, university.state].filter(Boolean).join(', ');
-      const ownership = university.ownership_type?.name || '';
-      const establishedYear = university.established_year ? String(university.established_year) : university.establish?.slice(0, 4) || '';
-      const degrees = [
-        ...new Set(
-          universityOfferings.length > 0
-            ? universityOfferings.map(item => item.degree)
-            : (university.programs ?? []).map(p => p.short_name || p.name).filter(Boolean)
-        ),
-      ];
-
-      return {
-        id: university.documentId,
-        name: university.name,
-        slug: university.slug,
-        shortMark: university.short_mark || null,
-        short_mark: university.short_mark || null,
-        location,
-        logo: finalLogo,
-        cardLogo: cmsCardLogo || finalLogo,
-        image: image?.src || null,
-        imageAlt: image?.alt || university.name,
-        degrees,
-        ownership,
-        approvals: (university.approvals ?? []).map(item => item.name).filter(Boolean),
-        rankings: (university.rankings ?? []).map(item => item.name).filter(Boolean),
-        modes: [...new Set([...(university.course_modes ?? []).map(item => item.name), ...universityOfferings.map(item => item.mode)].filter(Boolean))],
-        establishedYear,
-        rating: Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : null,
-        programmeCount: universityOfferings.length || (university.programs ?? []).length,
-        highlights: (university.highlights ?? [])
-          .filter((h): h is { id: number; key: string; value: string } => Boolean(h?.key && h?.value))
-          .map(h => ({ key: h.key, value: h.value })),
-      };
-    }),
+    universities: targetUniversities.map(university => toHomeUniversity(university, catalogue)),
+    allUniversities,
     totalUniversityCount: validUniversities.length,
+    stateDirectories,
     universityOptions: validUniversities.map(({ documentId, name, slug }) => ({ documentId, name, slug })),
     spotlight: spotlight ? {
       ...spotlight,
@@ -226,7 +295,12 @@ export async function getRsHomeData(): Promise<RsHomeData> {
       imageAlt: spotlightImage ? spotlightImage.alt || '' : spotlight.imageAlt || '',
     } : null,
     comparisonOfferings: selectedOfferings(home.comparisonOfferings, catalogue),
-    mentors,
+    exams: examList.exams,
+    totalExamCount: examList.pagination.total,
+    scholarships: scholarshipList.scholarships,
+    totalScholarshipCount: scholarshipList.pagination.total,
+    questions: questionList.questions,
+    totalQuestionCount: questionList.pagination.total,
     testimonials,
     news: news.map(p => post(p, 'news')),
     blogs: blogs.map(p => post(p, 'blogs')),

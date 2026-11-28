@@ -5,7 +5,7 @@
  * 1. All Programs (Stream -> Degree / Level -> Specializations -> Top Offering Colleges)
  * 2. Universities (Accreditation / Type -> Featured Institutions -> Statutory Gazette)
  * 3. Admissions & Exams (Entrance Exams -> Financial Aid -> Semester Instalments)
- * 4. Mentors & Community (1-on-1 Sessions -> Verified Q&A -> Guides)
+ * 4. Counselling & Community (Application Guidance -> Verified Q&A -> Guides)
  */
 
 export interface NavTerm {
@@ -65,7 +65,7 @@ export interface AdmissionsMenuData {
   directAdmission: Array<{ title: string; subtitle: string; href: string }>;
 }
 
-export interface MentorsMenuData {
+export interface CommunityMenuData {
   counseling: Array<{ title: string; subtitle: string; href: string }>;
   qna: Array<{ title: string; subtitle: string; href: string }>;
   guides: Array<{ title: string; subtitle: string; href: string }>;
@@ -82,7 +82,7 @@ export interface MultiLevelNavigationData {
   programStreams: StreamMenuTier[];
   universityCategories: UniversityCategoryTier[];
   admissions: AdmissionsMenuData;
-  community: MentorsMenuData;
+  community: CommunityMenuData;
 }
 
 

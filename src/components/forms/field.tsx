@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
 import { cn } from '@/lib/cn';
@@ -195,7 +196,7 @@ export function SelectField({
       required={required}
       invalid={invalid}
     >
-      <div className="relative">
+      <div className="relative flex items-center">
         <select
           id={fieldId}
           name={name}
@@ -204,8 +205,11 @@ export function SelectField({
           aria-invalid={invalid || Boolean(error) || undefined}
           aria-describedby={describedBy(fieldId, error, hint)}
           // appearance-none drops the native arrow, which no browser lets us
-          // recolour; pr-9 keeps the value clear of the one drawn below.
-          className={cn(CONTROL, 'appearance-none pr-9')}
+          // recolour; pr-10 keeps the value clear of the icon drawn below.
+          className={cn(
+            CONTROL,
+            'appearance-none inline-block w-full bg-none pr-10 truncate whitespace-nowrap'
+          )}
           {...props}
         >
           {placeholder ? (
@@ -219,16 +223,10 @@ export function SelectField({
             </option>
           ))}
         </select>
-        <svg
-          viewBox="0 0 12 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          className="pointer-events-none absolute top-1/2 right-3 size-3 -translate-y-1/2 text-ink-500"
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#4F655E]"
           aria-hidden="true"
-        >
-          <path d="m2 4.5 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        />
       </div>
     </FieldShell>
   );

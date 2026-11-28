@@ -125,9 +125,11 @@ export interface ProgrammeModel {
   practical?: string;
   careers: string;
   topics: ProgrammeTopic[];
+  heroCaption?: string;
   fee: number | null;
   feeNote?: string | null;
   feeLabel?: string;
+  feeEyebrow?: string;
   highlights?: { key: string; value: string }[];
   averagePackage?: string | null;
   eligibility: string[];
@@ -364,8 +366,16 @@ export function cmsProgrammeModel(
       (content?.careers?.sectors || []).slice(0, 3).join(', ') ||
       '',
     topics,
+    heroCaption:
+      program.focus?.trim() ||
+      program.stream?.name?.trim() ||
+      program.short_name?.trim() ||
+      content?.discipline?.trim() ||
+      content?.short_name?.trim() ||
+      name,
     fee: program.fee,
     feeLabel,
+    feeEyebrow: spread ? 'Indicative annual fee range' : 'Indicative annual fee',
     feeNote,
     averagePackage: program.average_package,
     highlights,

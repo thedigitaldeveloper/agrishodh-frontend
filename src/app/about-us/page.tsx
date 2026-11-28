@@ -119,8 +119,8 @@ export default async function AboutPage() {
             <ButtonLink href="/contact-us" variant="accent" size="lg">
               Contact our admissions desk
             </ButtonLink>
-            <ButtonLink href="/mentors" variant="inverse" size="lg">
-              Meet academic mentors
+            <ButtonLink href="/agriculture-colleges" variant="inverse" size="lg">
+              Explore agriculture colleges
             </ButtonLink>
           </div>
         </section>

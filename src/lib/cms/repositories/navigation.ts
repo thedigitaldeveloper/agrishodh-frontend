@@ -50,7 +50,7 @@ export async function getDynamicMegaMenuData(): Promise<MultiLevelNavigationData
         financing: [], directAdmission: [],
       },
       community: {
-        counseling: [{ title: 'Admission mentors', subtitle: '', href: '/mentors' }, { title: 'Application form', subtitle: '', href: '/common-application-form' }],
+        counseling: [{ title: 'Application form', subtitle: '', href: '/common-application-form' }],
         qna: [{ title: 'Questions and answers', subtitle: '', href: '/qna' }],
         guides: [{ title: 'Articles', subtitle: '', href: '/articles' }],
       },

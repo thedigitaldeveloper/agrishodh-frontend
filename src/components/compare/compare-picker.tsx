@@ -19,6 +19,7 @@ export interface PickerOption {
   slug: string;
   name: string;
   location: string;
+  state?: string | null;
 }
 
 /** Long enough to browse, short enough that the card never becomes the page. */
@@ -26,7 +27,7 @@ const VISIBLE = 8;
 
 /**
  * Adds and removes universities from the comparison with rich search,
- * quick-add chips, and interactive slot management.
+ * full-width quick-add rows, and interactive slot management.
  */
 export function ComparePicker({
   options,
@@ -53,7 +54,8 @@ export function ComparePicker({
         (option) =>
           !needle ||
           option.name.toLowerCase().includes(needle) ||
-          option.location.toLowerCase().includes(needle)
+          option.location.toLowerCase().includes(needle) ||
+          (option.state?.toLowerCase().includes(needle) ?? false)
       );
   }, [options, selected, query]);
 
@@ -80,27 +82,27 @@ export function ComparePicker({
   };
 
   return (
-    <div className="rounded-2xl border border-[#d4e2d9] bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+    <div className="rounded-2xl border border-[#D6E2DB] bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#e4eee7] pb-3.5">
+      <div className="flex items-center justify-between gap-2 border-b border-[#D6E2DB]/80 pb-3.5">
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#e9f2ec] text-[#124b3b] ring-1 ring-[#cfe2d5]">
-            <ArrowRightLeft className="size-4" />
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#D6E2DB] bg-[#E9F2EC] text-[#124B3B]">
+            <ArrowRightLeft className="size-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-sm font-extrabold uppercase tracking-tight text-[#183a31]">
+            <h2 className="font-sans text-sm font-extrabold uppercase tracking-tight text-[#183A31]">
               Compare List
             </h2>
-            <p className="text-2xs font-medium text-[#435c53]">Side-by-side evaluation</p>
+            <p className="text-[11px] font-medium text-[#4F655E]">Side-by-side evaluation</p>
           </div>
         </div>
 
         <span
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-2xs font-extrabold',
+            'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold',
             isFull
-              ? 'bg-[#dce9bb] text-[#124b3b] ring-1 ring-[#b8cf85]'
-              : 'bg-[#e9f2ec] text-[#124b3b] ring-1 ring-[#cfe2d5]'
+              ? 'bg-[#DCE9BB] text-[#124B3B] ring-1 ring-[#b8cf85]'
+              : 'border border-[#D6E2DB] bg-[#E9F2EC] text-[#124B3B]'
           )}
         >
           {selected.length} / {max} Picked
@@ -115,13 +117,13 @@ export function ComparePicker({
             return (
               <div
                 key={item.slug}
-                className="group relative flex items-center justify-between gap-2 rounded-xl border border-[#cfe2d5] bg-[#e9f2ec]/60 p-2.5 transition-colors hover:border-[#124b3b]"
+                className="group relative flex items-center justify-between gap-2 rounded-xl border border-[#D6E2DB] bg-[#E9F2EC]/70 p-2.5 transition-colors hover:border-[#124B3B]"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#124b3b] text-2xs font-black text-white">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#124B3B] text-[11px] font-black text-white">
                     #{index + 1}
                   </span>
-                  <span className="truncate text-xs font-bold text-[#183a31]">
+                  <span className="line-clamp-2 text-xs font-bold leading-snug text-[#183A31]">
                     {item.name}
                   </span>
                 </div>
@@ -135,23 +137,23 @@ export function ComparePicker({
               key={`empty-${index}`}
               type="button"
               onClick={() => search.current?.focus()}
-              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-dashed border-[#d4e2d9] bg-[#f6faf7] px-3 py-2.5 text-left text-xs font-medium text-[#435c53] transition-colors hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]"
+              className="flex min-h-11 w-full items-center justify-between rounded-xl border border-dashed border-[#D6E2DB] bg-[#f6faf7] px-3 py-2.5 text-left text-xs font-medium text-[#4F655E] transition-colors hover:border-[#124B3B] hover:bg-[#E9F2EC] hover:text-[#124B3B]"
             >
               <span className="flex items-center gap-2">
-                <span className="flex size-6 items-center justify-center rounded-lg border border-dashed border-[#d4e2d9] bg-white text-2xs font-bold text-[#435c53]">
+                <span className="flex size-6 items-center justify-center rounded-lg border border-dashed border-[#D6E2DB] bg-white text-[11px] font-bold text-[#4F655E]">
                   {index + 1}
                 </span>
-                <span>+ Add University {index + 1}</span>
+                <span>Add University {index + 1}</span>
               </span>
-              <Plus className="size-3.5 text-[#435c53]" />
+              <Plus className="size-3.5 text-[#4F655E]" aria-hidden="true" />
             </button>
           );
         })}
       </div>
 
       {chosen.length > 0 ? (
-        <div className="mt-2.5 flex items-center justify-between px-1 text-2xs">
-          <span className="text-[#435c53]">
+        <div className="mt-2.5 flex items-center justify-between px-1 text-[11px]">
+          <span className="text-[#4F655E]">
             {isFull ? `Limit reached (${max} max)` : `${max - selected.length} slots remaining`}
           </span>
           <button
@@ -159,24 +161,24 @@ export function ComparePicker({
             onClick={removeAll}
             className="inline-flex min-h-9 items-center gap-1 font-bold text-danger-700 transition-colors hover:text-danger-500"
           >
-            <Trash2 className="size-3" />
+            <Trash2 className="size-3" aria-hidden="true" />
             <span>Clear All</span>
           </button>
         </div>
       ) : null}
 
       {/* Search Input Box */}
-      <div className="mt-4 border-t border-[#e4eee7] pt-3.5">
+      <div className="mt-4 border-t border-[#D6E2DB]/80 pt-3.5">
         <label
           htmlFor="compare-search"
-          className="mb-1.5 flex items-center justify-between text-2xs font-bold uppercase tracking-wide text-[#183a31]"
+          className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-[#183A31]"
         >
           <span>Find University</span>
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-2xs font-semibold text-[#435c53] hover:text-[#124b3b]"
+              className="text-[11px] font-semibold text-[#4F655E] hover:text-[#124B3B]"
             >
               Clear search
             </button>
@@ -191,17 +193,17 @@ export function ComparePicker({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-describedby={isFull ? 'compare-limit' : undefined}
-            placeholder="Type university name or city…"
+            placeholder="Type university name or state…"
             disabled={isFull}
-            className="min-h-11 w-full rounded-xl border border-[#d4e2d9] bg-white py-2 pr-9 pl-8 text-xs font-medium text-[#183a31] transition-colors placeholder:text-[#435c53]/65 focus:border-[#124b3b] focus:ring-1 focus:ring-[#124b3b] disabled:cursor-not-allowed disabled:bg-[#f6faf7] disabled:opacity-60"
+            className="min-h-11 w-full rounded-xl border border-[#D6E2DB] bg-white py-2 pr-9 pl-8 text-xs font-medium text-[#183A31] transition-colors placeholder:text-[#4F655E]/70 focus:border-[#124B3B] focus:ring-1 focus:ring-[#124B3B] disabled:cursor-not-allowed disabled:bg-[#f6faf7] disabled:opacity-60"
           />
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#435c53]" />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-[#4F655E]" aria-hidden="true" />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear university search"
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#435c53] hover:text-[#124b3b]"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#4F655E] hover:text-[#124B3B]"
             >
               <X className="size-3.5" />
             </button>
@@ -209,31 +211,50 @@ export function ComparePicker({
         </div>
 
         {isFull ? (
-          <p id="compare-limit" className="mt-1.5 text-2xs font-semibold text-[#124b3b]">
+          <p id="compare-limit" className="mt-1.5 text-[11px] font-semibold text-[#124B3B]">
             {max} universities chosen. Remove one above to select another.
           </p>
         ) : null}
 
-        {/* Quick Picks / Suggestions */}
+        {/* Full-Width Readable Quick Add List */}
         {!query && quickPicks.length > 0 && !isFull ? (
-          <div className="mt-3">
-            <div className="flex items-center gap-1 text-2xs font-bold uppercase tracking-wider text-[#435c53]">
-              <Sparkles className="size-2.5 text-[#124b3b]" />
-              <span>Quick Add:</span>
+          <div className="mt-3.5">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4F655E]">
+              <Sparkles className="size-3 text-[#124B3B]" aria-hidden="true" />
+              <span>Quick Add Flagship</span>
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {quickPicks.map((pick) => (
-                <button
-                  key={pick.slug}
-                  type="button"
-                  onClick={() => add(pick.slug)}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#d4e2d9] bg-[#f6faf7] px-2.5 py-1 text-2xs font-semibold text-[#183a31] transition-colors hover:border-[#124b3b] hover:bg-[#e9f2ec] hover:text-[#124b3b]"
-                >
-                  <Plus className="size-2.5 text-[#124b3b]" />
-                  <span className="max-w-[140px] truncate">{pick.name}</span>
-                </button>
-              ))}
-            </div>
+            <ul className="space-y-1.5">
+              {quickPicks.map((pick) => {
+                const subtitle = pick.state?.trim() || pick.location;
+                return (
+                  <li key={pick.slug}>
+                    <button
+                      type="button"
+                      onClick={() => add(pick.slug)}
+                      className="group flex w-full items-center justify-between gap-2 rounded-lg border border-[#D6E2DB] bg-[#f6faf7] px-3 py-2 text-left transition-colors hover:border-[#124B3B] hover:bg-[#E9F2EC]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold leading-snug text-[#183A31] group-hover:text-[#124B3B]">
+                          {pick.name}
+                        </p>
+                        {subtitle ? (
+                          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#4F655E]">
+                            <MapPin className="size-2.5 shrink-0 text-[#124B3B]" aria-hidden="true" />
+                            <span>{subtitle}</span>
+                          </p>
+                        ) : null}
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-[#D6E2DB] bg-white text-[#124B3B] transition-colors group-hover:border-[#124B3B] group-hover:bg-[#124B3B] group-hover:text-white"
+                      >
+                        <Plus className="size-3.5" />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         ) : null}
 
@@ -244,26 +265,26 @@ export function ComparePicker({
           </p>
 
           {query && visible.length > 0 ? (
-            <ul className="scrollbar-none mt-2.5 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#e4eee7] bg-[#f6faf7] p-1.5">
+            <ul className="scrollbar-none mt-2.5 max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-[#D6E2DB] bg-[#f6faf7] p-1.5">
               {visible.map((option) => (
                 <li key={option.slug}>
                   <button
                     type="button"
                     onClick={() => add(option.slug)}
                     disabled={isFull}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-2 text-left text-xs font-semibold text-[#183a31] shadow-2xs transition-colors hover:bg-[#e9f2ec] hover:text-[#124b3b] disabled:pointer-events-none disabled:opacity-50"
+                    className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-[#D6E2DB]/70 bg-white px-3 py-2 text-left text-xs font-semibold text-[#183A31] transition-colors hover:border-[#124B3B] hover:bg-[#E9F2EC] hover:text-[#124B3B] disabled:pointer-events-none disabled:opacity-50"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate">{option.name}</p>
+                      <p className="leading-snug">{option.name}</p>
                       {option.location ? (
-                        <p className="flex items-center gap-1 text-2xs font-normal text-[#435c53]">
-                          <MapPin className="size-2.5 shrink-0 text-[#124b3b]" />
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] font-normal text-[#4F655E]">
+                          <MapPin className="size-2.5 shrink-0 text-[#124B3B]" aria-hidden="true" />
                           <span className="truncate">{option.location}</span>
                         </p>
                       ) : null}
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[#e9f2ec] px-2 py-1 text-2xs font-extrabold text-[#124b3b] ring-1 ring-[#cfe2d5]">
-                      <Plus className="size-2.5" />
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-[#D6E2DB] bg-[#E9F2EC] px-2 py-1 text-[11px] font-bold text-[#124B3B] group-hover:bg-[#124B3B] group-hover:text-white">
+                      <Plus className="size-3" aria-hidden="true" />
                       Add
                     </span>
                   </button>
@@ -273,13 +294,13 @@ export function ComparePicker({
           ) : null}
 
           {query && matches.length > visible.length ? (
-            <p className="mt-1.5 px-1 text-2xs text-[#435c53]">
+            <p className="mt-1.5 px-1 text-[11px] text-[#4F655E]">
               Showing {visible.length} of {matches.length} matches — keep typing to narrow.
             </p>
           ) : null}
 
           {query && matches.length === 0 ? (
-            <p className="mt-2.5 rounded-lg bg-[#f6faf7] p-2.5 text-center text-xs text-[#435c53]">
+            <p className="mt-2.5 rounded-lg border border-[#D6E2DB] bg-[#f6faf7] p-2.5 text-center text-xs text-[#4F655E]">
               No matching universities found for “{query}”.
             </p>
           ) : null}
@@ -315,7 +336,7 @@ export function RemoveButton({
       size="icon"
       onClick={remove}
       aria-label={`Remove ${label} from comparison`}
-      className="size-9 shrink-0 rounded-full text-[#435c53] transition-colors hover:bg-danger-50 hover:text-danger-700"
+      className="size-9 shrink-0 rounded-full text-[#4F655E] transition-colors hover:bg-danger-50 hover:text-danger-700"
     >
       <X className="size-4" />
     </Button>

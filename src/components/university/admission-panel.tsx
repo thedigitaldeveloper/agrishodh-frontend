@@ -16,6 +16,7 @@ export function AdmissionPanel({
   universityName,
   programSlug,
   programTitle,
+  feeEyebrow,
   feeLabel,
   feeSubtext,
   courses = [],
@@ -32,6 +33,7 @@ export function AdmissionPanel({
   universityName: string;
   programSlug?: string;
   programTitle?: string;
+  feeEyebrow?: string | null;
   feeLabel?: string | null;
   feeSubtext?: string | null;
   courses?: AdmissionCourseOption[];
@@ -98,7 +100,7 @@ export function AdmissionPanel({
           <div className="sm-admission-university">
             <Building2 size={18} aria-hidden="true" />
             <p>
-              <span>Your university</span>
+              <span>{universitySlug ? 'Your university' : 'Available campuses'}</span>
               <strong>{universityName}</strong>
             </p>
           </div>
@@ -116,8 +118,11 @@ export function AdmissionPanel({
           <div className="sm-admission-fee-chip">
             <IndianRupee size={16} aria-hidden="true" />
             <div>
-              <span>{feeSubtext || 'Verified tuition fee'}</span>
+              <span className="sm-admission-fee-eyebrow">
+                {feeEyebrow || 'Indicative annual fee'}
+              </span>
               <strong>{feeLabel}</strong>
+              {feeSubtext ? <p className="sm-admission-fee-note">{feeSubtext}</p> : null}
             </div>
           </div>
         ) : null}

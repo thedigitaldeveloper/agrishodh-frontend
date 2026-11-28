@@ -4,7 +4,6 @@ import { ArrowRight, Award, BookOpen, Building2, Calendar, Check, ChevronDown, C
 import { SectionBody } from '@/components/cms/section-body';
 import { RichText } from '@/components/cms/rich-text';
 import { mediaUrl } from '@/lib/cms/media';
-import { SITE_NAME } from '@/lib/env';
 import { AcademicArt } from './academic-art';
 import { GuideArt } from './guide-art';
 import {
@@ -120,6 +119,7 @@ function LeadSidebar({
   fee,
   feeNote,
   feeLabel,
+  feeEyebrow,
   eligibility = [],
   resources,
 }: {
@@ -130,6 +130,7 @@ function LeadSidebar({
   fee?: number | null;
   feeNote?: string | null;
   feeLabel?: string;
+  feeEyebrow?: string;
   eligibility?: string[];
   resources: { name: string; href: string }[];
 }) {
@@ -139,11 +140,12 @@ function LeadSidebar({
       <DetailAdmissionPanel
         name={name}
         universitySlug={universitySlug || ''}
-        universityName={universityName || `${SITE_NAME} Partner Universities`}
+        universityName={universityName || 'Verified Indian Campuses'}
         programSlug={programSlug}
         programTitle={name}
+        feeEyebrow={feeEyebrow || (universitySlug ? 'Verified tuition fee' : 'Indicative annual fee')}
         feeLabel={computedFee}
-        feeSubtext={feeNote || 'Verified tuition fee'}
+        feeSubtext={feeNote || null}
         showApply
         applyLabel={`Apply for ${name}`}
         eligibility={eligibility}
@@ -308,7 +310,7 @@ export function AgricoProgrammeDetail({
                 heroImage={model.heroImage}
                 fallbackAlt="Illustrative agriculture technology learning scene with students examining a teaching drone"
               />
-              <span><FlaskConical size={18} />Learning through science &amp; technology</span>
+              <span><FlaskConical size={18} />{model.heroCaption || model.focus || model.name}</span>
             </div>
           </div>
         </div>
@@ -489,10 +491,17 @@ export function AgricoProgrammeDetail({
           name={model.name}
           programSlug={model.context.programSlug}
           universitySlug={model.context.universitySlug}
-          universityName={model.offeredAt || model.context.universityName}
+          universityName={
+            model.offeredAt ||
+            model.context.universityName ||
+            (model.universities.length > 0
+              ? `${model.universities.length} ${model.universities.length === 1 ? 'Verified Campus' : 'Verified Campuses'}`
+              : 'Verified Indian Campuses')
+          }
           fee={model.fee}
           feeNote={model.feeNote}
           feeLabel={model.feeLabel}
+          feeEyebrow={model.offeredAt ? 'Verified tuition fee' : model.feeEyebrow}
           eligibility={model.eligibility}
           resources={model.resources}
         />

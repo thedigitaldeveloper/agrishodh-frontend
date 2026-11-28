@@ -175,6 +175,21 @@
     text-wrap: pretty;
   }
 
+  /* Chromium 135+ customizable <select> caret wrapping fix. */
+  select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+
   /* One consistent focus treatment, keyboard-only, so it never fights the
      hover styles on mouse click. */
   :focus-visible {

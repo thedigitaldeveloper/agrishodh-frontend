@@ -54,6 +54,7 @@ export interface ExamListParams {
   page?: number;
   pageSize?: number;
   stream?: string;
+  mode?: 'Online' | 'Offline';
   search?: string;
 }
 
@@ -63,6 +64,7 @@ function buildFilters(params: ExamListParams): CmsQuery['filters'] {
   const filters: Record<string, unknown> = {};
 
   if (params.stream) filters.streams = { slug: { $eq: params.stream } };
+  if (params.mode) filters.exam_mode = { $eqi: params.mode };
 
   const term = searchTerm(params.search);
   if (term) {

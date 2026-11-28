@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Award, BookOpen, Building2, Calendar, ChevronRight, MapPin, ShieldCheck, Star } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Award, BookOpen, Building2, Calendar, ChevronRight, GraduationCap, MapPin, ShieldCheck, Star } from 'lucide-react';
 import { DetailAdmissionPanel, DetailAskButton, DetailLeadForm, DetailNavigation, DetailProvider } from './detail-client';
 import { mediaUrl, resolveImage } from '@/lib/cms/media';
 import type { UniversityDetail } from '@/lib/cms/repositories/university';
@@ -24,6 +24,25 @@ function safeAbsoluteUrl(src: string | undefined | null): string | undefined {
 }
 
 const isSvgOrIco = (src: string) => /\.(?:svg|ico)(?:[?#]|$)/i.test(src);
+
+const MONOGRAM_STOP_WORDS = new Set(['of', 'and', 'for', 'the', 'in', 'at', 'on', '&']);
+
+function institutionMonogram(name: string, shortMark?: string | null): string {
+  const mark = shortMark?.trim();
+  if (mark) return mark.slice(0, 5).toUpperCase();
+  const words = name
+    .replace(/[(),.]/g, ' ')
+    .split(/\s+/)
+    .map((word) => word.trim())
+    .filter((word) => word.length > 0 && !MONOGRAM_STOP_WORDS.has(word.toLowerCase()));
+  if (words.length === 0) return name.slice(0, 2).toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return words
+    .slice(0, 4)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+}
 
 function cleanOwnershipBadge(ownership?: string | null, kind?: string | null) {
   if (!ownership) return kind === 'private_university' ? 'Private University' : 'Private College';
@@ -86,8 +105,12 @@ export function AgricoPublicationPage({
   const city = doc.identity?.city || university?.city;
   const state = doc.identity?.state || university?.state;
   const locationLabel = [city, state].filter(Boolean).join(', ');
-  const establishedYear = doc.identity?.established || university?.establish || university?.established_year || null;
-  const ownershipLabel = cleanOwnershipBadge(university?.ownership_type?.name || doc.identity?.ownership, doc.identity?.kind);
+  const establishedRaw = doc.identity?.established || university?.established_year || university?.establish || null;
+  const establishedYear = establishedRaw ? String(establishedRaw).slice(0, 4) : null;
+  const rawOwnership = university?.ownership_type?.name || doc.identity?.ownership;
+  const ownershipLabel = cleanOwnershipBadge(rawOwnership, doc.identity?.kind);
+  const hasRealOwnership = Boolean(rawOwnership?.trim());
+  const monogram = institutionMonogram(institutionName, university?.short_mark || doc.identity?.short_name);
   const parentUni = doc.identity?.parent_university
     ? doc.identity.parent_university.split(',')[0].trim()
     : university?.affiliations?.[0]?.name || null;
@@ -97,6 +120,41 @@ export function AgricoPublicationPage({
   const ratingValue = university?.rating && Number.isFinite(Number(university.rating)) && Number(university.rating) > 0
     ? Number(university.rating).toFixed(1)
     : null;
+
+  const programOfferings = (university?.program_fees ?? [])
+    .filter(row => row.program?.name)
+    .map(row => ({ name: row.program!.name, slug: row.program!.slug }));
+  const admissionCourses =
+    programOfferings.length > 0
+      ? programOfferings
+      : (university?.courses ?? []).map(course => ({ name: course.name }));
+  const degreeCount = university?.programs?.length || admissionCourses.length || 0;
+  const approvalsOrDegreesValue =
+    approvalBadges.length > 0 && degreeCount > 0
+      ? `${approvalBadges.slice(0, 3).join(', ')} · ${degreeCount} ${degreeCount === 1 ? 'Programme' : 'Programmes'}`
+      : approvalBadges.length > 0
+        ? approvalBadges.slice(0, 3).join(', ')
+        : degreeCount > 0
+          ? `${degreeCount} ${degreeCount === 1 ? 'Programme' : 'Programmes'}`
+          : null;
+
+  const quickFacts = isUniversity
+    ? [
+        locationLabel ? { label: 'Location', value: locationLabel, icon: 'map' as const } : null,
+        hasRealOwnership ? { label: 'Ownership', value: ownershipLabel, icon: 'building' as const } : null,
+        establishedYear ? { label: 'Established', value: establishedYear, icon: 'calendar' as const } : null,
+        approvalsOrDegreesValue
+          ? {
+              label: approvalBadges.length > 0 && degreeCount > 0 ? 'Approvals & Degrees' : approvalBadges.length > 0 ? 'Approvals' : 'Degrees',
+              value: approvalsOrDegreesValue,
+              icon: 'graduation' as const,
+            }
+          : null,
+      ].filter((item): item is NonNullable<typeof item> => Boolean(item))
+    : [];
+
+  const visibleSectionsCount = doc.sections.filter((section) => section.id !== 'sources-review').length;
+  const hideInlineToc = nav.length > 0 && visibleSectionsCount <= 3;
 
   const courseTab = doc.tabs?.find(tab => ['course-fee', 'courses', 'fees'].includes(tab.id));
   const hasCoursesSection = tocItems.some(item => item.id === 'courses');
@@ -184,14 +242,6 @@ export function AgricoPublicationPage({
     faqSchema(doc.faqs || []),
   ];
 
-  const programOfferings = (university?.program_fees ?? [])
-    .filter(row => row.program?.name)
-    .map(row => ({ name: row.program!.name, slug: row.program!.slug }));
-  const admissionCourses =
-    programOfferings.length > 0
-      ? programOfferings
-      : (university?.courses ?? []).map(course => ({ name: course.name }));
-
   return (
     <DetailProvider
       context={isUniversity ? { universityName: institutionName, universitySlug: university?.slug || doc.slug } : {}}
@@ -232,11 +282,15 @@ export function AgricoPublicationPage({
               </p>
 
               <div className="ag-detail-university-identity">
-                {logo && (
+                {logo ? (
                   <span className={logo.background === 'dark' ? 'ag-publication-logo-dark' : ''}>
-                    <Image src={logo.src} width={80} height={80} alt={logo.alt} unoptimized={isSvgOrIco(logo.src)} />
+                    <Image src={logo.src} width={68} height={68} alt={logo.alt} unoptimized={isSvgOrIco(logo.src)} />
                   </span>
-                )}
+                ) : isUniversity ? (
+                  <span className="ag-publication-logo-monogram" aria-hidden="true">
+                    {monogram}
+                  </span>
+                ) : null}
                 <h1 className="min-w-0">{isUniversity ? institutionName : doc.title}</h1>
               </div>
 
@@ -303,12 +357,21 @@ export function AgricoPublicationPage({
               <div className="ag-detail-hero__actions">
                 <DetailAskButton>{isUniversity ? 'Get admission guidance' : 'Discuss your study options'}</DetailAskButton>
                 {isUniversity ? (
-                  courseCtaHref ? (
-                    <Link className="ag-text-link" href={courseCtaHref}>
-                      Explore courses &amp; fees
-                      <ArrowRight size={16} />
+                  <>
+                    <Link
+                      className="ag-button ag-button--outline"
+                      href={`/compare?u=${encodeURIComponent(university?.slug || doc.slug)}`}
+                    >
+                      <ArrowRightLeft size={15} aria-hidden="true" />
+                      Compare university
                     </Link>
-                  ) : null
+                    {courseCtaHref ? (
+                      <Link className="ag-text-link" href={courseCtaHref}>
+                        Explore courses &amp; fees
+                        <ArrowRight size={16} />
+                      </Link>
+                    ) : null}
+                  </>
                 ) : tocItems.length > 0 ? (
                   <a className="ag-text-link" href={'#' + tocItems[0].id}>
                     Start reading
@@ -335,6 +398,25 @@ export function AgricoPublicationPage({
         </div>
       </section>
 
+      {quickFacts.length > 0 && (
+        <section className="ag-detail-fact-strip ag-detail-fact-strip--university" aria-label="Campus quick facts">
+          <div className="ag-container min-w-0">
+            {quickFacts.map((fact) => (
+              <div key={fact.label}>
+                {fact.icon === 'map' && <MapPin size={20} aria-hidden="true" />}
+                {fact.icon === 'building' && <Building2 size={20} aria-hidden="true" />}
+                {fact.icon === 'calendar' && <Calendar size={20} aria-hidden="true" />}
+                {fact.icon === 'graduation' && <GraduationCap size={20} aria-hidden="true" />}
+                <div className="min-w-0">
+                  <small>{fact.label}</small>
+                  <strong>{fact.value}</strong>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {nav.length > 0 && (
         <DetailNavigation links={nav} current={doc.tab_slug} label={isUniversity ? 'University pages' : 'Article sections'} />
       )}
@@ -351,7 +433,7 @@ export function AgricoPublicationPage({
             )}
           </div>
         ) : (
-          <AgricoPublicationContent doc={doc} />
+          <AgricoPublicationContent doc={doc} hideToc={hideInlineToc} />
         )}
         <aside className="ag-publication-sidebar min-w-0 max-w-full">
           {isUniversity && university ? (

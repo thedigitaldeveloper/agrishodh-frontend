@@ -386,7 +386,6 @@ interface HomeEntry {
   content?: Array<CustomSectionBlock | HtmlSectionBlock> | null;
   featured_news?: Array<{ post?: { documentId?: string } | null }> | null;
   featured_blogs?: Array<{ post?: { documentId?: string } | null }> | null;
-  featured_mentors?: Array<{ mentor?: { documentId?: string } | null }> | null;
   featured_testimonials?: Array<{ testimonial?: { documentId?: string } | null }> | null;
   section_display?: Record<string, unknown> | null;
   featured_programs?: ProgramCard[] | null;
@@ -433,7 +432,6 @@ interface HomeEntry {
   universities_header?: SectionHeaderEntry | null;
   compare_header?: SectionHeaderEntry | null;
   testimonials_header?: SectionHeaderEntry | null;
-  mentors_header?: SectionHeaderEntry | null;
   scholarships_header?: SectionHeaderEntry | null;
   exams_header?: SectionHeaderEntry | null;
   qna_header?: SectionHeaderEntry | null;
@@ -448,7 +446,6 @@ export interface HomePageData {
   /** Authored record order, independently from each section's visibility switch. */
   selectedNews: string[];
   selectedBlogs: string[];
-  selectedMentors: string[];
   selectedTestimonials: string[];
   sectionDisplay: Record<string, 'curated' | 'latest'>;
   featuredPrograms: ProgramCard[];
@@ -492,7 +489,6 @@ export interface HomePageData {
   universitiesHeader: SectionHeaderConfig | null;
   compareHeader: SectionHeaderConfig | null;
   testimonialsHeader: SectionHeaderConfig | null;
-  mentorsHeader: SectionHeaderConfig | null;
   scholarshipsHeader: SectionHeaderConfig | null;
   examsHeader: SectionHeaderConfig | null;
   qnaHeader: SectionHeaderConfig | null;
@@ -815,7 +811,6 @@ export async function getHomePageData(): Promise<HomePageData> {
             } },
             featured_news: { populate: { post: { fields: ['slug'] } } },
             featured_blogs: { populate: { post: { fields: ['slug'] } } },
-            featured_mentors: { populate: { mentor: { fields: ['slug'] } } },
             featured_testimonials: { populate: { testimonial: { fields: ['slug'] } } },
             hero_slides: {
               populate: {
@@ -994,7 +989,6 @@ export async function getHomePageData(): Promise<HomePageData> {
     contentSections: (home?.content ?? []).filter((block) => isCustomSection(block) || isHtmlSection(block)),
     selectedNews: selectionIds(home?.featured_news, 'post'),
     selectedBlogs: selectionIds(home?.featured_blogs, 'post'),
-    selectedMentors: selectionIds(home?.featured_mentors, 'mentor'),
     selectedTestimonials: selectionIds(home?.featured_testimonials, 'testimonial'),
     sectionDisplay: Object.fromEntries(Object.entries(home?.section_display ?? {}).flatMap(([key, value]) => value === 'curated' || value === 'latest' ? [[key, value]] : [])),
     featuredPrograms: (home?.featured_programs ?? []).filter((p): p is ProgramCard => Boolean(p?.slug && p?.name)),
@@ -1050,7 +1044,6 @@ export async function getHomePageData(): Promise<HomePageData> {
     universitiesHeader: parseSectionHeader(home?.universities_header),
     compareHeader: parseSectionHeader(home?.compare_header),
     testimonialsHeader: parseSectionHeader(home?.testimonials_header),
-    mentorsHeader: parseSectionHeader(home?.mentors_header),
     scholarshipsHeader: parseSectionHeader(home?.scholarships_header),
     examsHeader: parseSectionHeader(home?.exams_header),
     qnaHeader: parseSectionHeader(home?.qna_header),

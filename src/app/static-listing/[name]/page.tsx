@@ -5,7 +5,6 @@ import AgricultureCollegesPage, { metadata as agricultureCollegesMeta } from '..
 import ArticlesPage, { generateMetadata as articlesMeta } from '../../articles/(index)/page';
 import BlogsPage, { generateMetadata as blogsMeta } from '../../blogs/(index)/page';
 import ExamsPage, { generateMetadata as examsMeta } from '../../exams/(index)/page';
-import MentorsPage, { metadata as mentorsMeta } from '../../mentors/(index)/page';
 import NewsPage, { generateMetadata as newsMeta } from '../../news/(index)/page';
 import ProgramsPage, { metadata as programsMeta } from '../../programs/page';
 import QnaPage, { metadata as qnaMeta } from '../../qna/(index)/page';
@@ -35,7 +34,6 @@ const LISTINGS: Record<ListingName, { Page: ListingPage; metadata: ListingMetada
   programs: { Page: ProgramsPage, metadata: programsMeta },
   exams: { Page: ExamsPage, metadata: examsMeta },
   scholarships: { Page: ScholarshipsPage, metadata: scholarshipsMeta },
-  mentors: { Page: MentorsPage, metadata: mentorsMeta },
   articles: { Page: ArticlesPage, metadata: articlesMeta },
   blogs: { Page: BlogsPage, metadata: blogsMeta },
   news: { Page: NewsPage, metadata: newsMeta },

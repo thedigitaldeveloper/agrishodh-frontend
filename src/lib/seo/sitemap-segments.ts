@@ -11,7 +11,6 @@ export const SITEMAP_SEGMENTS = [
   'scholarships',
   'posts',
   'qna',
-  'mentors',
   'pages',
 ] as const;
 

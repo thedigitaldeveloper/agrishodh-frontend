@@ -2,15 +2,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Building2,
   Clock3,
   FileText,
   GraduationCap,
   IndianRupee,
-  Monitor,
   Star,
 } from 'lucide-react';
 
+import { blocksToText } from '@/lib/cms/blocks';
 import { mediaUrl, resolveThumbnail } from '@/lib/cms/media';
 import { offeringHref } from '@/lib/cms/paths';
 import type { ProgramCard as Program } from '@/lib/cms/repositories/program';
@@ -25,6 +24,14 @@ type ProgramCardInput = Program & {
   eligibilities?: Taxonomy[];
   syllabus?: Media | null;
 };
+
+const REDUNDANT_HIGHLIGHT_KEY_RE =
+  /^(duration|fees?|tuition(?:\s*fee)?|indicative\s*fee|mode|study\s*mode|delivery\s*mode|course\s*mode|level|study\s*level)$/i;
+const REDUNDANT_HIGHLIGHT_PREFIX_RE = /^(duration|fees?|mode)\b/i;
+
+function normalizeFactValue(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
 
 /** University-led or stream-led programme card aligned with the Agrishodh AgriTech Campus theme. */
 export function ProgramCard({ program }: { program: ProgramCardInput }) {
@@ -43,10 +50,12 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
   const mark = uniLogo || programIcon;
 
   const title = program.name || program.course?.name || 'Agriculture Programme';
-  const subtitle =
-    program.full_name && program.full_name.trim() !== title.trim()
+  const rawSummary = blocksToText(program.short_description);
+  const summary =
+    rawSummary ||
+    (program.full_name && program.full_name.trim() !== title.trim()
       ? program.full_name
-      : program.stream?.name || program.course?.name || null;
+      : program.stream?.name || program.course?.name || null);
 
   const level = program.course?.level?.name ?? null;
   const mode = program.course_mode?.name ?? null;
@@ -66,19 +75,52 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
     encodeURIComponent(program.slug) +
     (university ? '&university=' + encodeURIComponent(university.slug) : '');
 
-  const highlightPreviews = (program.highlights ?? [])
-    .filter((item) => item.key && item.value)
-    .slice(0, 2)
-    .map((item) => `${item.key}: ${item.value}`);
+  const redundantValues = new Set(
+    [duration, feeFormatted, mode].filter((v): v is string => Boolean(v)).map(normalizeFactValue)
+  );
+  const seenPreviews = new Set<string>();
+  const highlightPreviews: string[] = [];
+
+  for (const item of program.highlights ?? []) {
+    const key = item.key?.trim();
+    const value = item.value?.trim();
+    if (!key || !value) continue;
+    if (REDUNDANT_HIGHLIGHT_KEY_RE.test(key)) continue;
+
+    const combined = `${key}: ${value}`;
+    if (REDUNDANT_HIGHLIGHT_PREFIX_RE.test(combined)) continue;
+
+    const normalizedValue = normalizeFactValue(value);
+    if (redundantValues.has(normalizedValue)) continue;
+
+    const dedupeKey = normalizeFactValue(combined);
+    if (seenPreviews.has(dedupeKey)) continue;
+    seenPreviews.add(dedupeKey);
+    highlightPreviews.push(combined);
+    if (highlightPreviews.length >= 2) break;
+  }
+
   const eligibilityPreviews =
     highlightPreviews.length === 0
-      ? (program.eligibilities ?? []).slice(0, 2).map((item) => item.name).filter(Boolean)
+      ? (program.eligibilities ?? [])
+          .map((item) => item.name?.trim())
+          .filter((name): name is string => Boolean(name))
+          .slice(0, 2)
       : [];
   const previews = highlightPreviews.length > 0 ? highlightPreviews : eligibilityPreviews;
+
+  const examNames = Array.from(
+    new Set(
+      (program.exams ?? [])
+        .map((exam) => exam.name?.trim())
+        .filter((name): name is string => Boolean(name))
+    )
+  );
+
   const orgLabel = university
     ? null
-    : universities.length > 1
-      ? `${universities.length} Partner Universities`
+    : universities.length > 0
+      ? `${universities.length} ${universities.length === 1 ? 'Verified Campus' : 'Verified Campuses'}`
       : program.stream?.name || program.course?.name || null;
 
   return (
@@ -125,49 +167,38 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
         <h3>
           <Link href={href}>{title}</Link>
         </h3>
-        {subtitle ? <p className="ag-prog-card__subtitle">{subtitle}</p> : null}
+        {summary ? <p className="ag-prog-card__subtitle">{summary}</p> : null}
       </div>
 
-      {duration || feeFormatted || universities.length > 0 || mode ? (
-        <dl className="ag-prog-card__facts">
-          {duration ? (
-            <div>
-              <dt>
-                <Clock3 size={14} aria-hidden="true" />
-                Duration
-              </dt>
-              <dd>{duration}</dd>
-            </div>
+      <dl className="ag-prog-card__facts">
+        <div>
+          <dt>
+            <Clock3 size={14} aria-hidden="true" />
+            Duration
+          </dt>
+          <dd>{duration ?? 'Varies'}</dd>
+        </div>
+        <div>
+          <dt>
+            <IndianRupee size={14} aria-hidden="true" />
+            Indicative fee
+          </dt>
+          <dd>{feeFormatted ?? 'Varies by campus'}</dd>
+        </div>
+      </dl>
+
+      {examNames.length > 0 ? (
+        <div className="ag-prog-card__exams" aria-label="Accepted entrance exams">
+          <span className="ag-prog-card__exams-label">Exams:</span>
+          {examNames.slice(0, 3).map((examName) => (
+            <span key={examName} className="ag-prog-card__exam-pill">
+              {examName}
+            </span>
+          ))}
+          {examNames.length > 3 ? (
+            <span className="ag-prog-card__exam-more">+{examNames.length - 3}</span>
           ) : null}
-          <div>
-            <dt>
-              <IndianRupee size={14} aria-hidden="true" />
-              Tuition fee
-            </dt>
-            <dd>{feeFormatted ?? 'Check university fees'}</dd>
-          </div>
-          {universities.length > 0 ? (
-            <div className="ag-prog-card__fact--wide">
-              <dt>
-                <Building2 size={14} aria-hidden="true" />
-                Partner universities
-              </dt>
-              <dd>
-                {universities.length === 1
-                  ? universities[0].name
-                  : `${universities.length} verified campuses`}
-              </dd>
-            </div>
-          ) : mode ? (
-            <div className="ag-prog-card__fact--wide">
-              <dt>
-                <Monitor size={14} aria-hidden="true" />
-                Study mode
-              </dt>
-              <dd>{mode}</dd>
-            </div>
-          ) : null}
-        </dl>
+        </div>
       ) : null}
 
       {previews.length > 0 ? (
@@ -181,26 +212,26 @@ export function ProgramCard({ program }: { program: ProgramCardInput }) {
       <footer className="ag-prog-card__footer">
         <div className="ag-prog-card__actions">
           <Link href={href} className="ag-prog-card__primary">
-            {program.view_button_text || 'View programme'}
-            <ArrowRight size={16} aria-hidden="true" />
+            {program.view_button_text?.trim() || 'View Programme'}
+            <ArrowRight size={15} aria-hidden="true" />
           </Link>
           {program.show_apply_button !== false ? (
             <Link href={applyHref} className="ag-prog-card__secondary">
-              {program.apply_button_text || 'Apply / Enquire'}
+              {program.apply_button_text?.trim() || 'Get guidance'}
             </Link>
           ) : null}
-          {syllabusUrl ? (
-            <a
-              href={syllabusUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ag-prog-card__secondary"
-            >
-              <FileText size={14} aria-hidden="true" />
-              Syllabus
-            </a>
-          ) : null}
         </div>
+        {syllabusUrl ? (
+          <a
+            href={syllabusUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ag-prog-card__syllabus"
+          >
+            <FileText size={14} aria-hidden="true" />
+            Download syllabus
+          </a>
+        ) : null}
       </footer>
     </article>
   );

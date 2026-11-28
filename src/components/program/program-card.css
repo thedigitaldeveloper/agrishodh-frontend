@@ -141,6 +141,11 @@
   letter-spacing: -0.015em;
   color: #183a31;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: calc(1.3em * 2);
 }
 
 .ag-prog-card__heading h3 a {
@@ -155,7 +160,7 @@
 }
 
 .ag-prog-card__subtitle {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
   line-height: 1.5;
   color: #435c53;
@@ -163,6 +168,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  min-height: calc(1.5em * 2);
 }
 
 .ag-prog-card__facts {
@@ -176,10 +182,9 @@
   border: 1px solid #e4eee7;
 }
 
-.ag-prog-card__fact--wide {
-  grid-column: 1 / -1;
-  padding-top: 8px;
-  border-top: 1px solid #e4eee7;
+.ag-prog-card__facts > div + div {
+  padding-left: 12px;
+  border-left: 1px solid #e4eee7;
 }
 
 .ag-prog-card__facts dt {
@@ -204,6 +209,40 @@
   line-height: 1.35;
   color: #183a31;
   overflow-wrap: anywhere;
+}
+
+.ag-prog-card__exams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ag-prog-card__exams-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4f655e;
+  margin-right: 2px;
+}
+
+.ag-prog-card__exam-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e9f2ec;
+  border: 1px solid #cfe2d5;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #124b3b;
+}
+
+.ag-prog-card__exam-more {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4f655e;
 }
 
 .ag-prog-card__highlights {
@@ -237,10 +276,13 @@
 }
 
 .ag-prog-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+.ag-prog-card__actions:has(> :only-child) {
+  grid-template-columns: 1fr;
 }
 
 .ag-prog-card__primary,
@@ -248,16 +290,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  flex: 1 1 160px;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-radius: 8px;
   background: #124b3b;
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
+  text-align: center;
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
@@ -269,7 +313,6 @@
 
 .ag-prog-card__custom-action {
   display: flex;
-  flex: 1 1 160px;
 }
 
 .ag-prog-card__secondary {
@@ -277,16 +320,18 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
-  padding: 10px 13px;
+  padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid #d4e2d9;
   background: #ffffff;
   color: #124b3b;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
+  text-align: center;
   text-decoration: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -294,6 +339,19 @@
 .ag-prog-card__secondary:hover {
   border-color: #124b3b;
   background: #e9f2ec;
+}
+
+.ag-prog-card__syllabus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 2px;
+  color: #124b3b;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .ag-prog-card__compare {
@@ -339,7 +397,7 @@
 }
 
 @media (max-width: 390px) {
-  .ag-prog-card__secondary {
-    flex: 1 1 100%;
+  .ag-prog-card__actions {
+    grid-template-columns: 1fr;
   }
 }

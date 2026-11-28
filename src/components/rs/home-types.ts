@@ -1,7 +1,9 @@
 import type { HeroMedia } from '@/components/agrico/home-data';
 import type { AgricultureProgramme } from '@/components/agrico/home-data';
+import type { ExamCard } from '@/lib/cms/repositories/exam';
 import type { HomePageData, StepCard } from '@/lib/cms/repositories/home';
-import type { MentorCard } from '@/lib/cms/repositories/mentor';
+import type { QuestionCard } from '@/lib/cms/repositories/qna';
+import type { ScholarshipCard } from '@/lib/cms/repositories/scholarship';
 import type { TestimonialCard } from '@/lib/cms/repositories/testimonial';
 import type { Seo } from '@/lib/cms/types';
 
@@ -47,6 +49,7 @@ export interface HomeUniversity {
   shortMark?: string | null;
   short_mark?: string | null;
   location: string;
+  state?: string;
   logo: string | null;
   /** Separate institution mark for square cards; retain the official wordmark as fallback. */
   cardLogo?: string | null;
@@ -99,11 +102,18 @@ export interface RsHomeData {
   /** Explicitly selected homepage pairs in the editor's authored order. */
   offerings: Offering[];
   universities: HomeUniversity[];
+  allUniversities?: HomeUniversity[];
   totalUniversityCount?: number;
+  stateDirectories?: Array<{ name: string; slug: string; stateName: string; count: number; href: string }>;
   universityOptions: Array<{ documentId: string; name: string; slug: string }>;
   spotlight: SpotlightOffering | null;
   comparisonOfferings: Offering[];
-  mentors: MentorCard[];
+  exams?: ExamCard[];
+  totalExamCount?: number;
+  scholarships?: ScholarshipCard[];
+  totalScholarshipCount?: number;
+  questions?: QuestionCard[];
+  totalQuestionCount?: number;
   testimonials: TestimonialCard[];
   news: HomePost[];
   blogs: HomePost[];

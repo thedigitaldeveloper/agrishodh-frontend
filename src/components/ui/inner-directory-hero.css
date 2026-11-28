@@ -1,0 +1,96 @@
+/* Concept B (AgriTech Campus) unified directory hero & overlapping search/filter dock. */
+.ag-dir-hero-root {
+  overflow-x: clip;
+}
+
+.ag-dir-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #e9f2ec;
+  border-bottom: 1px solid #d6e2db;
+  color: #183a31;
+}
+
+.ag-dir-hero__pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 92% 18%, rgba(18, 75, 59, 0.08) 0%, transparent 42%),
+    linear-gradient(to right, rgba(18, 75, 59, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 75, 59, 0.035) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+  mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+.ag-dir-hero__leaf {
+  position: absolute;
+  right: -24px;
+  top: -18px;
+  width: 280px;
+  height: 220px;
+  color: #124b3b;
+  opacity: 0.065;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.ag-dir-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #124b3b;
+}
+
+.ag-dir-hero__eyebrow-bar {
+  display: inline-block;
+  width: 24px;
+  height: 2px;
+  flex-shrink: 0;
+  background-color: #124b3b;
+  border-radius: 999px;
+}
+
+.ag-dir-hero__title {
+  font-family: var(--font-sans);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  color: #183a31;
+  margin: 0;
+}
+
+.ag-dir-hero__description {
+  max-width: 68ch;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: #4f655e;
+  margin: 0;
+}
+
+.ag-dir-hero__dock-wrap {
+  position: relative;
+  z-index: 10;
+}
+
+@media (max-width: 639px) {
+  .ag-dir-hero__leaf {
+    width: 190px;
+    height: 150px;
+    right: -36px;
+    top: -12px;
+  }
+
+  .ag-dir-hero__description {
+    font-size: 0.9375rem;
+  }
+}

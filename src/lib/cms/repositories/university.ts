@@ -54,9 +54,16 @@ export interface UniversityCard extends StrapiEntry {
   show_apply_button: boolean;
   apply_button_text: string | null;
   view_button_text: string | null;
+  image?: Media | null;
   logo: Media | null;
   card_logo?: Media | null;
   fav_icon?: Media | null;
+  programs?: Array<{
+    documentId?: string;
+    name: string;
+    slug: string;
+    short_name?: string | null;
+  }>;
   ownership_type: Taxonomy | null;
   approvals: Taxonomy[];
   affiliations: Taxonomy[];
@@ -116,7 +123,7 @@ export interface UniversityDetail extends UniversityCard {
 export interface UniversityListParams {
   page?: number;
   pageSize?: number;
-  sort?: string;
+  sort?: string | string[];
   /** Slugs of taxonomies to filter by. */
   stream?: string;
   ownership?: string;
@@ -127,6 +134,29 @@ export interface UniversityListParams {
 }
 
 const DEFAULT_PAGE_SIZE = 24;
+const FLAGSHIP_UNIVERSITY_SORT = ['rating:desc', 'position:asc', 'name:asc'];
+
+function resolveUniversitySort(sort?: string | string[]): string | string[] {
+  if (!sort) return FLAGSHIP_UNIVERSITY_SORT;
+  if (Array.isArray(sort)) return sort.length > 0 ? sort : FLAGSHIP_UNIVERSITY_SORT;
+
+  const trimmed = sort.trim();
+  if (!trimmed || trimmed === 'featured' || trimmed === 'rating' || trimmed === 'rating:desc') {
+    return FLAGSHIP_UNIVERSITY_SORT;
+  }
+  if (trimmed === 'name') return 'name:asc';
+  if (trimmed === 'position') return 'position:asc';
+  return trimmed;
+}
+
+export function normalizeStateKey(state: string): string {
+  return state
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, ' ')
+    .replace(/&/g, ' and ')
+    .replace(/\s+/g, ' ');
+}
 
 function buildFilters(params: UniversityListParams): CmsQuery['filters'] {
   const filters: Record<string, unknown> = {};
@@ -137,13 +167,17 @@ function buildFilters(params: UniversityListParams): CmsQuery['filters'] {
   if (params.approval) filters.approvals = { slug: { $eq: params.approval } };
   if (params.state) {
     const rawState = params.state.trim();
+    const baseVariants = rawState.includes('-')
+      ? [rawState, rawState.replace(/-/g, ' ')]
+      : [rawState];
     const stateVariants = [
       ...new Set(
-        [
-          rawState,
-          rawState.replace(/\band\b/gi, '&'),
-          rawState.replace(/\s*&\s*/g, ' and '),
-        ]
+        baseVariants
+          .flatMap((value) => [
+            value,
+            value.replace(/\band\b/gi, '&'),
+            value.replace(/\s*&\s*/g, ' and '),
+          ])
           .map((value) => value.replace(/\s+/g, ' ').trim())
           .filter(Boolean)
       ),
@@ -165,6 +199,8 @@ function buildFilters(params: UniversityListParams): CmsQuery['filters'] {
         { name: { $containsi: term } },
         { full_name: { $containsi: term } },
         { short_mark: { $containsi: term } },
+        { city: { $containsi: term } },
+        { state: { $containsi: term } },
       ],
     });
   }
@@ -192,7 +228,7 @@ export async function listUniversities(params: UniversityListParams = {}): Promi
       '/universities',
       {
         filters: buildFilters(params),
-        sort: params.sort ?? 'position:asc',
+        sort: resolveUniversitySort(params.sort),
         pagination: {
           page,
           pageSize,
@@ -331,4 +367,52 @@ export async function listUniversityOptions(limit = 60): Promise<Taxonomy[]> {
     );
     return data;
   }, []);
+}
+
+/**
+ * Lightweight per-state campus counts across all published universities.
+ */
+export async function listUniversityStateStats(): Promise<{
+  total: number;
+  countsByState: Record<string, number>;
+}> {
+  return cmsFetchOptional(
+    async () => {
+      const first = await cmsCollection<{ state: string | null }>(
+        '/universities',
+        {
+          fields: ['state'],
+          pagination: { page: 1, pageSize: 100 },
+        },
+        { tags: [collectionTag('university')] }
+      );
+      const rows = [...(first.data ?? [])];
+      const pageCount = first.meta?.pagination?.pageCount ?? 1;
+      for (let page = 2; page <= pageCount; page += 1) {
+        const next = await cmsCollection<{ state: string | null }>(
+          '/universities',
+          {
+            fields: ['state'],
+            pagination: { page, pageSize: 100 },
+          },
+          { tags: [collectionTag('university')] }
+        );
+        rows.push(...(next.data ?? []));
+        if (!next.data?.length) break;
+      }
+
+      const countsByState: Record<string, number> = {};
+      for (const row of rows) {
+        if (!row.state) continue;
+        const key = normalizeStateKey(row.state);
+        if (key) countsByState[key] = (countsByState[key] ?? 0) + 1;
+      }
+
+      return {
+        total: first.meta?.pagination?.total ?? rows.length,
+        countsByState,
+      };
+    },
+    { total: 0, countsByState: {} }
+  );
 }

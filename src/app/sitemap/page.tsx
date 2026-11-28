@@ -27,7 +27,6 @@ const CORE_ROUTES = [
   { href: '/articles', label: 'Agriculture Study Guides' },
   { href: '/blogs', label: 'Blogs & Guidance' },
   { href: '/news', label: 'Education News' },
-  { href: '/mentors', label: 'Book Mentor Session' },
   { href: '/qna', label: 'Questions & Answers' },
   { href: '/common-application-form', label: 'Common Application Form' },
   { href: '/about-us', label: `About ${SITE_NAME}` },

@@ -1,232 +1,292 @@
-.rs-directory-university {
+/* Concept B (AgriTech Campus) University Card */
+.ag-campus-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-width: 0;
   height: 100%;
-  padding: 18px;
+  overflow: hidden;
   background: #ffffff;
-  border: 1px solid #d4e2d9;
-  border-radius: 12px;
-  color: #435c53;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid #d6e2db;
+  border-radius: 14px;
+  color: #183a31;
+  box-shadow: 0 1px 3px rgb(18 75 59 / 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.rs-directory-university:hover,
-.rs-directory-university:focus-within {
+.ag-campus-card:hover,
+.ag-campus-card:focus-within {
   border-color: #124b3b;
-  box-shadow: 0 8px 24px rgb(18 75 59 / 0.08);
+  box-shadow: 0 10px 26px rgb(18 75 59 / 0.1);
+  transform: translateY(-2px);
 }
 
-.rs-directory-university-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e4eee7;
+.ag-campus-card__banner {
+  position: relative;
+  height: 140px;
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #124b3b 0%, #0e3c2f 100%);
+  border-bottom: 1px solid #d6e2db;
 }
 
-.rs-directory-university-logo {
+.ag-campus-card__banner-img {
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.35s ease;
+}
+
+.ag-campus-card:hover .ag-campus-card__banner-img {
+  transform: scale(1.03);
+}
+
+.ag-campus-card__banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(14 60 47 / 0.35) 0%, rgb(14 60 47 / 0.08) 55%, rgb(14 60 47 / 0.28) 100%);
+  pointer-events: none;
+}
+
+.ag-campus-card__banner-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
-  flex: 0 0 48px;
+  background: linear-gradient(135deg, #124b3b 0%, #0e3c2f 100%);
+}
+
+.ag-campus-card__banner-pattern {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 85% 20%, rgb(220 233 187 / 0.18) 0%, transparent 45%),
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+}
+
+.ag-campus-card__banner-monogram {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: rgb(220 233 187 / 0.28);
+  user-select: none;
+}
+
+.ag-campus-card__banner-badges {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+.ag-campus-card__banner-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(14 60 47 / 0.84);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgb(220 233 187 / 0.35);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ag-campus-card__banner-pill--muted {
+  background: rgb(255 255 255 / 0.92);
+  border-color: #d6e2db;
+  color: #183a31;
+}
+
+.ag-campus-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 16px 16px;
+}
+
+.ag-campus-card__crest {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
   width: 48px;
   height: 48px;
+  margin-top: -24px;
   border-radius: 10px;
-  border: 1px solid #d4e2d9;
-  background: #e9f2ec;
+  background: #ffffff;
+  border: 1px solid #d6e2db;
+  box-shadow: 0 4px 12px rgb(18 75 59 / 0.12);
   color: #124b3b;
-  font-weight: 700;
-  font-size: 14px;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.02em;
   overflow: hidden;
 }
 
-.rs-directory-university-logo:has(img) {
-  background: #ffffff;
-}
-
-.rs-directory-university-logo img {
+.ag-campus-card__crest img {
   width: 48px;
   height: 48px;
   object-fit: contain;
   padding: 4px;
 }
 
-.rs-directory-university-identity h3 {
-  font: 700 16px/1.35 var(--font-sans);
-  margin: 0;
-  overflow-wrap: anywhere;
+.ag-campus-card__title {
+  margin: 2px 0 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
   color: #183a31;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
-.rs-directory-university-identity h3 a {
+.ag-campus-card__title a {
   color: inherit;
   text-decoration: none;
 }
 
-.rs-directory-university-identity h3 a:hover {
+.ag-campus-card__title a:hover {
   color: #124b3b;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.rs-directory-location {
+.ag-campus-card__location {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  line-height: 1.45;
+  gap: 5px;
   margin: 0;
-  color: #435c53;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #4f655e;
   overflow-wrap: anywhere;
 }
 
-.rs-directory-location svg {
+.ag-campus-card__location svg {
   flex-shrink: 0;
   color: #124b3b;
 }
 
-.rs-directory-university-context {
-  font-size: 12px;
-  line-height: 1.45;
-  margin: 0;
-  color: #435c53;
-  overflow-wrap: anywhere;
-}
-
-.rs-directory-credentials {
+.ag-campus-card__pills {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 2px 0 0;
 }
 
-.rs-directory-credentials li {
-  padding: 4px 8px;
-  background: #e9f2ec;
-  border: 1px solid #cfe2d5;
+.ag-campus-card__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
   border-radius: 6px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.35;
-  color: #124b3b;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
-.rs-directory-credentials li a {
+.ag-campus-card__pill--approval {
+  background: #e9f2ec;
+  border: 1px solid #d6e2db;
   color: #124b3b;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
-.rs-directory-university-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
+.ag-campus-card__pill--more {
   background: #f6faf7;
-  border: 1px solid #e4eee7;
+  border: 1px solid #d6e2db;
+  color: #4f655e;
 }
 
-.rs-directory-university-facts:empty {
-  display: none;
+.ag-campus-card__pill--programmes {
+  background: #dce9bb;
+  border: 1px solid #c7d99b;
+  color: #0e3c2f;
 }
 
-.rs-directory-university-facts dt {
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: #435c53;
-}
-
-.rs-directory-university-facts dd {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.4;
-  margin: 2px 0 0;
+.ag-campus-card__pill--stream {
+  background: #f6faf7;
+  border: 1px solid #d6e2db;
   color: #183a31;
 }
 
-.rs-directory-university-facts dd svg {
-  color: #124b3b;
-  flex-shrink: 0;
-}
-
-.rs-directory-ranking {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}
-
-.rs-directory-university-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+.ag-campus-card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid #e4eee7;
+  border-top: 1px solid #e9f2ec;
 }
 
-.rs-directory-university-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: 1 1 150px;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #d4e2d9;
-  background: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  color: #124b3b;
-  text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.rs-directory-university-link:hover {
-  border-color: #124b3b;
-  background: #e9f2ec;
-}
-
-.rs-directory-apply {
+.ag-campus-card__btn-primary,
+.ag-campus-card__btn-compare {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 1 auto;
-  min-height: 44px;
-  padding: 8px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 10px;
   border-radius: 8px;
-  background: #124b3b;
-  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
   text-decoration: none;
-  transition: background-color 0.15s ease;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.rs-directory-apply:hover {
-  background: #0f3d30;
+.ag-campus-card__btn-primary {
+  background: #124b3b;
+  border: 1px solid #124b3b;
+  color: #ffffff;
 }
 
-.rs-directory-university a:focus-visible {
+.ag-campus-card__btn-primary:hover {
+  background: #0e3c2f;
+  border-color: #0e3c2f;
+}
+
+.ag-campus-card__btn-compare {
+  background: #ffffff;
+  border: 1px solid #d6e2db;
+  color: #124b3b;
+}
+
+.ag-campus-card__btn-compare:hover {
+  background: #e9f2ec;
+  border-color: #124b3b;
+}
+
+.ag-campus-card a:focus-visible {
   outline: 2px solid #124b3b;
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
-  .rs-directory-university {
-    padding: 15px;
-    gap: 10px;
+@media (max-width: 374px) {
+  .ag-campus-card__actions {
+    grid-template-columns: 1fr;
   }
 }

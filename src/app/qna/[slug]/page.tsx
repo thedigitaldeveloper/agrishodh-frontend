@@ -281,7 +281,7 @@ export default async function QuestionPage({ params }: PageProps<'/qna/[slug]'>)
                   size="md"
                   className="w-full justify-center rounded-xl font-bold shadow-md"
                 >
-                  <span>Request Free Mentor Call</span>
+                  <span>Request Free Counselling Call</span>
                   <ArrowRight className="size-3.5" />
                 </ButtonLink>
 

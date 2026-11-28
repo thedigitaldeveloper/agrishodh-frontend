@@ -194,12 +194,23 @@ function ContentSection({ section, doc }: { section: PublicationSection; doc: Pu
   );
 }
 
-export function AgricoPublicationContent({ doc }: { doc: PublicationDocument }) {
+export function AgricoPublicationContent({
+  doc,
+  hideToc = false,
+}: {
+  doc: PublicationDocument;
+  hideToc?: boolean;
+}) {
   const isUniversity = doc.kind === 'University' || doc.kind === 'UniversityTab';
   const tocItems = doc.toc.filter((item) => item.id && item.id !== 'sources-review');
+  const visibleSections = doc.sections.filter((section) => section.id !== 'sources-review');
+  const hasStickyNav = Boolean(doc.tabs?.length) || tocItems.length > 0;
+  const shouldRenderToc =
+    !hideToc && tocItems.length > 0 && !(hasStickyNav && visibleSections.length <= 3);
+
   return (
     <article className="ag-publication-body min-w-0 max-w-full" data-agrishodh-document={doc.path}>
-      {tocItems.length > 0 && (
+      {shouldRenderToc && (
         <nav className="ag-publication-toc" aria-label="Table of Contents">
           <p className="ag-eyebrow">On this page</p>
           <h2>Table of Contents</h2>
@@ -212,11 +223,9 @@ export function AgricoPublicationContent({ doc }: { doc: PublicationDocument }) 
           </ol>
         </nav>
       )}
-      {doc.sections
-        .filter((section) => section.id !== 'sources-review')
-        .map((section, index) => (
-          <ContentSection key={`${section.id}-${index}`} section={section} doc={doc} />
-        ))}
+      {visibleSections.map((section, index) => (
+        <ContentSection key={`${section.id}-${index}`} section={section} doc={doc} />
+      ))}
       {!isUniversity && !!doc.related_universities.length && (
         <section className="ag-publication-section">
           <h2>Explore relevant institutions</h2>

@@ -13,11 +13,12 @@
 .sm-admission-university p{margin:0;min-width:0;line-height:1.35}
 .sm-admission-university span{display:block;font-size:10.5px;font-weight:500;color:#5c7065;margin-bottom:1px}
 .sm-admission-university strong{display:block;font-size:12.5px;line-height:1.38;font-weight:600;color:#183a31}
-.sm-admission-fee-chip{display:flex;align-items:center;gap:8px;margin-bottom:9px;padding:7px 10px;border-radius:8px;background:#f1f7ed;border:1px solid #cfe0d1}
-.sm-admission-fee-chip>svg{flex-shrink:0;width:16px;height:16px;color:#124b3b}
+.sm-admission-fee-chip{display:flex;align-items:flex-start;gap:8px;margin-bottom:9px;padding:9px 11px;border-radius:8px;background:#f1f7ed;border:1px solid #cfe0d1}
+.sm-admission-fee-chip>svg{flex-shrink:0;width:16px;height:16px;color:#124b3b;margin-top:2px}
 .sm-admission-fee-chip>div{min-width:0;line-height:1.25}
-.sm-admission-fee-chip span{display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#4f685a;margin-bottom:1px}
-.sm-admission-fee-chip strong{display:block;font-size:14.5px;font-weight:700;color:#124b3b}
+.sm-admission-fee-chip .sm-admission-fee-eyebrow{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#4f685a;margin-bottom:2px}
+.sm-admission-fee-chip strong{display:block;font-size:15px;font-weight:700;color:#124b3b;line-height:1.25}
+.sm-admission-fee-chip .sm-admission-fee-note{margin:4px 0 0;font-size:11.5px;font-weight:400;text-transform:none;letter-spacing:normal;line-height:1.45;color:#4f655e}
 .sm-admission-field{margin-bottom:9px}.sm-admission-field>label{display:block;font-size:12px;font-weight:600;color:#183a31;margin-bottom:4px}.sm-admission-field>div{position:relative}
 .sm-admission-card .sm-admission-field select{-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:none;display:inline-block;width:100%;min-height:44px;padding:6px 34px 6px 10px;border:1px solid #8ea899;border-radius:6px;background-color:#fff;color:#183a31;font:400 13px/1.4 var(--font-dm-sans),sans-serif;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer}
 .sm-admission-card .sm-admission-field select::picker-icon{display:none}
