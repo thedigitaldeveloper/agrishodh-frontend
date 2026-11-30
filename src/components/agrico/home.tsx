@@ -1673,126 +1673,173 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </button>
                   </div>
                 ) : (
-                  visibleUniversities.map((university, uniIndex) => {
-                    const isSelectedForCompare = selectedUniversities.includes(university.id);
-                    return (
-                      <article className="ag-university-row" key={university.id}>
-                        <label className="ag-university-select">
-                          <input
-                            type="checkbox"
-                            aria-label={'Compare ' + university.name}
-                            checked={isSelectedForCompare}
-                            onChange={() => toggleUniversity(university.id)}
-                          />
-                        </label>
+                  <div className="ag-uni-cards-grid">
+                    {visibleUniversities.map((university, uniIndex) => {
+                      const isSelectedForCompare = selectedUniversities.includes(university.id);
+                      const shortOwner = (() => {
+                        const bucket = ownershipBucket(university.ownership);
+                        if (bucket === 'State Public') return 'Public';
+                        if (bucket) return bucket;
+                        return null;
+                      })();
+                      const bannerMeta = [
+                        shortOwner,
+                        university.establishedYear ? `Est. ${university.establishedYear}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      const progCount =
+                        university.programmeCount && university.programmeCount > 0
+                          ? university.programmeCount
+                          : university.degrees?.length ?? 0;
 
-                        <div className="ag-university-brand">
-                          {university.logo ? (
-                            <div className="ag-university-logo-box">
+                      return (
+                        <article className="ag-home-uni-card" key={university.id}>
+                          <div className="ag-home-uni-card__banner">
+                            {university.image ? (
                               <Image
-                                src={university.logo}
-                                alt={university.name + ' logo'}
-                                width={68}
-                                height={48}
+                                src={university.image}
+                                alt={`${university.name} campus`}
+                                fill
+                                sizes="(max-width: 640px) 100vw, 480px"
                                 loading={uniIndex < 6 ? 'eager' : 'lazy'}
-                                className="ag-university-logo-img"
-                                unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
+                                className="ag-home-uni-card__banner-img"
+                                unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.image)}
                               />
-                            </div>
-                          ) : (
-                            <span className="ag-university-mark" aria-hidden="true">
-                              {university.mark}
-                            </span>
-                          )}
-                        </div>
+                            ) : (
+                              <div className="ag-home-uni-card__banner-fallback" aria-hidden="true">
+                                <span>{university.mark}</span>
+                              </div>
+                            )}
+                            <div className="ag-home-uni-card__banner-scrim" aria-hidden="true" />
 
-                        <div className="ag-university-row__identity min-w-0">
-                          <div className="ag-uni-title-line">
-                            <h3 className="break-words">
+                            <div className="ag-home-uni-card__banner-top">
+                              {bannerMeta ? (
+                                <span className="ag-home-uni-card__badge">{bannerMeta}</span>
+                              ) : (
+                                <span />
+                              )}
+                              <button
+                                type="button"
+                                className={
+                                  'ag-home-uni-card__compare' +
+                                  (isSelectedForCompare ? ' is-added' : '')
+                                }
+                                aria-pressed={isSelectedForCompare}
+                                aria-label={
+                                  isSelectedForCompare
+                                    ? `Remove ${university.name} from comparison`
+                                    : `Add ${university.name} to comparison`
+                                }
+                                onClick={() => toggleUniversity(university.id)}
+                              >
+                                {isSelectedForCompare ? (
+                                  <>
+                                    <Check size={12} /> Added
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus size={12} /> Compare
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="ag-home-uni-card__body">
+                            <Link
+                              href={university.href}
+                              className="ag-home-uni-card__crest"
+                              tabIndex={-1}
+                              aria-hidden="true"
+                            >
+                              {university.logo ? (
+                                <Image
+                                  src={university.logo}
+                                  alt=""
+                                  width={48}
+                                  height={48}
+                                  loading={uniIndex < 6 ? 'eager' : 'lazy'}
+                                  className="ag-home-uni-card__logo-img"
+                                  unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
+                                />
+                              ) : (
+                                <span className="ag-home-uni-card__monogram">
+                                  {university.mark}
+                                </span>
+                              )}
+                            </Link>
+
+                            <h3 className="ag-home-uni-card__title">
                               <Link href={university.href}>{university.name}</Link>
                             </h3>
-                          </div>
 
-                          <div className="ag-uni-meta-line">
                             {(university.location || university.state) && (
-                              <span className="ag-uni-location">
-                                <MapPin size={12} /> {university.location || university.state}
-                              </span>
+                              <p className="ag-home-uni-card__location">
+                                <MapPin size={13} aria-hidden="true" />
+                                <span>{university.location || university.state}</span>
+                              </p>
                             )}
-                            {university.establishedYear && (
-                              <span className="ag-uni-pill max-w-full whitespace-normal">
-                                Est. {university.establishedYear}
-                              </span>
-                            )}
-                            {university.ownership && (
-                              <span className="ag-uni-pill ag-uni-pill--ownership max-w-full whitespace-normal">
-                                {university.ownership}
-                              </span>
-                            )}
-                            {university.approvals && university.approvals.length > 0 && (
-                              <span className="ag-uni-pill ag-uni-pill--accent max-w-full whitespace-normal">
-                                {university.approvals.slice(0, 2).join(' · ')}
-                              </span>
-                            )}
-                            {university.degrees && university.degrees.length > 0 && (
-                              <span className="ag-uni-pill ag-uni-pill--degrees max-w-full whitespace-normal">
-                                {university.degrees.slice(0, 2).join(', ')}
-                              </span>
-                            )}
-                          </div>
-                        </div>
 
-                        <div className="ag-university-links">
-                          <Link href={`${university.href}#programmes-fees`}>Programmes</Link>
-                          <Link href={university.href}>Campus profile</Link>
-                          <Link href={`${university.href}#admission-process`}>Admissions</Link>
-                        </div>
-
-                        <div className="ag-university-actions">
-                          <button
-                            type="button"
-                            className={'ag-uni-compare-btn' + (isSelectedForCompare ? ' is-added' : '')}
-                            aria-pressed={isSelectedForCompare}
-                            onClick={() => toggleUniversity(university.id)}
-                          >
-                            {isSelectedForCompare ? (
-                              <>
-                                Added <Check size={12} />
-                              </>
-                            ) : (
-                              <>
-                                <Plus size={12} /> Compare
-                              </>
+                            {((university.approvals && university.approvals.length > 0) ||
+                              progCount > 0) && (
+                              <div className="ag-home-uni-card__pills">
+                                {university.approvals?.slice(0, 2).map(approval => (
+                                  <span key={approval} className="ag-uni-pill ag-uni-pill--accent">
+                                    {approval}
+                                  </span>
+                                ))}
+                                {progCount > 0 ? (
+                                  <span className="ag-uni-pill ag-uni-pill--degrees">
+                                    <BookOpen size={11} aria-hidden="true" />
+                                    {progCount} {progCount === 1 ? 'Programme' : 'Programmes'}
+                                  </span>
+                                ) : null}
+                              </div>
                             )}
-                          </button>
-                          <button
-                            type="button"
-                            className="ag-button ag-button--outline ag-uni-enquire-btn"
-                            onClick={() => requestGuidance(undefined, university.name, university.id)}
-                          >
-                            Apply / Enquire
-                          </button>
-                          {fullWa ? (
-                            <a
-                              className="ag-uni-wa-btn"
-                              href={`https://wa.me/${fullWa}?text=${encodeURIComponent(
-                                `Hi${brandName ? ` ${brandName}` : ''}, I would like admission guidance for ${university.name}.`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={`Chat on WhatsApp about ${university.name}`}
-                              title="Chat on WhatsApp"
+
+                            <div
+                              className={
+                                'ag-home-uni-card__actions' +
+                                (!fullWa ? ' ag-home-uni-card__actions--two' : '')
+                              }
                             >
-                              <MessageCircle size={14} />
-                            </a>
-                          ) : null}
-                          <Link href={university.href} className="ag-university-view">
-                            View <ArrowRight size={15} />
-                          </Link>
-                        </div>
-                      </article>
-                    );
-                  })
+                              <Link
+                                href={university.href}
+                                className="ag-button ag-home-uni-card__btn-view"
+                              >
+                                <span>View Campus</span>
+                                <ArrowRight size={14} aria-hidden="true" />
+                              </Link>
+                              <button
+                                type="button"
+                                className="ag-button ag-button--outline ag-home-uni-card__btn-enquire"
+                                onClick={() =>
+                                  requestGuidance(undefined, university.name, university.id)
+                                }
+                              >
+                                Enquire
+                              </button>
+                              {fullWa ? (
+                                <a
+                                  className="ag-uni-wa-btn ag-home-uni-card__btn-wa"
+                                  href={`https://wa.me/${fullWa}?text=${encodeURIComponent(
+                                    `Hi${brandName ? ` ${brandName}` : ''}, I would like admission guidance for ${university.name}.`
+                                  )}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`Chat on WhatsApp about ${university.name}`}
+                                  title="Chat on WhatsApp"
+                                >
+                                  <MessageCircle size={15} />
+                                </a>
+                              ) : null}
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
                 )}
 
                 <div className="ag-directory-footer">
