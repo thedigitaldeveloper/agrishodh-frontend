@@ -437,12 +437,12 @@ function UniversityStarterThumb({ university }: { university: UniversityCard }) 
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-1">
           {university.state ? (
-            <span className="inline-flex items-center rounded-full border border-[#D6E2DB] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#4F655E]">
+            <span className="inline-flex max-w-full items-center truncate rounded-full border border-[#D6E2DB] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#4F655E]">
               {university.state}
             </span>
           ) : null}
           {ownership ? (
-            <span className="inline-flex items-center rounded-full bg-[#E9F2EC] px-2 py-0.5 text-[10px] font-bold text-[#124B3B]">
+            <span className="inline-flex max-w-full items-center truncate rounded-full bg-[#E9F2EC] px-2 py-0.5 text-[10px] font-bold text-[#124B3B]">
               {ownership}
             </span>
           ) : null}
@@ -457,13 +457,13 @@ function CompareEmptyState({ options }: { options: UniversityCard[] }) {
   const starterPairs = buildStarterPairs(options);
 
   return (
-    <div className="rounded-2xl border border-[#D6E2DB] bg-white p-5 shadow-xs sm:p-7">
+    <div className="rounded-2xl border border-[#D6E2DB] bg-white p-4 shadow-xs sm:p-6 lg:p-7">
       <div className="mx-auto max-w-xl text-center">
-        <div className="mx-auto flex size-13 items-center justify-center rounded-2xl border border-[#D6E2DB] bg-[#E9F2EC] text-[#124B3B] shadow-2xs">
-          <ArrowRightLeft className="size-6" aria-hidden="true" />
+        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl border border-[#D6E2DB] bg-[#E9F2EC] text-[#124B3B] shadow-2xs sm:size-13">
+          <ArrowRightLeft className="size-5 sm:size-6" aria-hidden="true" />
         </div>
 
-        <h2 className="mt-3.5 font-sans text-lg font-bold text-[#183A31] sm:text-xl">
+        <h2 className="mt-3 font-sans text-lg font-bold text-[#183A31] sm:mt-3.5 sm:text-xl">
           Select Universities to Begin Comparison
         </h2>
         <p className="mt-1.5 text-xs leading-relaxed text-[#4F655E] sm:text-sm">
@@ -475,7 +475,7 @@ function CompareEmptyState({ options }: { options: UniversityCard[] }) {
 
       {/* 4 Visual University A vs University B Starter Comparison Cards */}
       {starterPairs.length > 0 ? (
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mt-5 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-2">
           {starterPairs.map(([first, second]) => {
             const query = new URLSearchParams();
             query.append('u', first.slug);
@@ -486,9 +486,9 @@ function CompareEmptyState({ options }: { options: UniversityCard[] }) {
               <Link
                 key={`${first.slug}:${second.slug}`}
                 href={href}
-                className="group relative flex flex-col justify-between rounded-2xl border border-[#D6E2DB] bg-[#f6faf7] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#124B3B] hover:bg-white hover:shadow-card-hover"
+                className="group relative flex flex-col justify-between rounded-2xl border border-[#D6E2DB] bg-[#f6faf7] p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#124B3B] hover:bg-white hover:shadow-card-hover sm:p-4"
               >
-                <div className="space-y-3">
+                <div className="space-y-2.5 sm:space-y-3">
                   <UniversityStarterThumb university={first} />
 
                   <div className="relative flex items-center justify-center">
@@ -501,7 +501,7 @@ function CompareEmptyState({ options }: { options: UniversityCard[] }) {
                   <UniversityStarterThumb university={second} />
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#D6E2DB]/80 pt-3 text-xs font-bold text-[#124B3B] group-hover:text-[#0E3C2F]">
+                <div className="mt-3.5 flex items-center justify-between border-t border-[#D6E2DB]/80 pt-2.5 text-xs font-bold text-[#124B3B] group-hover:text-[#0E3C2F] sm:mt-4 sm:pt-3">
                   <span>Launch Comparison</span>
                   <span className="inline-flex size-6 items-center justify-center rounded-full bg-[#E9F2EC] text-[#124B3B] transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-[#124B3B] group-hover:text-white">
                     <ArrowRight className="size-3" aria-hidden="true" />
@@ -849,11 +849,13 @@ function CompareTable({
   return (
     <div>
       {!single ? (
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#4F655E] sm:hidden">
-          Swipe horizontally to compare universities <ArrowRight className="size-3.5" aria-hidden="true" />
-        </p>
+        <div className="mb-2.5 flex md:hidden">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D6E2DB] bg-[#E9F2EC] px-3 py-1 text-xs font-semibold text-[#124B3B] shadow-2xs">
+            Swipe horizontally to compare columns →
+          </span>
+        </div>
       ) : null}
-      <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-[#D6E2DB] bg-white shadow-sm">
+      <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-[#D6E2DB] bg-white shadow-sm [-webkit-overflow-scrolling:touch]">
         <table className={cn('w-full border-collapse text-xs sm:text-sm', !single && 'min-w-[38rem] sm:min-w-[48rem]')}>
           <caption className="sr-only">University Comparison Table</caption>
           <thead>

@@ -36,27 +36,50 @@ function formatShortDate(value: string | null | undefined): string | null {
   });
 }
 
-function examAcronym(name: string): string {
-  const cleaned = name.replace(/[()]/g, ' ').trim();
-  const tokens = cleaned.split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return 'EXAM';
+function extractExamAcronym(name: string): string {
+  const normalized = name.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!normalized) return 'EXAM';
+
+  if (/\bMP\s*PAT\b/i.test(normalized)) return 'MP PAT';
+  if (/\bCG\s*PAT\b/i.test(normalized)) return 'CG PAT';
+  if (/\b(EAPCET|EAMCET)\b/i.test(normalized)) {
+    const m = normalized.match(/\b(EAPCET|EAMCET)\b/i);
+    return m ? m[1].toUpperCase() : 'EAPCET';
+  }
+  if (/\bUPCATET\b/i.test(normalized)) return 'UPCATET';
+  if (/\bCUET\b/i.test(normalized)) return 'CUET';
+  if (/\bICAR\b/i.test(normalized)) return 'ICAR';
+  if (/\bNEET\b/i.test(normalized)) return 'NEET';
+  if (/\bKCET\b/i.test(normalized)) return 'KCET';
+  if (/\bJET\b/i.test(normalized)) return 'JET';
+
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  const acronymToken = tokens.find(token => {
+    const clean = token.replace(/[^A-Za-z0-9]/g, '');
+    return (
+      clean.length >= 2 &&
+      clean.length <= 7 &&
+      clean === clean.toUpperCase() &&
+      !/^(UG|PG|PHD|AP|TS|ALL)$/i.test(clean)
+    );
+  });
+  if (acronymToken) {
+    return acronymToken.replace(/[^A-Za-z0-9]/g, '');
+  }
 
   const first = tokens[0].replace(/[^A-Za-z0-9]/g, '');
-  if (first.length >= 2 && first.length <= 7 && first === first.toUpperCase()) {
-    return first;
-  }
-  if (first.length >= 3 && first.length <= 5 && /^[A-Za-z0-9]+$/.test(first) && tokens.length === 1) {
+  if (first.length >= 3 && first.length <= 6 && /^[A-Za-z0-9]+$/.test(first) && tokens.length === 1) {
     return first.toUpperCase();
   }
 
   const initials = tokens
-    .filter(w => !/^(of|and|the|for|in|to|at)$/i.test(w))
+    .filter(w => !/^(of|and|the|for|in|to|at|agriculture|entrance|exam|test)$/i.test(w))
     .map(w => w[0]?.toUpperCase() || '')
     .join('')
     .slice(0, 5);
 
   if (initials.length >= 3) return initials;
-  return first.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase() || 'EXAM';
+  return first.slice(0, 5).toUpperCase() || 'EXAM';
 }
 
 function pickBestAnswer(answers?: Answer[]): Answer | null {
@@ -85,36 +108,29 @@ export function HomeExamsHub({
   const [activeFilter, setActiveFilter] = useState<string>('All');
 
   const filterChips = useMemo(() => {
-    const standardOrder = ['National', 'State', 'Online', 'Offline'];
-    const presentValues = new Set<string>();
-    for (const exam of exams) {
-      if (exam.exam_level?.trim()) presentValues.add(exam.exam_level.trim());
-      if (exam.exam_mode?.trim()) presentValues.add(exam.exam_mode.trim());
-    }
-    const ordered: string[] = ['All'];
-    for (const key of standardOrder) {
-      const matched = [...presentValues].find(v => v.toLowerCase() === key.toLowerCase());
-      if (matched) ordered.push(matched);
-    }
-    for (const val of presentValues) {
-      if (!ordered.some(o => o.toLowerCase() === val.toLowerCase())) {
-        ordered.push(val);
-      }
-    }
-    return ordered;
+    const chips: Array<'All' | 'National' | 'State' | 'Online' | 'Offline'> = ['All'];
+    if (exams.some(exam => /national/i.test(exam.exam_level || ''))) chips.push('National');
+    if (exams.some(exam => /state/i.test(exam.exam_level || ''))) chips.push('State');
+    if (exams.some(exam => /online/i.test(exam.exam_mode || ''))) chips.push('Online');
+    if (exams.some(exam => /offline/i.test(exam.exam_mode || ''))) chips.push('Offline');
+    return chips;
   }, [exams]);
 
-  const effectiveFilter = filterChips.includes(activeFilter) ? activeFilter : 'All';
+  const effectiveFilter = filterChips.includes(activeFilter as (typeof filterChips)[number])
+    ? activeFilter
+    : 'All';
 
   const visibleExams = useMemo(() => {
     const filtered =
       effectiveFilter === 'All'
         ? exams
-        : exams.filter(
-            exam =>
-              exam.exam_level?.trim().toLowerCase() === effectiveFilter.toLowerCase() ||
-              exam.exam_mode?.trim().toLowerCase() === effectiveFilter.toLowerCase()
-          );
+        : exams.filter(exam => {
+            if (effectiveFilter === 'National') return /national/i.test(exam.exam_level || '');
+            if (effectiveFilter === 'State') return /state/i.test(exam.exam_level || '');
+            if (effectiveFilter === 'Online') return /online/i.test(exam.exam_mode || '');
+            if (effectiveFilter === 'Offline') return /offline/i.test(exam.exam_mode || '');
+            return true;
+          });
     return filtered.slice(0, 8);
   }, [exams, effectiveFilter]);
 
@@ -164,7 +180,7 @@ export function HomeExamsHub({
           {visibleExams.map(exam => {
             const examDate = formatShortDate(exam.examination_date);
             const closingDate = formatShortDate(exam.form_closing_date);
-            const monogram = examAcronym(exam.name);
+            const monogram = extractExamAcronym(exam.name);
 
             return (
               <article className="ag-exam-card" key={exam.documentId || exam.slug}>
@@ -498,7 +514,7 @@ export function HomeCompareTray({
           </button>
           {canCompare ? (
             <Link href={compareHref} className="ag-button ag-button--lime ag-compare-tray__cta">
-              Compare {selected.length} Universities <ArrowRight size={15} />
+              Compare ({selected.length}) <ArrowRight size={15} />
             </Link>
           ) : (
             <span className="ag-compare-tray__hint" aria-live="polite">

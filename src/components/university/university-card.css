@@ -9,14 +9,14 @@
   border: 1px solid #d6e2db;
   border-radius: 14px;
   color: #183a31;
-  box-shadow: 0 1px 3px rgb(18 75 59 / 0.05);
+  box-shadow: 0 2px 10px rgba(14, 60, 47, 0.045);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .ag-campus-card:hover,
 .ag-campus-card:focus-within {
   border-color: #124b3b;
-  box-shadow: 0 10px 26px rgb(18 75 59 / 0.1);
+  box-shadow: 0 12px 26px rgba(14, 60, 47, 0.09);
   transform: translateY(-2px);
 }
 
@@ -248,7 +248,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 42px;
   padding: 8px 10px;
   border-radius: 8px;
   font-size: 12.5px;
@@ -283,6 +283,36 @@
 .ag-campus-card a:focus-visible {
   outline: 2px solid #124b3b;
   outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .ag-campus-card__body {
+    padding: 0 14px 14px;
+    gap: 9px;
+  }
+
+  .ag-campus-card__title {
+    font-size: 15.5px;
+  }
+
+  .ag-campus-card__location span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .ag-campus-card__banner {
+    height: 128px;
+  }
+
+  .ag-campus-card__btn-primary,
+  .ag-campus-card__btn-compare {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 8px 10px;
+  }
 }
 
 @media (max-width: 374px) {

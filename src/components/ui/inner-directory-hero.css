@@ -1,13 +1,15 @@
 /* Concept B (AgriTech Campus) unified directory hero & overlapping search/filter dock. */
 .ag-dir-hero-root {
+  max-width: 100%;
   overflow-x: clip;
 }
 
 .ag-dir-hero {
   position: relative;
   isolation: isolate;
+  max-width: 100%;
   overflow: hidden;
-  background-color: #e9f2ec;
+  background: linear-gradient(135deg, #e9f2ec 0%, #f4faf6 56%, #ecf5ef 100%);
   border-bottom: 1px solid #d6e2db;
   color: #183a31;
 }
@@ -18,10 +20,11 @@
   z-index: -1;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 92% 18%, rgba(18, 75, 59, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 90% 16%, rgba(18, 75, 59, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 12% 88%, rgba(220, 233, 187, 0.42) 0%, transparent 42%),
     linear-gradient(to right, rgba(18, 75, 59, 0.035) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(18, 75, 59, 0.035) 1px, transparent 1px);
-  background-size: auto, 32px 32px, 32px 32px;
+  background-size: auto, auto, 32px 32px, 32px 32px;
   mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.85) 100%);
 }
 
@@ -61,12 +64,13 @@
 
 .ag-dir-hero__title {
   font-family: var(--font-sans);
-  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
   font-weight: 700;
   line-height: 1.14;
   letter-spacing: -0.03em;
   color: #183a31;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .ag-dir-hero__description {
@@ -80,17 +84,63 @@
 .ag-dir-hero__dock-wrap {
   position: relative;
   z-index: 10;
+  max-width: 100%;
 }
 
-@media (max-width: 639px) {
+.ag-dir-hero__dock {
+  box-shadow: 0 8px 24px rgba(14, 60, 47, 0.06);
+  overflow-x: clip;
+}
+
+.ag-dir-hero__dock :is(button, [role='tab']) {
+  min-height: 36px;
+}
+
+@media (max-width: 640px) {
   .ag-dir-hero__leaf {
-    width: 190px;
-    height: 150px;
+    width: 180px;
+    height: 142px;
     right: -36px;
     top: -12px;
   }
 
   .ag-dir-hero__description {
     font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .ag-dir-hero__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .ag-dir-hero__actions:has(> :only-child) {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-dir-hero__actions > * {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .ag-dir-hero__dock [role='tablist'] {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .ag-dir-hero__dock [role='tablist']::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .ag-dir-hero__actions {
+    grid-template-columns: 1fr;
   }
 }

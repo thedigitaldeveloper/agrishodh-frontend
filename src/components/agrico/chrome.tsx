@@ -75,7 +75,7 @@ export function AgrishodhBrand({ inverse = false }: { inverse?: boolean }) {
           alt={brandName}
           width={180}
           height={38}
-          className="h-9 w-auto max-w-[180px] object-contain"
+          className="h-8 w-auto max-w-[132px] object-contain min-[701px]:h-9 min-[701px]:max-w-[180px]"
           unoptimized={isUnoptimizableAsset(logoSrc) || !logoSrc.startsWith('/')}
         />
       </span>
@@ -372,12 +372,12 @@ function AgricoFooter() {
             <AgrishodhBrand inverse />
           </Link>
           {settings.footerTagline ? (
-            <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[#d5e4da]">
+            <p className="mt-1 max-w-[260px] text-[12.5px] leading-relaxed text-[#d5e4da]">
               {settings.footerTagline}
             </p>
           ) : null}
           {settings.contactEmail || settings.contactPhone || settings.officeAddress ? (
-            <address className="mt-1 flex flex-col gap-1 text-[11px] leading-snug text-[#d5e4da] not-italic">
+            <address className="mt-1 flex flex-col gap-1.5 text-[12.5px] leading-snug text-[#d5e4da] not-italic">
               {settings.contactEmail ? (
                 <a href={`mailto:${settings.contactEmail}`} className="text-[#d5e4da] hover:text-white">
                   {settings.contactEmail}

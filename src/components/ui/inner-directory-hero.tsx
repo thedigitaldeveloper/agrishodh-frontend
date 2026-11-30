@@ -45,7 +45,7 @@ export function InnerDirectoryHero({
     <div className={cn('ag-dir-hero-root', className)}>
       <section
         aria-labelledby={headingId}
-        className={cn('ag-dir-hero', hasDock ? 'pt-6 pb-11 sm:pt-8 sm:pb-14' : 'py-7 sm:py-10')}
+        className={cn('ag-dir-hero', hasDock ? 'pt-5 pb-9 sm:pt-8 sm:pb-14' : 'py-6 sm:py-10')}
       >
         <div className="ag-dir-hero__pattern" aria-hidden="true" />
         <svg
@@ -75,11 +75,11 @@ export function InnerDirectoryHero({
 
         <div className="container-page relative">
           {crumbs && crumbs.length > 0 ? (
-            <Breadcrumbs items={crumbs} tone="page" className="mb-4 text-xs sm:text-sm" />
+            <Breadcrumbs items={crumbs} tone="page" className="mb-3.5 text-xs sm:mb-4 sm:text-sm" />
           ) : null}
 
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex flex-col gap-4 sm:gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0 flex-1 space-y-2.5 sm:space-y-3">
               {eyebrow ? (
                 <p className="ag-dir-hero__eyebrow">
                   <span className="ag-dir-hero__eyebrow-bar" aria-hidden="true" />
@@ -94,14 +94,14 @@ export function InnerDirectoryHero({
               {description ? <p className="ag-dir-hero__description">{description}</p> : null}
 
               {stats && stats.length > 0 ? (
-                <ul className="flex flex-wrap items-center gap-2 pt-1" aria-label="Directory highlights">
+                <ul className="flex flex-wrap items-center gap-1.5 pt-0.5 sm:gap-2 sm:pt-1" aria-label="Directory highlights">
                   {stats.map((stat) => (
                     <li
                       key={`${stat.label}-${stat.value}`}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#D6E2DB] bg-white/85 px-3 py-1.5 text-xs font-semibold text-[#124B3B] shadow-2xs"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#D6E2DB] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#124B3B] shadow-2xs sm:px-3 sm:py-1.5 sm:text-xs"
                     >
                       <span className="font-bold text-[#183A31] tabular-nums">{stat.value}</span>
-                      <span className="text-[#4F655E]">{stat.label}</span>
+                      <span className="truncate text-[#4F655E]">{stat.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -109,15 +109,17 @@ export function InnerDirectoryHero({
             </div>
 
             {actions ? (
-              <div className="flex shrink-0 flex-wrap items-center gap-2.5 md:pb-0.5">{actions}</div>
+              <div className="ag-dir-hero__actions flex shrink-0 flex-wrap items-center gap-2 sm:gap-2.5 md:pb-0.5">
+                {actions}
+              </div>
             ) : null}
           </div>
         </div>
       </section>
 
       {hasDock ? (
-        <div className="container-page ag-dir-hero__dock-wrap -mt-6">
-          <div className="min-w-0 rounded-2xl border border-[#D6E2DB] bg-white p-4 shadow-sm sm:p-5">
+        <div className="container-page ag-dir-hero__dock-wrap -mt-5 sm:-mt-6">
+          <div className="ag-dir-hero__dock min-w-0 max-w-full rounded-2xl border border-[#D6E2DB] bg-white p-3.5 sm:p-5">
             {children}
           </div>
         </div>

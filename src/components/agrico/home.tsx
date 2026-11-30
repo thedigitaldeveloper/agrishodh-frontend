@@ -1124,7 +1124,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
             </form>
 
             {popularSearches.length > 0 && (
-              <div className="ag-hero__quick-links">
+              <div className="ag-hero__quick-links ag-popular-searches">
                 <span className="ag-hero__quick-label">Popular:</span>
                 {popularSearches.map(chip =>
                   chip.action === 'counselling' ? (
@@ -1157,19 +1157,19 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
 
             {(() => {
               const proofItems = [
-                programs.length > 0 ? `${programs.length} Verified Programmes` : null,
-                totalUniversityCount > 0 ? `${totalUniversityCount} Agriculture Campuses` : null,
-                totalExamCount > 0 ? `${totalExamCount} Entrance Exams` : null,
-                totalScholarshipCount > 0 ? `${totalScholarshipCount} Scholarships` : null,
-              ].filter((item): item is string => Boolean(item));
+                programs.length > 0 ? { count: programs.length, label: 'Verified Programmes' } : null,
+                totalUniversityCount > 0 ? { count: totalUniversityCount, label: 'Agriculture Campuses' } : null,
+                totalExamCount > 0 ? { count: totalExamCount, label: 'Entrance Exams' } : null,
+                totalScholarshipCount > 0 ? { count: totalScholarshipCount, label: 'Scholarships' } : null,
+              ].filter((item): item is { count: number; label: string } => Boolean(item));
               if (proofItems.length === 0) return null;
               return (
                 <div className="ag-hero__proof" aria-label="Platform directory counts">
-                  {proofItems.map((item, idx) => (
-                    <Fragment key={item}>
-                      {idx > 0 && <span className="ag-hero__proof-dot" aria-hidden="true">·</span>}
-                      <span>{item}</span>
-                    </Fragment>
+                  {proofItems.map(item => (
+                    <div className="ag-hero__proof-pill" key={item.label}>
+                      <strong className="ag-hero__proof-num">{item.count}</strong>
+                      <span className="ag-hero__proof-label">{item.label}</span>
+                    </div>
                   ))}
                 </div>
               );
@@ -1435,7 +1435,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
               </div>
 
               <article
-                className="ag-course-panel flex flex-col justify-between border border-[#d7e5db] shadow-[0_2px_10px_rgba(18,75,59,0.04)]"
+                className="ag-course-panel flex flex-col justify-between"
                 aria-label={active.name}
               >
                 <div className="ag-course-panel__heading">
@@ -1673,7 +1673,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                     </button>
                   </div>
                 ) : (
-                  visibleUniversities.map(university => {
+                  visibleUniversities.map((university, uniIndex) => {
                     const isSelectedForCompare = selectedUniversities.includes(university.id);
                     return (
                       <article className="ag-university-row" key={university.id}>
@@ -1694,6 +1694,7 @@ export function AgricoHome({ data, initialQuery = '' }: { data: RsHomeData | nul
                                 alt={university.name + ' logo'}
                                 width={68}
                                 height={48}
+                                loading={uniIndex < 6 ? 'eager' : 'lazy'}
                                 className="ag-university-logo-img"
                                 unoptimized={/\.(?:svg|ico)(?:[?#]|$)/i.test(university.logo)}
                               />

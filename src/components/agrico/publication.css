@@ -2,4 +2,10 @@
 .ag-publication-image-caption{font-size:12px;line-height:1.6;margin:16px 0 0;color:#4b6259}.ag-publication-image-caption a{text-decoration:underline}
 .ag-publication-layout>*,.ag-publication-cards>*,.ag-publication-gallery>*{min-width:0}
 .ag-publication-table{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ag-publication-body{min-width:0;max-width:100%}
+.ag-publication-body :not(.ag-publication-table)>table,.ag-publication-body>table,.ag-publication-section table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ag-publication-body .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ag-pub-nav{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap}
+.ag-pub-nav::-webkit-scrollbar{display:none}
+@media(max-width:768px){.ag-publication-hero .ag-detail-university-identity{align-items:flex-start;gap:12px}.ag-publication-hero .ag-detail-university-identity>span{width:56px!important;min-width:56px!important;height:56px!important;padding:5px;border-radius:10px}.ag-publication-hero .ag-detail-university-identity>span img{width:100%;height:100%;object-fit:contain}.ag-publication-hero .ag-detail-university-identity h1{font-size:clamp(22px,5.8vw,28px);line-height:1.18;overflow-wrap:anywhere}}
 @media(max-width:420px){.ag-publication-toc,.ag-publication-subsection,.ag-publication-card{padding:14px}.ag-publication-section p,.ag-publication-section li{font-size:13.5px}.ag-publication-table th,.ag-publication-table td{padding:9px 10px;font-size:12.5px}.ag-publication-table table:not(:has(tr>:nth-child(3))) tbody th{width:38%;min-width:112px}}
